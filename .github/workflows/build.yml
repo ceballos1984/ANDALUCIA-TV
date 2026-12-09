@@ -1,8 +1,10 @@
+
 name: Crear APK ANDALUCIA TV
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -20,7 +22,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
       - name: Preparar Android
         uses: android-actions/setup-android@v3
@@ -41,3 +43,4 @@ jobs:
         with:
           name: ANDALUCIA-TV-APK
           path: app/build/outputs/apk/debug/*.apk
+
