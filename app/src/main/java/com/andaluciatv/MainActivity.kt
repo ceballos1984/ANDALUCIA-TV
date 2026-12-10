@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,6 +16,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -36,8 +45,9 @@ fun AndaluciaTV() {
     var message by remember { mutableStateOf("") }
     var channels by remember { mutableStateOf(emptyList<TVChannel>()) }
     var loading by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    var selectedChannel by remember { mutableStateOf<TVChannel?>(null) }
 
+    val scope = rememberCoroutineScope()
     val green = Color(0xFF087A45)
     val dark = Color(0xFF101A18)
 
@@ -93,13 +103,13 @@ fun AndaluciaTV() {
                                 loading = true
                                 message = "Cargando lista..."
                                 channels = emptyList()
+                                selectedChannel = null
 
                                 try {
                                     val result = withContext(Dispatchers.IO) {
                                         val connection =
                                             URL(playlistUrl.trim()).openConnection()
                                                 as HttpURLConnection
-
                                         try {
                                             connection.connectTimeout = 15000
                                             connection.readTimeout = 20000
@@ -108,7 +118,6 @@ fun AndaluciaTV() {
                                                 "User-Agent",
                                                 "AndaluciaTV/1.0"
                                             )
-
                                             connection.inputStream
                                                 .bufferedReader()
                                                 .use { it.readText() }
@@ -120,7 +129,7 @@ fun AndaluciaTV() {
 
                                     channels = result
                                     message = if (result.isEmpty()) {
-                                        "No se encontraron canales en la lista."
+                                        "No se encontraron canales."
                                     } else {
                                         "Lista cargada: ${result.size} canales."
                                     }
@@ -142,17 +151,30 @@ fun AndaluciaTV() {
                 }
 
                 Spacer(Modifier.height(12.dp))
-
-                Text(
-                    message,
-                    color = Color.White
-                )
+                Text(message, color = Color.White)
 
                 Spacer(Modifier.height(20.dp))
 
                 Text("TV EN DIRECTO", color = Color.White, fontSize = 22.sp)
-                Text("PELÍCULAS  •  SERIES  •  FAVORITOS  •  EPG",
-                    color = Color.LightGray)
+
+                Spacer(Modifier.height(12.dp))
+
+                selectedChannel?.let { channel ->
+                    Text(channel.name, color = Color.White, fontSize = 18.sp)
+                    VideoPlayer(channel.address)
+                    Text(
+                        "VOLVER A CANALES",
+                        color = Color.White,
+                        modifier = Modifier
+                            .clickable { selectedChannel = null }
+                            .padding(12.dp)
+                    )
+                }
+
+                Text(
+                    "PELÍCULAS • SERIES • FAVORITOS • EPG",
+                    color = Color.LightGray
+                )
                 Spacer(Modifier.height(12.dp))
             }
 
@@ -161,15 +183,61 @@ fun AndaluciaTV() {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
+                        .clickable { selectedChannel = channel }
                 ) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(channel.name, color = Color.Black)
-                        Text("Canal disponible", color = green)
-                    }
+                    Text(
+                        channel.name,
+                        color = Color.Black,
+                        modifier = Modifier.padding(16.dp)
+                    )
                 }
             }
         }
     }
+}
+
+@Composable
+fun VideoPlayer(streamUrl: String) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val player = remember {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(streamUrl))
+            prepare()
+            playWhenReady = true
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, player) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> player.pause()
+                Lifecycle.Event.ON_RESUME -> player.play()
+                else -> Unit
+            }
+        }
+
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            player.release()
+        }
+    }
+
+    AndroidView(
+        factory = { viewContext ->
+            PlayerView(viewContext).apply {
+                this.player = player
+                useController = true
+            }
+        },
+        update = { it.player = player },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(230.dp)
+    )
 }
 
 fun parseM3U(content: String): List<TVChannel> {
