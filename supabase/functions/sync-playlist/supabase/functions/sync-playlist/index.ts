@@ -1,60 +1,81 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const cors = {
+const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-async function hashKey(key: string) {
-  const bytes = new TextEncoder().encode(key);
+function response(data: object, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+    },
+  });
+}
+
+async function sha256(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
   const hash = await crypto.subtle.digest("SHA-256", bytes);
+
   return Array.from(new Uint8Array(hash))
-    .map(b => b.toString(16).padStart(2, "0"))
+    .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: cors });
+    return new Response("ok", { headers: corsHeaders });
   }
 
-  const headers = { ...cors, "Content-Type": "application/json" };
+  if (req.method !== "POST") {
+    return response({ error: "Método no permitido" }, 405);
+  }
 
   try {
-    const { device_id, device_key } = await req.json();
+    const body = await req.json();
+    const deviceId = body.device_id;
+    const deviceKey = body.device_key;
 
-    if (!device_id || !device_key) {
-      return new Response(JSON.stringify({ error: "Faltan datos" }), {
-        status: 400, headers
-      });
+    if (
+      typeof deviceId !== "string" ||
+      typeof deviceKey !== "string" ||
+      !deviceId.trim() ||
+      !deviceKey.trim()
+    ) {
+      return response({ error: "Faltan Device ID o Device KEY" }, 400);
     }
 
-    const db = createClient(
+    const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    const { data: devices, error } = await db
+    const { data: devices, error: deviceError } = await supabase
       .from("devices")
       .select("id, device_key_hash, active")
-      .eq("device_id", device_id)
+      .eq("device_id", deviceId.trim())
       .limit(2);
 
-    if (error || !devices || devices.length !== 1 || !devices[0].active) {
-      return new Response(JSON.stringify({ error: "Dispositivo no válido" }), {
-        status: 403, headers
-      });
+    if (
+      deviceError ||
+      !devices ||
+      devices.length !== 1 ||
+      !devices[0].active
+    ) {
+      return response({ error: "Dispositivo no válido o desactivado" }, 403);
     }
 
-    if (await hashKey(device_key) !== devices[0].device_key_hash) {
-      return new Response(JSON.stringify({ error: "KEY incorrecta" }), {
-        status: 403, headers
-      });
+    const submittedHash = await sha256(deviceKey);
+
+    if (submittedHash !== devices[0].device_key_hash) {
+      return response({ error: "Device KEY incorrecta" }, 403);
     }
 
-    const { data: playlist, error: playlistError } = await db
+    const { data: playlist, error: playlistError } = await supabase
       .from("playlists")
       .select("playlist_name, playlist_url")
       .eq("device_id", devices[0].id)
@@ -63,19 +84,16 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (playlistError || !playlist) {
-      return new Response(JSON.stringify({ error: "No hay lista asignada" }), {
-        status: 404, headers
-      });
+      return response({
+        error: "No hay ninguna lista asignada a este dispositivo",
+      }, 404);
     }
 
-    return new Response(JSON.stringify({
+    return response({
       playlist_name: playlist.playlist_name,
-      playlist_url: playlist.playlist_url
-    }), { status: 200, headers });
-
-  } catch {
-    return new Response(JSON.stringify({ error: "Error interno" }), {
-      status: 500, headers
+      playlist_url: playlist.playlist_url,
     });
+  } catch {
+    return response({ error: "Error interno del servidor" }, 500);
   }
 });
