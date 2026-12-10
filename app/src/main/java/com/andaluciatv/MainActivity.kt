@@ -1,3 +1,4 @@
+
 package com.andaluciatv
 
 import android.os.Bundle
@@ -28,6 +29,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AndaluciaTV() {
     var playlistUrl by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
 
     val green = Color(0xFF087A45)
     val dark = Color(0xFF101A18)
@@ -69,8 +71,13 @@ fun AndaluciaTV() {
 
                 OutlinedTextField(
                     value = playlistUrl,
-                    onValueChange = { playlistUrl = it },
-                    label = { Text("Dirección de tu lista M3U") },
+                    onValueChange = {
+                        playlistUrl = it
+                        message = ""
+                    },
+                    label = {
+                        Text("Dirección de tu lista M3U")
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -78,13 +85,34 @@ fun AndaluciaTV() {
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Button(
-                    onClick = { },
+                    onClick = {
+                        message = when {
+                            playlistUrl.isBlank() ->
+                                "Escribe la dirección de tu lista."
+
+                            playlistUrl.startsWith("http://") ||
+                            playlistUrl.startsWith("https://") ->
+                                "Dirección introducida. Aún falta cargar la lista."
+
+                            else ->
+                                "La dirección debe comenzar por http:// o https://"
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = green
                     )
                 ) {
                     Text("AÑADIR LISTA")
+                }
+
+                if (message.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = message,
+                        color = Color.White,
+                        fontSize = 13.sp
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(25.dp))
