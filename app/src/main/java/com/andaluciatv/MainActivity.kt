@@ -1,8 +1,9 @@
 
 package com.andaluciatv
 
-import android.content.pm.ActivityInfo
+import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
@@ -79,7 +80,7 @@ fun AndaluciaTV() {
     fun checkVpn() {
         try {
             val manager = context.getSystemService(
-                ComponentActivity.CONNECTIVITY_SERVICE
+                Context.CONNECTIVITY_SERVICE
             ) as ConnectivityManager
 
             val network = manager.activeNetwork
@@ -791,3 +792,4 @@ fun parseM3U(content: String): List<TVChannel> {
 
     return result
 }
+
