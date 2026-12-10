@@ -42,27 +42,24 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class TVChannel(
-    val name: String,
-    val address: String,
-    val category: String = "",
-    val logo: String = ""
-)
+data class TVChannel(val name: String, val address: String)
 
 private const val SYNC_URL =
     "https://tutpauxzvhwykcqxpnqt.supabase.co/functions/v1/sync-playlist"
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            AndaluciaTV()
+        }
+    }
+}
 
 private val Green = Color(0xFF087A45)
 private val Dark = Color(0xFF101A18)
 private val Panel = Color(0xFF1B2924)
 private val White = Color.White
-
-class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent { AndaluciaTV() }
-    }
-}
 
 @Composable
 fun AndaluciaTV() {
@@ -72,30 +69,36 @@ fun AndaluciaTV() {
         context.getSharedPreferences("andalucia_tv", Context.MODE_PRIVATE)
     }
 
+    var playlistUrl by rememberSaveable { mutableStateOf("") }
     var deviceId by rememberSaveable {
         mutableStateOf(preferences.getString("device_id", "") ?: "")
     }
     var deviceKey by rememberSaveable {
         mutableStateOf(preferences.getString("device_key", "") ?: "")
     }
-    var playlistUrl by rememberSaveable { mutableStateOf("") }
-    var channels by remember { mutableStateOf(emptyList<TVChannel>()) }
-    var favorites by remember { mutableStateOf(setOf<String>()) }
+
     var message by rememberSaveable { mutableStateOf("") }
+    var channels by remember { mutableStateOf(emptyList<TVChannel>()) }
     var loading by remember { mutableStateOf(false) }
-    var section by rememberSaveable { mutableStateOf("INICIO") }
     var selectedName by rememberSaveable { mutableStateOf("") }
     var selectedAddress by rememberSaveable { mutableStateOf("") }
-    var vpnStatus by rememberSaveable { mutableStateOf("Pulsa comprobar VPN") }
-    var vpnConnected by rememberSaveable { mutableStateOf(false) }
+    var section by rememberSaveable { mutableStateOf("INICIO") }
+
+    var vpnStatus by rememberSaveable {
+        mutableStateOf("Pulsa comprobar VPN")
+    }
+    var vpnConnected by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     fun checkVpn() {
         try {
             val manager = context.getSystemService(
                 Context.CONNECTIVITY_SERVICE
             ) as ConnectivityManager
-            val capabilities =
-                manager.getNetworkCapabilities(manager.activeNetwork)
+
+            val network = manager.activeNetwork
+            val capabilities = manager.getNetworkCapabilities(network)
 
             vpnConnected = capabilities?.hasTransport(
                 NetworkCapabilities.TRANSPORT_VPN
@@ -106,7 +109,7 @@ fun AndaluciaTV() {
             } else {
                 "VPN DESCONECTADA"
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             vpnConnected = false
             vpnStatus = "No se pudo comprobar la VPN"
         }
@@ -114,22 +117,33 @@ fun AndaluciaTV() {
 
     fun openSurfshark() {
         try {
-            val intent = context.packageManager.getLaunchIntentForPackage(
-                "com.surfshark.vpnclient"
-            )
-            if (intent != null) {
-                context.startActivity(intent)
+            val launchIntent = context.packageManager
+                .getLaunchIntentForPackage("com.surfshark.vpnclient")
+
+            if (launchIntent != null) {
+                context.startActivity(launchIntent)
             } else {
-                context.startActivity(
-                    Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse(
-                            "https://play.google.com/store/apps/details?id=com.surfshark.vpnclient"
-                        )
+                val marketIntent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse(
+                        "market://details?id=com.surfshark.vpnclient"
                     )
                 )
+
+                try {
+                    context.startActivity(marketIntent)
+                } catch (e: Exception) {
+                    context.startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse(
+                                "https://play.google.com/store/apps/details?id=com.surfshark.vpnclient"
+                            )
+                        )
+                    )
+                }
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             vpnStatus = "No se pudo abrir Surfshark"
         }
     }
@@ -138,18 +152,22 @@ fun AndaluciaTV() {
         scope.launch {
             loading = true
             message = "Cargando lista..."
+            channels = emptyList()
+
             try {
                 val result = withContext(Dispatchers.IO) {
                     downloadM3U(url)
                 }
+
                 channels = result
                 message = if (result.isEmpty()) {
-                    "No se encontraron contenidos."
+                    "No se encontraron canales."
                 } else {
-                    "$successMessage ${result.size} elementos."
+                    "$successMessage ${result.size} canales."
                 }
-            } catch (_: Exception) {
-                message = "No se pudo cargar la lista. Comprueba la dirección."
+            } catch (e: Exception) {
+                message =
+                    "No se pudo cargar la lista. Comprueba la conexión."
             } finally {
                 loading = false
             }
@@ -170,10 +188,16 @@ fun AndaluciaTV() {
         scope.launch {
             loading = true
             message = "Conectando con ANDALUCÍA TV..."
+            channels = emptyList()
+
             try {
                 val playlist = withContext(Dispatchers.IO) {
-                    requestAssignedPlaylist(deviceId.trim(), deviceKey.trim())
+                    requestAssignedPlaylist(
+                        deviceId.trim(),
+                        deviceKey.trim()
+                    )
                 }
+
                 playlistUrl = playlist.second
 
                 val result = withContext(Dispatchers.IO) {
@@ -182,27 +206,17 @@ fun AndaluciaTV() {
 
                 channels = result
                 message = if (result.isEmpty()) {
-                    "La lista se recibió, pero está vacía."
+                    "La lista se recibió, pero no contiene canales."
                 } else {
-                    "${playlist.first}: ${result.size} elementos sincronizados."
+                    "${playlist.first}: ${result.size} canales sincronizados."
                 }
             } catch (e: Exception) {
-                message = e.message ?: "Error de sincronización."
+                message = e.message
+                    ?: "No se pudo sincronizar la lista."
             } finally {
                 loading = false
             }
         }
-    }
-
-    val visibleChannels = when (section) {
-        "PELÍCULAS" -> channels.filter { isMovie(it) }
-        "SERIES" -> channels.filter { isSeries(it) }
-        "DEPORTES" -> channels.filter { isSport(it) }
-        "FAVORITOS" -> channels.filter { favorites.contains(it.address) }
-        "TV EN DIRECTO" -> channels.filter {
-            !isMovie(it) && !isSeries(it) && !isSport(it)
-        }
-        else -> emptyList()
     }
 
     MaterialTheme {
@@ -223,16 +237,27 @@ fun AndaluciaTV() {
             ) {
                 Column(
                     modifier = Modifier
-                        .width(150.dp)
+                        .width(155.dp)
                         .fillMaxHeight()
                         .background(Color(0xFF080F0C))
-                        .padding(7.dp),
+                        .padding(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Spacer(Modifier.height(18.dp))
-                    Text("ANDALUCÍA", color = Green, fontSize = 19.sp)
-                    Text("TV", color = White, fontSize = 27.sp)
-                    Spacer(Modifier.height(22.dp))
+
+                    Text(
+                        "ANDALUCÍA",
+                        color = Green,
+                        fontSize = 19.sp
+                    )
+
+                    Text(
+                        "TV",
+                        color = White,
+                        fontSize = 27.sp
+                    )
+
+                    Spacer(Modifier.height(25.dp))
 
                     listOf(
                         "INICIO",
@@ -253,172 +278,140 @@ fun AndaluciaTV() {
                     }
 
                     Spacer(Modifier.weight(1f))
-                    Text("VERSIÓN 1.2", color = Color.Gray, fontSize = 10.sp)
-                    Spacer(Modifier.height(10.dp))
+
+                    Text(
+                        "VERSIÓN 1.1",
+                        color = Color.Gray,
+                        fontSize = 10.sp
+                    )
+
+                    Spacer(Modifier.height(12.dp))
                 }
 
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(16.dp)
+                        .padding(18.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(section, color = White, fontSize = 22.sp)
-                        Text("ANDALUCÍA TV", color = Green, fontSize = 15.sp)
+                        Text(
+                            section,
+                            color = White,
+                            fontSize = 24.sp
+                        )
+
+                        Text(
+                            "ANDALUCÍA TV",
+                            color = Green,
+                            fontSize = 17.sp
+                        )
                     }
 
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(20.dp))
 
                     when (section) {
                         "INICIO" -> {
-                            LazyColumn {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize()
+                            ) {
                                 item {
                                     Text(
                                         "BIENVENIDO A ANDALUCÍA TV",
                                         color = White,
                                         fontSize = 21.sp
                                     )
+
+                                    Spacer(Modifier.height(8.dp))
+
                                     Text(
                                         "Tu televisión en un solo lugar",
-                                        color = Color.LightGray
-                                    )
-                                    Spacer(Modifier.height(18.dp))
-                                }
-                                items(
-                                    listOf(
-                                        "TV EN DIRECTO",
-                                        "PELÍCULAS",
-                                        "SERIES",
-                                        "DEPORTES",
-                                        "FAVORITOS",
-                                        "CAMBIAR LISTA",
-                                        "VPN"
-                                    )
-                                ) { item ->
-                                    DashboardTile(
-                                        item,
-                                        when (item) {
-                                            "TV EN DIRECTO" -> "Canales de televisión"
-                                            "PELÍCULAS" -> "Catálogo de películas"
-                                            "SERIES" -> "Series disponibles"
-                                            "DEPORTES" -> "Contenidos deportivos"
-                                            "FAVORITOS" -> "Tus contenidos favoritos"
-                                            "CAMBIAR LISTA" -> "Sincronizar tu lista"
-                                            else -> "Protección VPN"
-                                        }
-                                    ) {
-                                        section = item
-                                    }
-                                }
-                            }
-                        }
-
-                        "CAMBIAR LISTA", "AJUSTES" -> {
-                            LazyColumn {
-                                item {
-                                    Text(
-                                        "SINCRONIZACIÓN CON TU PANEL",
-                                        color = Green,
-                                        fontSize = 17.sp
-                                    )
-                                    Spacer(Modifier.height(10.dp))
-
-                                    OutlinedTextField(
-                                        value = deviceId,
-                                        onValueChange = { deviceId = it },
-                                        label = { Text("Device ID") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true
-                                    )
-                                    Spacer(Modifier.height(8.dp))
-
-                                    OutlinedTextField(
-                                        value = deviceKey,
-                                        onValueChange = { deviceKey = it },
-                                        label = { Text("Device KEY") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true
-                                    )
-                                    Spacer(Modifier.height(10.dp))
-
-                                    Button(
-                                        onClick = { synchronizePlaylist() },
-                                        enabled = !loading,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = Green
-                                        )
-                                    ) {
-                                        Text(
-                                            if (loading) "SINCRONIZANDO..."
-                                            else "SINCRONIZAR LISTA"
-                                        )
-                                    }
-
-                                    Spacer(Modifier.height(18.dp))
-                                    Text(
-                                        "AÑADIR LISTA M3U MANUALMENTE",
-                                        color = Green
-                                    )
-                                    Spacer(Modifier.height(8.dp))
-
-                                    OutlinedTextField(
-                                        value = playlistUrl,
-                                        onValueChange = { playlistUrl = it },
-                                        label = { Text("Dirección de lista M3U") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true
-                                    )
-
-                                    Spacer(Modifier.height(8.dp))
-                                    Button(
-                                        onClick = {
-                                            if (
-                                                playlistUrl.startsWith("http://") ||
-                                                playlistUrl.startsWith("https://")
-                                            ) {
-                                                loadM3U(
-                                                    playlistUrl.trim(),
-                                                    "Lista cargada:"
-                                                )
-                                            } else {
-                                                message = "Dirección no válida."
-                                            }
-                                        },
-                                        enabled = !loading,
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = Green
-                                        )
-                                    ) {
-                                        Text("CARGAR LISTA")
-                                    }
-
-                                    Spacer(Modifier.height(12.dp))
-                                    Text(message, color = White)
-                                    Spacer(Modifier.height(12.dp))
-                                    Text(
-                                        "Los códigos del dispositivo se guardan en esta tablet.",
                                         color = Color.LightGray,
-                                        fontSize = 11.sp
+                                        fontSize = 14.sp
                                     )
+
+                                    Spacer(Modifier.height(24.dp))
+                                }
+
+                                item {
+                                    DashboardTile(
+                                        "TV EN DIRECTO",
+                                        "Ver canales de televisión"
+                                    ) {
+                                        section = "TV EN DIRECTO"
+                                    }
+
+                                    DashboardTile(
+                                        "PELÍCULAS",
+                                        "Catálogo de películas"
+                                    ) {
+                                        section = "PELÍCULAS"
+                                    }
+
+                                    DashboardTile(
+                                        "SERIES",
+                                        "Catálogo de series"
+                                    ) {
+                                        section = "SERIES"
+                                    }
+
+                                    DashboardTile(
+                                        "DEPORTES",
+                                        "Sección deportiva"
+                                    ) {
+                                        section = "DEPORTES"
+                                    }
+
+                                    DashboardTile(
+                                        "FAVORITOS",
+                                        "Tus canales favoritos"
+                                    ) {
+                                        section = "FAVORITOS"
+                                    }
+
+                                    DashboardTile(
+                                        "VPN",
+                                        "Conexión segura con Surfshark"
+                                    ) {
+                                        section = "VPN"
+                                    }
+
+                                    DashboardTile(
+                                        "SINCRONIZAR LISTA",
+                                        "Recibir tu lista desde el panel privado"
+                                    ) {
+                                        section = "CAMBIAR LISTA"
+                                    }
                                 }
                             }
                         }
 
                         "VPN" -> {
                             Column(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Dark),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                Text("PROTECCIÓN VPN", color = Green, fontSize = 24.sp)
-                                Spacer(Modifier.height(16.dp))
-                                Text("SURFSHARK", color = White, fontSize = 22.sp)
-                                Spacer(Modifier.height(16.dp))
+                                Text(
+                                    "PROTECCIÓN VPN",
+                                    color = Green,
+                                    fontSize = 25.sp
+                                )
+
+                                Spacer(Modifier.height(18.dp))
+
+                                Text(
+                                    "SURFSHARK",
+                                    color = White,
+                                    fontSize = 22.sp
+                                )
+
+                                Spacer(Modifier.height(18.dp))
 
                                 Button(
                                     onClick = { openSurfshark() },
@@ -429,6 +422,8 @@ fun AndaluciaTV() {
                                     Text("ABRIR SURFSHARK")
                                 }
 
+                                Spacer(Modifier.height(12.dp))
+
                                 Button(
                                     onClick = { checkVpn() },
                                     colors = ButtonDefaults.buttonColors(
@@ -438,106 +433,250 @@ fun AndaluciaTV() {
                                     Text("COMPROBAR VPN")
                                 }
 
-                                Spacer(Modifier.height(16.dp))
+                                Spacer(Modifier.height(20.dp))
+
                                 Text(
                                     vpnStatus,
                                     color = if (vpnConnected) Green else White,
-                                    fontSize = 18.sp
+                                    fontSize = 19.sp
                                 )
+
+                                Spacer(Modifier.height(12.dp))
+
                                 Text(
-                                    "Detecta una VPN activa en Android, pero no identifica por sí sola al proveedor.",
+                                    "La comprobación detecta cualquier VPN activa en Android. No identifica por sí sola al proveedor.",
                                     color = Color.LightGray,
-                                    fontSize = 11.sp
+                                    fontSize = 12.sp
                                 )
                             }
                         }
 
-                        else -> {
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                Text(
-                                    when (section) {
-                                        "PELÍCULAS" -> "PELÍCULAS DISPONIBLES"
-                                        "SERIES" -> "SERIES DISPONIBLES"
-                                        "DEPORTES" -> "DEPORTES DISPONIBLES"
-                                        "FAVORITOS" -> "TUS FAVORITOS"
-                                        else -> "CANALES DISPONIBLES"
-                                    },
-                                    color = Green,
-                                    fontSize = 17.sp
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                Text(message, color = Color.LightGray, fontSize = 12.sp)
+                        "TV EN DIRECTO", "CAMBIAR LISTA" -> {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                item {
+                                    Text(
+                                        "SINCRONIZACIÓN CON TU PANEL",
+                                        color = Green,
+                                        fontSize = 18.sp
+                                    )
 
-                                if (channels.isEmpty()) {
-                                    Text(
-                                        "Primero sincroniza tu lista desde CAMBIAR LISTA.",
-                                        color = White,
-                                        modifier = Modifier.padding(12.dp)
+                                    Spacer(Modifier.height(10.dp))
+
+                                    OutlinedTextField(
+                                        value = deviceId,
+                                        onValueChange = { deviceId = it },
+                                        label = { Text("Device ID") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedTextColor = White,
+                                            unfocusedTextColor = White,
+                                            focusedContainerColor = Panel,
+                                            unfocusedContainerColor = Panel,
+                                            focusedBorderColor = Green,
+                                            unfocusedBorderColor = Color.Gray,
+                                            focusedLabelColor = Green,
+                                            unfocusedLabelColor = Color.LightGray
+                                        )
                                     )
-                                } else if (visibleChannels.isEmpty()) {
-                                    Text(
-                                        "No hay contenidos en esta categoría. Comprueba las categorías de tu lista M3U.",
-                                        color = White,
-                                        modifier = Modifier.padding(12.dp)
+
+                                    Spacer(Modifier.height(8.dp))
+
+                                    OutlinedTextField(
+                                        value = deviceKey,
+                                        onValueChange = { deviceKey = it },
+                                        label = { Text("Device KEY") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedTextColor = White,
+                                            unfocusedTextColor = White,
+                                            focusedContainerColor = Panel,
+                                            unfocusedContainerColor = Panel,
+                                            focusedBorderColor = Green,
+                                            unfocusedBorderColor = Color.Gray,
+                                            focusedLabelColor = Green,
+                                            unfocusedLabelColor = Color.LightGray
+                                        )
                                     )
-                                } else {
-                                    LazyColumn {
-                                        items(visibleChannels) { channel ->
-                                            Card(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(vertical = 4.dp)
-                                                    .clickable {
-                                                        selectedName = channel.name
-                                                        selectedAddress = channel.address
-                                                    },
-                                                colors = CardDefaults.cardColors(
-                                                    containerColor = Panel
+
+                                    Spacer(Modifier.height(12.dp))
+
+                                    Button(
+                                        onClick = {
+                                            synchronizePlaylist()
+                                        },
+                                        enabled = !loading,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Green
+                                        )
+                                    ) {
+                                        Text(
+                                            if (loading) {
+                                                "SINCRONIZANDO..."
+                                            } else {
+                                                "SINCRONIZAR LISTA"
+                                            }
+                                        )
+                                    }
+
+                                    Spacer(Modifier.height(8.dp))
+
+                                    Text(
+                                        "Los datos del dispositivo se guardan localmente.",
+                                        color = Color.LightGray,
+                                        fontSize = 11.sp
+                                    )
+
+                                    Spacer(Modifier.height(24.dp))
+
+                                    Text(
+                                        "AÑADIR LISTA M3U MANUALMENTE",
+                                        color = Green,
+                                        fontSize = 17.sp
+                                    )
+
+                                    Spacer(Modifier.height(10.dp))
+
+                                    OutlinedTextField(
+                                        value = playlistUrl,
+                                        onValueChange = {
+                                            playlistUrl = it
+                                        },
+                                        label = {
+                                            Text("Dirección de lista M3U")
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedTextColor = White,
+                                            unfocusedTextColor = White,
+                                            focusedContainerColor = Panel,
+                                            unfocusedContainerColor = Panel,
+                                            focusedBorderColor = Green,
+                                            unfocusedBorderColor = Color.Gray,
+                                            focusedLabelColor = Green,
+                                            unfocusedLabelColor = Color.LightGray
+                                        )
+                                    )
+
+                                    Spacer(Modifier.height(8.dp))
+
+                                    Button(
+                                        onClick = {
+                                            if (
+                                                playlistUrl.isBlank() ||
+                                                (
+                                                    !playlistUrl.trim().startsWith("http://") &&
+                                                    !playlistUrl.trim().startsWith("https://")
                                                 )
                                             ) {
-                                                Row(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .padding(13.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    Text("▶", color = Green)
-                                                    Spacer(Modifier.width(10.dp))
-                                                    Column(
-                                                        modifier = Modifier.weight(1f)
-                                                    ) {
-                                                        Text(
-                                                            channel.name,
-                                                            color = White
-                                                        )
-                                                        if (channel.category.isNotBlank()) {
-                                                            Text(
-                                                                channel.category,
-                                                                color = Color.LightGray,
-                                                                fontSize = 10.sp
-                                                            )
-                                                        }
-                                                    }
-
-                                                    Text(
-                                                        if (favorites.contains(channel.address))
-                                                            "★" else "☆",
-                                                        color = Green,
-                                                        modifier = Modifier.clickable {
-                                                            favorites = if (
-                                                                favorites.contains(channel.address)
-                                                            ) {
-                                                                favorites - channel.address
-                                                            } else {
-                                                                favorites + channel.address
-                                                            }
-                                                        }
-                                                    )
-                                                }
+                                                message = "Dirección no válida."
+                                            } else {
+                                                loadM3U(
+                                                    playlistUrl.trim(),
+                                                    "Lista cargada:"
+                                                )
                                             }
+                                        },
+                                        enabled = !loading,
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = Panel
+                                        )
+                                    ) {
+                                        Text("AÑADIR LISTA MANUAL")
+                                    }
+
+                                    Spacer(Modifier.height(15.dp))
+
+                                    Text(
+                                        message,
+                                        color = White,
+                                        fontSize = 14.sp
+                                    )
+
+                                    Spacer(Modifier.height(18.dp))
+
+                                    Text(
+                                        "CANALES DISPONIBLES",
+                                        color = Green,
+                                        fontSize = 18.sp
+                                    )
+
+                                    Spacer(Modifier.height(8.dp))
+                                }
+
+                                items(channels) { channel ->
+                                    Card(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 4.dp)
+                                            .clickable {
+                                                selectedName = channel.name
+                                                selectedAddress = channel.address
+                                            },
+                                        colors = CardDefaults.cardColors(
+                                            containerColor = Panel
+                                        ),
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(15.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                "▶",
+                                                color = Green,
+                                                fontSize = 18.sp
+                                            )
+
+                                            Spacer(Modifier.width(12.dp))
+
+                                            Text(
+                                                channel.name,
+                                                color = White,
+                                                fontSize = 15.sp
+                                            )
                                         }
                                     }
                                 }
+                            }
+                        }
+
+                        else -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Dark),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    section,
+                                    color = Green,
+                                    fontSize = 25.sp
+                                )
+
+                                Spacer(Modifier.height(15.dp))
+
+                                Text(
+                                    "SECCIÓN EN DESARROLLO",
+                                    color = White,
+                                    fontSize = 17.sp
+                                )
+
+                                Spacer(Modifier.height(8.dp))
+
+                                Text(
+                                    "Próximamente en ANDALUCÍA TV",
+                                    color = Color.LightGray,
+                                    fontSize = 14.sp
+                                )
                             }
                         }
                     }
@@ -547,40 +686,25 @@ fun AndaluciaTV() {
     }
 }
 
-private fun isMovie(channel: TVChannel): Boolean {
-    val text = "${channel.category} ${channel.name}".lowercase()
-    return listOf(
-        "movie", "pelicula", "película", "film", "vod"
-    ).any { text.contains(it) }
-}
-
-private fun isSeries(channel: TVChannel): Boolean {
-    val text = "${channel.category} ${channel.name}".lowercase()
-    return listOf(
-        "series", "serie", "season", "temporada", "episodio"
-    ).any { text.contains(it) }
-}
-
-private fun isSport(channel: TVChannel): Boolean {
-    val text = "${channel.category} ${channel.name}".lowercase()
-    return listOf(
-        "sport", "deporte", "deportes", "futbol", "fútbol",
-        "football", "liga", "tenis", "nba"
-    ).any { text.contains(it) }
-}
-
 private fun requestAssignedPlaylist(
     deviceId: String,
     deviceKey: String
 ): Pair<String, String> {
     val connection = URL(SYNC_URL).openConnection() as HttpURLConnection
+
     try {
         connection.connectTimeout = 15000
         connection.readTimeout = 20000
         connection.requestMethod = "POST"
         connection.doOutput = true
-        connection.setRequestProperty("Content-Type", "application/json")
-        connection.setRequestProperty("Accept", "application/json")
+        connection.setRequestProperty(
+            "Content-Type",
+            "application/json"
+        )
+        connection.setRequestProperty(
+            "Accept",
+            "application/json"
+        )
 
         val body = JSONObject().apply {
             put("device_id", deviceId)
@@ -592,16 +716,23 @@ private fun requestAssignedPlaylist(
         }
 
         val status = connection.responseCode
+
         val responseText = (
-            if (status in 200..299) connection.inputStream
-            else connection.errorStream
+            if (status in 200..299) {
+                connection.inputStream
+            } else {
+                connection.errorStream
+            }
         )?.bufferedReader()?.use { it.readText() } ?: ""
 
         val json = JSONObject(responseText)
 
         if (status !in 200..299) {
             throw Exception(
-                json.optString("error", "Error de sincronización: HTTP $status")
+                json.optString(
+                    "error",
+                    "Error de sincronización: HTTP $status"
+                )
             )
         }
 
@@ -620,58 +751,23 @@ private fun requestAssignedPlaylist(
 
 private fun downloadM3U(url: String): List<TVChannel> {
     val connection = URL(url).openConnection() as HttpURLConnection
+
     try {
         connection.connectTimeout = 15000
-        connection.readTimeout = 30000
+        connection.readTimeout = 20000
         connection.requestMethod = "GET"
-        connection.setRequestProperty("User-Agent", "AndaluciaTV/1.2")
+        connection.setRequestProperty(
+            "User-Agent",
+            "AndaluciaTV/1.1"
+        )
 
-        return connection.inputStream.bufferedReader().use {
-            parseM3U(it.readText())
-        }
+        return connection.inputStream
+            .bufferedReader()
+            .use { it.readText() }
+            .let { parseM3U(it) }
     } finally {
         connection.disconnect()
     }
-}
-
-fun parseM3U(content: String): List<TVChannel> {
-    val result = mutableListOf<TVChannel>()
-    var name = ""
-    var category = ""
-    var logo = ""
-
-    for (line in content.lines()) {
-        val value = line.trim()
-
-        if (value.startsWith("#EXTINF", ignoreCase = true)) {
-            name = value.substringAfterLast(",").trim()
-
-            category = Regex("""group-title="([^"]*)"""")
-                .find(value)?.groupValues?.getOrNull(1) ?: ""
-
-            logo = Regex("""tvg-logo="([^"]*)"""")
-                .find(value)?.groupValues?.getOrNull(1) ?: ""
-
-        } else if (
-            value.isNotEmpty() &&
-            !value.startsWith("#") &&
-            (value.startsWith("http://") || value.startsWith("https://"))
-        ) {
-            result.add(
-                TVChannel(
-                    name = name.ifBlank { "Contenido ${result.size + 1}" },
-                    address = value,
-                    category = category,
-                    logo = logo
-                )
-            )
-            name = ""
-            category = ""
-            logo = ""
-        }
-    }
-
-    return result
 }
 
 @Composable
@@ -687,15 +783,18 @@ fun SideMenuButton(
             .padding(vertical = 3.dp),
         shape = RoundedCornerShape(7.dp),
         contentPadding = PaddingValues(
-            horizontal = 4.dp,
-            vertical = 10.dp
+            horizontal = 5.dp,
+            vertical = 11.dp
         ),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (selected) Green else Color.Transparent,
             contentColor = White
         )
     ) {
-        Text(title, fontSize = 10.sp)
+        Text(
+            title,
+            fontSize = 11.sp
+        )
     }
 }
 
@@ -708,29 +807,51 @@ fun DashboardTile(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 5.dp)
+            .padding(vertical = 6.dp)
             .clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = Panel),
-        shape = RoundedCornerShape(10.dp)
+        colors = CardDefaults.cardColors(
+            containerColor = Panel
+        ),
+        shape = RoundedCornerShape(12.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(6.dp, 42.dp)
-                    .background(Green, RoundedCornerShape(4.dp))
+                    .size(7.dp, 48.dp)
+                    .background(
+                        Green,
+                        RoundedCornerShape(5.dp)
+                    )
             )
-            Spacer(Modifier.width(12.dp))
+
+            Spacer(Modifier.width(15.dp))
+
             Column {
-                Text(title, color = White, fontSize = 16.sp)
-                Text(description, color = Color.LightGray, fontSize = 11.sp)
+                Text(
+                    title,
+                    color = White,
+                    fontSize = 18.sp
+                )
+
+                Text(
+                    description,
+                    color = Color.LightGray,
+                    fontSize = 12.sp
+                )
             }
+
             Spacer(Modifier.weight(1f))
-            Text("›", color = Green, fontSize = 28.sp)
+
+            Text(
+                "›",
+                color = Green,
+                fontSize = 30.sp
+            )
         }
     }
 }
@@ -744,26 +865,32 @@ fun VideoPlayer(
     val context = LocalContext.current
     val activity = context as? ComponentActivity
     val lifecycleOwner = LocalLifecycleOwner.current
-    var playbackError by remember(streamUrl) { mutableStateOf("") }
+
+    var playbackError by remember(streamUrl) {
+        mutableStateOf("")
+    }
 
     DisposableEffect(activity) {
         val oldOrientation = activity?.requestedOrientation
+
         activity?.requestedOrientation =
             ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
 
         val decorView = activity?.window?.decorView
         val oldVisibility = decorView?.systemUiVisibility ?: 0
 
-        decorView?.systemUiVisibility =
-            View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+        decorView?.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            )
 
         onDispose {
             decorView?.systemUiVisibility = oldVisibility
+
             if (oldOrientation != null) {
                 activity?.requestedOrientation = oldOrientation
             }
@@ -776,7 +903,7 @@ fun VideoPlayer(
                 override fun onPlayerError(error: PlaybackException) {
                     playbackError =
                         "Error ${error.errorCodeName}: " +
-                        (error.message ?: "No se pudo reproducir.")
+                            (error.message ?: "No se pudo reproducir.")
                 }
 
                 override fun onPlaybackStateChanged(state: Int) {
@@ -785,6 +912,7 @@ fun VideoPlayer(
                     }
                 }
             })
+
             setMediaItem(MediaItem.fromUri(streamUrl))
             prepare()
             playWhenReady = true
@@ -814,8 +942,9 @@ fun VideoPlayer(
             .background(Color.Black)
     ) {
         Text(
-            "ANDALUCÍA TV  |  $channelName",
+            text = "ANDALUCÍA TV  |  $channelName",
             color = White,
+            fontSize = 16.sp,
             modifier = Modifier.padding(8.dp)
         )
 
@@ -844,8 +973,40 @@ fun VideoPlayer(
             onClick = onBack,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
-            Text("VOLVER", color = White)
+            Text("VOLVER A CANALES", color = White)
         }
     }
 }
 
+fun parseM3U(content: String): List<TVChannel> {
+    val result = mutableListOf<TVChannel>()
+    var name = ""
+
+    for (line in content.lines()) {
+        val value = line.trim()
+
+        if (value.startsWith("#EXTINF", ignoreCase = true)) {
+            name = value.substringAfterLast(",").trim()
+        } else if (
+            value.isNotEmpty() &&
+            !value.startsWith("#") &&
+            (
+                value.startsWith("http://") ||
+                value.startsWith("https://")
+            )
+        ) {
+            result.add(
+                TVChannel(
+                    name = name.ifBlank {
+                        "Canal ${result.size + 1}"
+                    },
+                    address = value
+                )
+            )
+
+            name = ""
+        }
+    }
+
+    return result
+}
