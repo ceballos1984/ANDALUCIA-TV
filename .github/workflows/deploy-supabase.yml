@@ -1,3 +1,4 @@
+
 name: Deploy Supabase Function
 
 on:
@@ -12,10 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+
       - name: Deploy function
-        run: supabase functions deploy sync-playlist --project-ref tutpauxzvhwykcqxpnqt --no-verify-jwt
+        run: supabase functions deploy sync-playlist --project-ref tutpauxzvhwykcqxpnqt --no-verify-jwt --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
