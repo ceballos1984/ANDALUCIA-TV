@@ -8,13 +8,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -23,17 +21,12 @@ import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class TVChannel(
-    val name: String,
-    val address: String
-)
+data class TVChannel(val name: String, val address: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            AndaluciaTV()
-        }
+        setContent { AndaluciaTV() }
     }
 }
 
@@ -43,6 +36,7 @@ fun AndaluciaTV() {
     var message by remember { mutableStateOf("") }
     var channels by remember { mutableStateOf(emptyList<TVChannel>()) }
     var loading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     val green = Color(0xFF087A45)
     val dark = Color(0xFF101A18)
@@ -56,41 +50,18 @@ fun AndaluciaTV() {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             item {
-                Spacer(modifier = Modifier.height(25.dp))
-
                 Text(
-                    text = "ANDALUCÍA TV",
+                    "ANDALUCÍA TV",
                     color = Color.White,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 30.sp
                 )
 
-                Text(
-                    text = "TU TELEVISIÓN, A TU MANERA",
-                    color = Color(0xFFFFD54F),
-                    fontSize = 12.sp
-                )
-
-                Spacer(modifier = Modifier.height(25.dp))
-
-                Text(
-                    text = "Bienvenido",
-                    color = Color.White,
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(Modifier.height(20.dp))
 
                 OutlinedTextField(
                     value = playlistUrl,
-                    onValueChange = {
-                        playlistUrl = it
-                        message = ""
-                    },
-                    label = {
-                        Text("Dirección de tu lista M3U")
-                    },
+                    onValueChange = { playlistUrl = it },
+                    label = { Text("Dirección de lista M3U") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
@@ -106,112 +77,124 @@ fun AndaluciaTV() {
                     )
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(Modifier.height(12.dp))
 
                 Button(
                     onClick = {
                         if (playlistUrl.isBlank()) {
                             message = "Escribe la dirección de tu lista."
                         } else if (
-                            !playlistUrl.startsWith("http://") &&
-                            !playlistUrl.startsWith("https://")
+                            !playlistUrl.trim().startsWith("http://") &&
+                            !playlistUrl.trim().startsWith("https://")
                         ) {
                             message = "La dirección debe comenzar por http:// o https://"
                         } else {
-                            scopeLaunchPlaceholder()
+                            scope.launch {
+                                loading = true
+                                message = "Cargando lista..."
+                                channels = emptyList()
+
+                                try {
+                                    val result = withContext(Dispatchers.IO) {
+                                        val connection =
+                                            URL(playlistUrl.trim()).openConnection()
+                                                as HttpURLConnection
+
+                                        try {
+                                            connection.connectTimeout = 15000
+                                            connection.readTimeout = 20000
+                                            connection.requestMethod = "GET"
+                                            connection.setRequestProperty(
+                                                "User-Agent",
+                                                "AndaluciaTV/1.0"
+                                            )
+
+                                            connection.inputStream
+                                                .bufferedReader()
+                                                .use { it.readText() }
+                                                .let { parseM3U(it) }
+                                        } finally {
+                                            connection.disconnect()
+                                        }
+                                    }
+
+                                    channels = result
+                                    message = if (result.isEmpty()) {
+                                        "No se encontraron canales en la lista."
+                                    } else {
+                                        "Lista cargada: ${result.size} canales."
+                                    }
+                                } catch (e: Exception) {
+                                    message = "No se pudo cargar la lista. Comprueba la dirección y tu conexión."
+                                } finally {
+                                    loading = false
+                                }
+                            }
                         }
                     },
+                    enabled = !loading,
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = green
                     )
                 ) {
-                    Text("AÑADIR LISTA")
+                    Text(if (loading) "CARGANDO..." else "AÑADIR LISTA")
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
 
                 Text(
-                    text = message,
-                    color = Color.White,
-                    fontSize = 13.sp
+                    message,
+                    color = Color.White
                 )
 
-                Spacer(modifier = Modifier.height(25.dp))
+                Spacer(Modifier.height(20.dp))
 
-                Text(
-                    text = "TELEVISIÓN EN DIRECTO",
-                    color = Color.White,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("TV EN DIRECTO", color = Color.White, fontSize = 22.sp)
+                Text("PELÍCULAS  •  SERIES  •  FAVORITOS  •  EPG",
+                    color = Color.LightGray)
+                Spacer(Modifier.height(12.dp))
             }
 
             items(channels) { channel ->
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 5.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFF202D29)
-                    )
+                        .padding(vertical = 4.dp)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = channel.name,
-                            color = Color.White,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                    Column(Modifier.padding(12.dp)) {
+                        Text(channel.name, color = Color.Black)
+                        Text("Canal disponible", color = green)
                     }
                 }
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(20.dp))
-                Text(
-                    text = "PELÍCULAS  ·  SERIES  ·  FAVORITOS",
-                    color = Color.White
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                Text(
-                    text = "ANDALUCÍA TV · VERSIÓN 1.0",
-                    color = Color.LightGray,
-                    fontSize = 11.sp
-                )
             }
         }
     }
 }
 
-fun scopeLaunchPlaceholder() {
-    // La carga M3U se conectará en el siguiente paso.
-}
-
 fun parseM3U(content: String): List<TVChannel> {
     val result = mutableListOf<TVChannel>()
-    var channelName: String? = null
+    var name = ""
 
-    content.removePrefix("\uFEFF")
-        .lineSequence()
-        .forEach { rawLine ->
-            val line = rawLine.trim()
+    for (line in content.lines()) {
+        val value = line.trim()
 
-            if (line.startsWith("#EXTINF", ignoreCase = true)) {
-                channelName = line.substringAfterLast(",")
-                    .trim()
-                    .ifBlank { "Canal sin nombre" }
-            } else if (
-                line.isNotBlank() &&
-                !line.startsWith("#") &&
-                channelName != null
-            ) {
-                result.add(
-                    TVChannel(channelName!!, line)
+        if (value.startsWith("#EXTINF", ignoreCase = true)) {
+            name = value.substringAfterLast(",").trim()
+        } else if (
+            value.isNotEmpty() &&
+            !value.startsWith("#") &&
+            (value.startsWith("http://") || value.startsWith("https://"))
+        ) {
+            result.add(
+                TVChannel(
+                    name = name.ifBlank { "Canal ${result.size + 1}" },
+                    address = value
                 )
-                channelName = null
-            }
+            )
+            name = ""
         }
+    }
 
     return result
 }
