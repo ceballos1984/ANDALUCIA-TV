@@ -2,6 +2,10 @@
 package com.andaluciatv
 
 import android.content.pm.ActivityInfo
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import androidx.activity.ComponentActivity
@@ -62,7 +66,72 @@ fun AndaluciaTV() {
     var selectedAddress by rememberSaveable { mutableStateOf("") }
     var section by rememberSaveable { mutableStateOf("INICIO") }
 
+    var vpnStatus by rememberSaveable {
+        mutableStateOf("Pulsa comprobar VPN")
+    }
+    var vpnConnected by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    fun checkVpn() {
+        try {
+            val manager = context.getSystemService(
+                ComponentActivity.CONNECTIVITY_SERVICE
+            ) as ConnectivityManager
+
+            val network = manager.activeNetwork
+            val capabilities = manager.getNetworkCapabilities(network)
+
+            vpnConnected = capabilities?.hasTransport(
+                NetworkCapabilities.TRANSPORT_VPN
+            ) == true
+
+            vpnStatus = if (vpnConnected) {
+                "VPN CONECTADA"
+            } else {
+                "VPN DESCONECTADA"
+            }
+        } catch (e: Exception) {
+            vpnConnected = false
+            vpnStatus = "No se pudo comprobar la VPN"
+        }
+    }
+
+    fun openSurfshark() {
+        try {
+            val launchIntent = context.packageManager
+                .getLaunchIntentForPackage("com.surfshark.vpnclient")
+
+            if (launchIntent != null) {
+                context.startActivity(launchIntent)
+            } else {
+                val marketIntent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse(
+                        "market://details?id=com.surfshark.vpnclient"
+                    )
+                )
+
+                try {
+                    context.startActivity(marketIntent)
+                } catch (e: Exception) {
+                    context.startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse(
+                                "https://play.google.com/store/apps/details?id=com.surfshark.vpnclient"
+                            )
+                        )
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            vpnStatus = "No se pudo abrir Surfshark"
+        }
+    }
 
     MaterialTheme {
         if (selectedAddress.isNotEmpty()) {
@@ -80,7 +149,6 @@ fun AndaluciaTV() {
                     .fillMaxSize()
                     .background(Dark)
             ) {
-                // MENU LATERAL
                 Column(
                     modifier = Modifier
                         .width(155.dp)
@@ -112,6 +180,7 @@ fun AndaluciaTV() {
                         "DEPORTES",
                         "FAVORITOS",
                         "CAMBIAR LISTA",
+                        "VPN",
                         "AJUSTES"
                     ).forEach { item ->
                         SideMenuButton(
@@ -131,7 +200,6 @@ fun AndaluciaTV() {
                     Spacer(Modifier.height(12.dp))
                 }
 
-                // CONTENIDO PRINCIPAL
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -213,7 +281,80 @@ fun AndaluciaTV() {
                                             section = "FAVORITOS"
                                         }
                                     )
+                                    DashboardTile(
+                                        "VPN",
+                                        "Conexión segura con Surfshark",
+                                        onClick = {
+                                            section = "VPN"
+                                        }
+                                    )
                                 }
+                            }
+                        }
+
+                        "VPN" -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Dark),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    "PROTECCIÓN VPN",
+                                    color = Green,
+                                    fontSize = 25.sp
+                                )
+
+                                Spacer(Modifier.height(18.dp))
+
+                                Text(
+                                    "SURFSHARK",
+                                    color = White,
+                                    fontSize = 22.sp
+                                )
+
+                                Spacer(Modifier.height(18.dp))
+
+                                Button(
+                                    onClick = { openSurfshark() },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Green
+                                    )
+                                ) {
+                                    Text("ABRIR SURFSHARK")
+                                }
+
+                                Spacer(Modifier.height(12.dp))
+
+                                Button(
+                                    onClick = { checkVpn() },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Panel
+                                    )
+                                ) {
+                                    Text("COMPROBAR VPN")
+                                }
+
+                                Spacer(Modifier.height(20.dp))
+
+                                Text(
+                                    vpnStatus,
+                                    color = if (vpnConnected) {
+                                        Green
+                                    } else {
+                                        White
+                                    },
+                                    fontSize = 19.sp
+                                )
+
+                                Spacer(Modifier.height(12.dp))
+
+                                Text(
+                                    "La comprobación detecta cualquier VPN activa en Android. No identifica por sí sola al proveedor.",
+                                    color = Color.LightGray,
+                                    fontSize = 12.sp
+                                )
                             }
                         }
 
