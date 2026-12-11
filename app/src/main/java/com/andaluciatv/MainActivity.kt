@@ -1,4 +1,3 @@
-
 package com.andaluciatv
 
 import android.content.Context
@@ -360,31 +359,15 @@ private fun HomeScreen(
                     .padding(22.dp),
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(
-                    "▶",
-                    color = GreenLight,
-                    fontSize = 42.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("▶", color = GreenLight, fontSize = 42.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(18.dp))
-                Text(
-                    "TV EN DIRECTO",
-                    color = White,
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("TV EN DIRECTO", color = White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    "$channelCount canales disponibles",
-                    color = Muted,
-                    fontSize = 14.sp
-                )
+                Text("$channelCount canales disponibles", color = Muted, fontSize = 14.sp)
             }
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 HomeTile("PELÍCULAS", "Explora películas", Modifier.weight(1f)) {
@@ -407,48 +390,21 @@ private fun HomeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(
-                    "ANDALUCÍA",
-                    color = White,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    "TV",
-                    color = GreenLight,
-                    fontSize = 58.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
+                Text("ANDALUCÍA", color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("TV", color = GreenLight, fontSize = 58.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    "TU TELEVISIÓN",
-                    color = Muted,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                Text("TU TELEVISIÓN", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
             }
         }
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(88.dp),
+            modifier = Modifier.fillMaxWidth().height(88.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            HomeTile("AJUSTES", "Configuración", Modifier.weight(1f)) {
-                onSection("AJUSTES")
-            }
-            HomeTile("FAVORITOS", "Canales guardados", Modifier.weight(1f)) {
-                onSection("FAVORITOS")
-            }
-            HomeTile("VPN", "Conexión segura", Modifier.weight(1f)) {
-                onSection("VPN")
-            }
-            HomeTile(
-                "CAMBIAR LISTA",
-                playlistName.ifBlank { "Configurar lista IPTV" },
-                Modifier.weight(1f)
-            ) {
+            HomeTile("AJUSTES", "Configuración", Modifier.weight(1f)) { onSection("AJUSTES") }
+            HomeTile("FAVORITOS", "Canales guardados", Modifier.weight(1f)) { onSection("FAVORITOS") }
+            HomeTile("VPN", "Conexión segura", Modifier.weight(1f)) { onSection("VPN") }
+            HomeTile("CAMBIAR LISTA", playlistName.ifBlank { "Configurar lista IPTV" }, Modifier.weight(1f)) {
                 onSection("CAMBIAR LISTA")
             }
         }
@@ -470,18 +426,9 @@ private fun HomeTile(
             .padding(18.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            title,
-            color = White,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Text(title, color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        Text(
-            subtitle,
-            color = Muted,
-            fontSize = 12.sp
-        )
+        Text(subtitle, color = Muted, fontSize = 12.sp)
     }
 }
 
@@ -495,14 +442,10 @@ private fun ChannelScreen(
     onSelect: (TVChannel) -> Unit,
     onFavorite: (TVChannel) -> Unit
 ) {
-    var selectedFolder by rememberSaveable(title) {
-        mutableStateOf<String?>(null)
-    }
+    var selectedFolder by rememberSaveable(title) { mutableStateOf<String?>(null) }
 
     val folders = remember(channels) {
-        channels.groupBy {
-            it.group.trim().ifBlank { "SIN CARPETA" }
-        }.toList()
+        channels.groupBy { it.group.trim().ifBlank { "SIN CARPETA" } }.toList()
     }
 
     val visibleChannels = if (showFolders && selectedFolder != null) {
@@ -515,115 +458,62 @@ private fun ChannelScreen(
         modifier = Modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        ) {
-            Text(
-                title,
-                color = White,
-                fontSize = 23.sp,
-                fontWeight = FontWeight.Bold
-            )
+        Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+            Text(title, color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
 
             if (showFolders && selectedFolder != null) {
                 Text(
                     "‹ VOLVER A CARPETAS",
                     color = GreenLight,
-                    modifier = Modifier
-                        .clickable { selectedFolder = null }
-                        .padding(vertical = 12.dp),
+                    modifier = Modifier.clickable { selectedFolder = null }.padding(vertical = 12.dp),
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
-                Text(
-                    selectedFolder ?: "",
-                    color = Muted,
-                    fontSize = 13.sp
-                )
+                Text(selectedFolder ?: "", color = Muted, fontSize = 13.sp)
             }
 
             Spacer(Modifier.height(12.dp))
 
             if (channels.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        "No se encontraron contenidos.",
-                        color = Muted,
-                        fontSize = 14.sp
-                    )
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("No se encontraron contenidos.", color = Muted, fontSize = 14.sp)
                 }
             } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     if (showFolders && selectedFolder == null) {
-                        items(
-                            items = folders,
-                            key = { it.first }
-                        ) { folder ->
+                        items(items = folders, key = { it.first }) { folder ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(Panel, RoundedCornerShape(9.dp))
-                                    .clickable {
-                                        selectedFolder = folder.first
-                                    }
+                                    .clickable { selectedFolder = folder.first }
                                     .padding(15.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text("📁", fontSize = 21.sp)
                                 Spacer(Modifier.width(10.dp))
-                                Text(
-                                    folder.first,
-                                    color = White,
-                                    modifier = Modifier.weight(1f),
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    "${folder.second.size}",
-                                    color = GreenLight,
-                                    fontSize = 13.sp
-                                )
+                                Text(folder.first, color = White, modifier = Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text("${folder.second.size}", color = GreenLight, fontSize = 13.sp)
                             }
                         }
                     } else {
-                        items(
-                            items = visibleChannels,
-                            key = { it.address }
-                        ) { channel ->
+                        items(items = visibleChannels, key = { it.address }) { channel ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(
-                                        if (selectedChannel?.address == channel.address) {
-                                            PanelSelected
-                                        } else {
-                                            Panel
-                                        },
+                                        if (selectedChannel?.address == channel.address) PanelSelected else Panel,
                                         RoundedCornerShape(9.dp)
                                     )
                                     .clickable { onSelect(channel) }
                                     .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    channel.name,
-                                    color = White,
-                                    modifier = Modifier.weight(1f),
-                                    fontSize = 14.sp
-                                )
+                                Text(channel.name, color = White, modifier = Modifier.weight(1f), fontSize = 14.sp)
                                 Text(
                                     if (favorites.contains(channel.address)) "★" else "☆",
                                     color = GreenLight,
-                                    modifier = Modifier.clickable {
-                                        onFavorite(channel)
-                                    },
+                                    modifier = Modifier.clickable { onFavorite(channel) },
                                     fontSize = 20.sp
                                 )
                             }
@@ -633,19 +523,10 @@ private fun ChannelScreen(
             }
         }
 
-        Column(
-            modifier = Modifier
-                .weight(1.6f)
-                .fillMaxHeight()
-        ) {
+        Column(modifier = Modifier.weight(1.6f).fillMaxHeight()) {
             PlayerScreen(channel = selectedChannel)
             Spacer(Modifier.height(10.dp))
-            Text(
-                selectedChannel?.name ?: "Selecciona un contenido",
-                color = White,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Text(selectedChannel?.name ?: "Selecciona un contenido", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -658,19 +539,13 @@ private fun PlayerScreen(channel: TVChannel?) {
     var fullscreen by rememberSaveable { mutableStateOf(false) }
     var showExitButton by rememberSaveable { mutableStateOf(true) }
 
-    val exoPlayer = remember {
-        ExoPlayer.Builder(context).build()
-    }
+    val exoPlayer = remember { ExoPlayer.Builder(context).build() }
 
     DisposableEffect(lifecycleOwner, exoPlayer) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) {
-                exoPlayer.pause()
-            }
+            if (event == Lifecycle.Event.ON_PAUSE) exoPlayer.pause()
         }
-
         lifecycleOwner.lifecycle.addObserver(observer)
-
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             exoPlayer.release()
@@ -697,9 +572,7 @@ private fun PlayerScreen(channel: TVChannel?) {
 
     if (fullscreen && channel != null) {
         Dialog(
-            onDismissRequest = {
-                fullscreen = false
-            },
+            onDismissRequest = { fullscreen = false },
             properties = DialogProperties(
                 usePlatformDefaultWidth = false,
                 decorFitsSystemWindows = false
@@ -716,7 +589,6 @@ private fun PlayerScreen(channel: TVChannel?) {
                     WindowManager.LayoutParams.MATCH_PARENT,
                     WindowManager.LayoutParams.MATCH_PARENT
                 )
-
                 window?.setBackgroundDrawableResource(android.R.color.black)
 
                 decorView?.systemUiVisibility =
@@ -737,9 +609,7 @@ private fun PlayerScreen(channel: TVChannel?) {
                     .fillMaxSize()
                     .background(Color.Black)
                     .pointerInput(fullscreen) {
-                        detectTapGestures {
-                            showExitButton = true
-                        }
+                        detectTapGestures { showExitButton = true }
                     }
             ) {
                 AndroidView(
@@ -748,18 +618,20 @@ private fun PlayerScreen(channel: TVChannel?) {
                         PlayerView(viewContext).apply {
                             player = exoPlayer
                             useController = true
-                            resizeMode =
-                                AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                            setShutterBackgroundColor(
-                                android.graphics.Color.BLACK
-                            )
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            setShutterBackgroundColor(android.graphics.Color.BLACK)
                             setKeepContentOnPlayerReset(true)
+
+                            // Ampliación para intentar eliminar las franjas.
+                            scaleX = 1.25f
+                            scaleY = 1.25f
                         }
                     },
                     update = { playerView ->
                         playerView.player = exoPlayer
-                        playerView.resizeMode =
-                            AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        playerView.scaleX = 1.25f
+                        playerView.scaleY = 1.25f
                     }
                 )
 
@@ -772,9 +644,7 @@ private fun PlayerScreen(channel: TVChannel?) {
                             .align(Alignment.TopEnd)
                             .padding(20.dp)
                             .background(Panel, RoundedCornerShape(8.dp))
-                            .clickable {
-                                fullscreen = false
-                            }
+                            .clickable { fullscreen = false }
                             .padding(horizontal = 13.dp, vertical = 7.dp)
                     )
                 }
@@ -793,14 +663,12 @@ private fun PlayerScreen(channel: TVChannel?) {
                     PlayerView(viewContext).apply {
                         player = exoPlayer
                         useController = true
-                        resizeMode =
-                            AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                     }
                 },
                 update = { playerView ->
                     playerView.player = exoPlayer
-                    playerView.resizeMode =
-                        AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                 }
             )
 
@@ -834,36 +702,19 @@ private fun PlaylistScreen(
     message: String
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
-        Text(
-            "CAMBIAR LISTA",
-            color = White,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Text("CAMBIAR LISTA", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text("Dirección de la lista M3U", color = Muted)
 
-        CompositionLocalProvider(
-            LocalTextStyle provides TextStyle(
-                color = Color.White,
-                fontSize = 16.sp
-            )
-        ) {
+        CompositionLocalProvider(LocalTextStyle provides TextStyle(color = Color.White, fontSize = 16.sp)) {
             OutlinedTextField(
                 value = playlistUrl,
                 onValueChange = onUrlChange,
                 modifier = Modifier.fillMaxWidth(),
-                textStyle = LocalTextStyle.current.copy(
-                    color = Color.White,
-                    fontSize = 16.sp
-                ),
-                label = {
-                    Text("URL M3U", color = Color.White)
-                },
+                textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
+                label = { Text("URL M3U", color = Color.White) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
@@ -879,25 +730,15 @@ private fun PlaylistScreen(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(
-                onClick = onLoad,
-                enabled = !loading,
-                colors = ButtonDefaults.buttonColors(containerColor = Green)
-            ) {
+            Button(onClick = onLoad, enabled = !loading, colors = ButtonDefaults.buttonColors(containerColor = Green)) {
                 Text("CARGAR LISTA", color = White)
             }
-            Button(
-                onClick = onSync,
-                enabled = !loading,
-                colors = ButtonDefaults.buttonColors(containerColor = Green)
-            ) {
+            Button(onClick = onSync, enabled = !loading, colors = ButtonDefaults.buttonColors(containerColor = Green)) {
                 Text("SINCRONIZAR", color = White)
             }
         }
 
-        if (message.isNotBlank()) {
-            Text(message, color = GreenLight)
-        }
+        if (message.isNotBlank()) Text(message, color = GreenLight)
     }
 }
 
@@ -911,35 +752,18 @@ private fun SettingsScreen(
     message: String
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            "AJUSTES",
-            color = White,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Text("AJUSTES", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
 
-        CompositionLocalProvider(
-            LocalTextStyle provides TextStyle(
-                color = Color.White,
-                fontSize = 16.sp
-            )
-        ) {
+        CompositionLocalProvider(LocalTextStyle provides TextStyle(color = Color.White, fontSize = 16.sp)) {
             OutlinedTextField(
                 value = deviceId,
                 onValueChange = onDeviceIdChange,
                 modifier = Modifier.fillMaxWidth(),
-                textStyle = LocalTextStyle.current.copy(
-                    color = Color.White,
-                    fontSize = 16.sp
-                ),
-                label = {
-                    Text("Device ID", color = Color.White)
-                },
+                textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
+                label = { Text("Device ID", color = Color.White) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
@@ -957,13 +781,8 @@ private fun SettingsScreen(
                 value = deviceKey,
                 onValueChange = onDeviceKeyChange,
                 modifier = Modifier.fillMaxWidth(),
-                textStyle = LocalTextStyle.current.copy(
-                    color = Color.White,
-                    fontSize = 16.sp
-                ),
-                label = {
-                    Text("Device KEY", color = Color.White)
-                },
+                textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
+                label = { Text("Device KEY", color = Color.White) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
@@ -978,16 +797,11 @@ private fun SettingsScreen(
             )
         }
 
-        Button(
-            onClick = onSave,
-            colors = ButtonDefaults.buttonColors(containerColor = Green)
-        ) {
+        Button(onClick = onSave, colors = ButtonDefaults.buttonColors(containerColor = Green)) {
             Text("GUARDAR", color = White)
         }
 
-        if (message.isNotBlank()) {
-            Text(message, color = GreenLight)
-        }
+        if (message.isNotBlank()) Text(message, color = GreenLight)
     }
 }
 
@@ -998,25 +812,12 @@ private fun VPNScreen(
     message: String
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
-        Text(
-            "VPN",
-            color = White,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            if (vpnActive) "VPN activa" else "Estado de VPN no confirmado",
-            color = if (vpnActive) GreenLight else Muted
-        )
-        Button(
-            onClick = onCheck,
-            colors = ButtonDefaults.buttonColors(containerColor = Green)
-        ) {
+        Text("VPN", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(if (vpnActive) "VPN activa" else "Estado de VPN no confirmado", color = if (vpnActive) GreenLight else Muted)
+        Button(onClick = onCheck, colors = ButtonDefaults.buttonColors(containerColor = Green)) {
             Text("COMPROBAR VPN", color = White)
         }
-        if (message.isNotBlank()) {
-            Text(message, color = GreenLight)
-        }
+        if (message.isNotBlank()) Text(message, color = GreenLight)
     }
 }
 
@@ -1028,9 +829,7 @@ private suspend fun downloadM3U(url: String): List<TVChannel> {
         connection.requestMethod = "GET"
 
         try {
-            val text = connection.inputStream.bufferedReader().use {
-                it.readText()
-            }
+            val text = connection.inputStream.bufferedReader().use { it.readText() }
             parseM3U(text)
         } finally {
             connection.disconnect()
@@ -1051,30 +850,22 @@ private fun parseM3U(content: String): List<TVChannel> {
             line.startsWith("#EXTINF", ignoreCase = true) -> {
                 name = line.substringAfterLast(",").trim()
 
-                logo = Regex(
-                    """tvg-logo="([^"]*)""""
-                ).find(line)?.groupValues?.getOrNull(1) ?: ""
+                logo = Regex("""tvg-logo="([^"]*)"""")
+                    .find(line)?.groupValues?.getOrNull(1) ?: ""
 
-                group = Regex(
-                    """group-title="([^"]*)""""
-                ).find(line)?.groupValues?.getOrNull(1) ?: ""
+                group = Regex("""group-title="([^"]*)"""")
+                    .find(line)?.groupValues?.getOrNull(1) ?: ""
             }
 
             line.isNotBlank() &&
                 !line.startsWith("#") &&
                 (line.startsWith("http://") || line.startsWith("https://")) -> {
 
-                val category = classifyContent(
-                    group = group,
-                    name = name,
-                    address = line
-                )
+                val category = classifyContent(group, name, line)
 
                 result.add(
                     TVChannel(
-                        name = name.ifBlank {
-                            "Contenido ${result.size + 1}"
-                        },
+                        name = name.ifBlank { "Contenido ${result.size + 1}" },
                         address = line,
                         category = category,
                         logo = logo,
@@ -1111,18 +902,14 @@ private fun classifyContent(
             "episodio", "episode", "capitulo", "capítulo",
             "tv shows", "tvshow"
         )
-    ) {
-        return "SERIES"
-    }
+    ) return "SERIES"
 
     if (containsAny(
             "peliculas", "películas", "movies", "movie",
             "vod", "cine", "films", "film", "estrenos",
             "documentales", ".mkv", ".avi", ".mp4"
         )
-    ) {
-        return "PELÍCULAS"
-    }
+    ) return "PELÍCULAS"
 
     if (containsAny(
             "deportes", "deporte", "sports", "sport",
@@ -1132,9 +919,7 @@ private fun classifyContent(
             "moto gp", "motogp", "golf", "rugby",
             "baloncesto", "basket", "beinsport", "dazn"
         )
-    ) {
-        return "DEPORTES"
-    }
+    ) return "DEPORTES"
 
     return "TV EN DIRECTO"
 }
@@ -1144,12 +929,8 @@ private suspend fun syncDevice(
     deviceKey: String
 ): Pair<String, String> {
     return withContext(Dispatchers.IO) {
-        require(deviceId.isNotBlank()) {
-            "Introduce Device ID"
-        }
-        require(deviceKey.isNotBlank()) {
-            "Introduce Device KEY"
-        }
+        require(deviceId.isNotBlank()) { "Introduce Device ID" }
+        require(deviceKey.isNotBlank()) { "Introduce Device KEY" }
 
         val connection = URL(SYNC_URL).openConnection() as HttpURLConnection
         connection.requestMethod = "POST"
@@ -1169,15 +950,8 @@ private suspend fun syncDevice(
             }
 
             val responseCode = connection.responseCode
-            val stream = if (responseCode in 200..299) {
-                connection.inputStream
-            } else {
-                connection.errorStream
-            }
-
-            val response = stream.bufferedReader().use {
-                it.readText()
-            }
+            val stream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
+            val response = stream.bufferedReader().use { it.readText() }
 
             if (responseCode !in 200..299) {
                 error("Servidor respondió $responseCode: $response")
@@ -1187,9 +961,7 @@ private suspend fun syncDevice(
             val name = json.optString("playlist_name")
             val url = json.optString("playlist_url")
 
-            require(url.isNotBlank()) {
-                "No hay una lista asignada"
-            }
+            require(url.isNotBlank()) { "No hay una lista asignada" }
 
             Pair(name, url)
         } finally {
@@ -1199,13 +971,9 @@ private suspend fun syncDevice(
 }
 
 private fun isVpnActive(context: Context): Boolean {
-    val manager = context.getSystemService(
-        Context.CONNECTIVITY_SERVICE
-    ) as ConnectivityManager
-
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     val network = manager.activeNetwork ?: return false
     val capabilities = manager.getNetworkCapabilities(network) ?: return false
-
     return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
 }
 
@@ -1220,14 +988,10 @@ private fun SidebarNavigationItem(
         color = White,
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                if (selected) PanelSelected else Color.Transparent,
-                RoundedCornerShape(10.dp)
-            )
+            .background(if (selected) PanelSelected else Color.Transparent, RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         fontSize = 14.sp,
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
     )
 }
-
