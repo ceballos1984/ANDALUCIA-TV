@@ -1,3 +1,4 @@
+
 package com.andaluciatv
 
 import android.app.Activity
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -590,6 +592,7 @@ private fun PlaylistScreen(
             value = playlistUrl,
             onValueChange = onUrlChange,
             modifier = Modifier.fillMaxWidth(),
+            textStyle = TextStyle(color = White),
             label = { Text("URL M3U", color = White) },
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
@@ -658,6 +661,7 @@ private fun SettingsScreen(
             value = deviceId,
             onValueChange = onDeviceIdChange,
             modifier = Modifier.fillMaxWidth(),
+            textStyle = TextStyle(color = White),
             label = { Text("Device ID", color = White) },
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
@@ -676,6 +680,7 @@ private fun SettingsScreen(
             value = deviceKey,
             onValueChange = onDeviceKeyChange,
             modifier = Modifier.fillMaxWidth(),
+            textStyle = TextStyle(color = White),
             label = { Text("Device KEY", color = White) },
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
