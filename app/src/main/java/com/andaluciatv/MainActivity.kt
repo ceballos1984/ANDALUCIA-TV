@@ -1,5 +1,4 @@
 
-
 package com.andaluciatv
 
 import android.content.Context
@@ -658,32 +657,32 @@ private fun PlayerScreen(channel: TVChannel?) {
     var fullscreen by rememberSaveable { mutableStateOf(false) }
     var showExitButton by rememberSaveable { mutableStateOf(true) }
 
-    val player = remember {
+    val exoPlayer = remember {
         ExoPlayer.Builder(context).build()
     }
 
-    DisposableEffect(lifecycleOwner, player) {
+    DisposableEffect(lifecycleOwner, exoPlayer) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) {
-                player.pause()
+                exoPlayer.pause()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
 
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            player.release()
+            exoPlayer.release()
         }
     }
 
     LaunchedEffect(channel?.address) {
         if (channel != null) {
-            player.setMediaItem(MediaItem.fromUri(channel.address))
-            player.prepare()
-            player.playWhenReady = true
+            exoPlayer.setMediaItem(MediaItem.fromUri(channel.address))
+            exoPlayer.prepare()
+            exoPlayer.playWhenReady = true
         } else {
-            player.stop()
-            player.clearMediaItems()
+            exoPlayer.stop()
+            exoPlayer.clearMediaItems()
         }
     }
 
@@ -737,17 +736,17 @@ private fun PlayerScreen(channel: TVChannel?) {
             ) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
-                    factory = {
-                        PlayerView(it).apply {
-                            player = this@PlayerScreen.player
+                    factory = { viewContext ->
+                        PlayerView(viewContext).apply {
+                            this.player = exoPlayer
                             useController = true
                             resizeMode =
                                 androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                         }
                     },
-                    update = {
-                        it.player = player
-                        it.resizeMode =
+                    update = { playerView ->
+                        playerView.player = exoPlayer
+                        playerView.resizeMode =
                             androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                     }
                 )
@@ -778,17 +777,17 @@ private fun PlayerScreen(channel: TVChannel?) {
         ) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
-                factory = {
-                    PlayerView(it).apply {
-                        player = this@PlayerScreen.player
+                factory = { viewContext ->
+                    PlayerView(viewContext).apply {
+                        this.player = exoPlayer
                         useController = true
                         resizeMode =
                             androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
                     }
                 },
-                update = {
-                    it.player = player
-                    it.resizeMode =
+                update = { playerView ->
+                    playerView.player = exoPlayer
+                    playerView.resizeMode =
                         androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
                 }
             )
@@ -1219,3 +1218,5 @@ private fun SidebarNavigationItem(
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
     )
 }
+
+
