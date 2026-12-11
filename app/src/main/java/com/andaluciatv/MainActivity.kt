@@ -267,32 +267,6 @@ fun AndaluciaTV() {
 }
 
 @Composable
-private fun NavigationItem(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                if (selected) PanelSelected else Color.Transparent,
-                RoundedCornerShape(10.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = text,
-            color = if (selected) White else Muted,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-        )
-    }
-}
-
-@Composable
 private fun HomeScreen(
     onSection: (String) -> Unit,
     playlistName: String,
@@ -300,37 +274,52 @@ private fun HomeScreen(
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            "Bienvenido a ANDALUCÍA TV",
-            color = White,
-            fontSize = 27.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Text(
-            "Tu televisión, a tu manera",
-            color = Muted,
-            fontSize = 15.sp
-        )
-
+        // Zona principal
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            HomeTile(
-                title = "TV EN DIRECTO",
-                subtitle = "$channelCount canales disponibles",
-                modifier = Modifier.weight(1.5f),
-                onClick = { onSection("TV EN DIRECTO") }
-            )
-
+            // TV EN DIRECTO: bloque principal a la izquierda
             Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                modifier = Modifier
+                    .weight(1.35f)
+                    .fillMaxHeight()
+                    .background(PanelSelected, RoundedCornerShape(18.dp))
+                    .clickable { onSection("TV EN DIRECTO") }
+                    .padding(22.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    "▶",
+                    color = GreenLight,
+                    fontSize = 42.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    "TV EN DIRECTO",
+                    color = White,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "$channelCount canales disponibles",
+                    color = Muted,
+                    fontSize = 14.sp
+                )
+            }
+
+            // Películas, series y deportes
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 HomeTile(
                     "PELÍCULAS",
@@ -340,7 +329,7 @@ private fun HomeScreen(
 
                 HomeTile(
                     "SERIES",
-                    "Tus series",
+                    "Tus series favoritas",
                     Modifier.weight(1f)
                 ) { onSection("SERIES") }
 
@@ -351,6 +340,71 @@ private fun HomeScreen(
                 ) { onSection("DEPORTES") }
             }
 
+            // Identidad de Andalucía TV
+            Column(
+                modifier = Modifier
+                    .weight(0.85f)
+                    .fillMaxHeight()
+                    .background(Panel, RoundedCornerShape(18.dp))
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    "ANDALUCÍA",
+                    color = White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "TV",
+                    color = GreenLight,
+                    fontSize = 58.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "TU TELEVISIÓN",
+                    color = Muted,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        // Accesos inferiores
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(88.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            HomeTile(
+                "AJUSTES",
+                "Configuración",
+                Modifier.weight(1f)
+            ) { onSection("AJUSTES") }
+
+            HomeTile(
+                "FAVORITOS",
+                "Canales guardados",
+                Modifier.weight(1f)
+            ) { onSection("FAVORITOS") }
+
+            HomeTile(
+                "VPN",
+                "Conexión segura",
+                Modifier.weight(1f)
+            ) { onSection("VPN") }
+
+            HomeTile(
+                "CAMBIAR LISTA",
+                playlistName.ifBlank { "Configurar lista IPTV" },
+                Modifier.weight(1f)
+            ) { onSection("CAMBIAR LISTA") }
+        }
+    }
+}
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
