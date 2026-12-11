@@ -1,4 +1,5 @@
 
+
 package com.andaluciatv
 
 import android.content.Context
@@ -26,6 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.MediaItem
@@ -208,6 +211,7 @@ fun AndaluciaTV() {
                         channels = liveChannels,
                         selectedChannel = selectedChannel,
                         favorites = favorites,
+                        showFolders = true,
                         onSelect = { selectedChannel = it },
                         onFavorite = { channel ->
                             favorites = if (favorites.contains(channel.address)) {
@@ -218,28 +222,51 @@ fun AndaluciaTV() {
                         }
                     )
 
-                    "PELÍCULAS" -> ContentScreen(
+                    "PELÍCULAS" -> ChannelScreen(
                         title = "PELÍCULAS",
-                        description = "Películas disponibles en tu lista",
                         channels = movies,
                         selectedChannel = selectedChannel,
-                        onSelect = { selectedChannel = it }
+                        favorites = favorites,
+                        showFolders = true,
+                        onSelect = { selectedChannel = it },
+                        onFavorite = { channel ->
+                            favorites = if (favorites.contains(channel.address)) {
+                                favorites - channel.address
+                            } else {
+                                favorites + channel.address
+                            }
+                        }
                     )
 
-                    "SERIES" -> ContentScreen(
+                    "SERIES" -> ChannelScreen(
                         title = "SERIES",
-                        description = "Series disponibles en tu lista",
                         channels = series,
                         selectedChannel = selectedChannel,
-                        onSelect = { selectedChannel = it }
+                        favorites = favorites,
+                        showFolders = true,
+                        onSelect = { selectedChannel = it },
+                        onFavorite = { channel ->
+                            favorites = if (favorites.contains(channel.address)) {
+                                favorites - channel.address
+                            } else {
+                                favorites + channel.address
+                            }
+                        }
                     )
 
-                    "DEPORTES" -> ContentScreen(
+                    "DEPORTES" -> ChannelScreen(
                         title = "DEPORTES",
-                        description = "Deportes disponibles en tu lista",
                         channels = sports,
                         selectedChannel = selectedChannel,
-                        onSelect = { selectedChannel = it }
+                        favorites = favorites,
+                        onSelect = { selectedChannel = it },
+                        onFavorite = { channel ->
+                            favorites = if (favorites.contains(channel.address)) {
+                                favorites - channel.address
+                            } else {
+                                favorites + channel.address
+                            }
+                        }
                     )
 
                     "CAMBIAR LISTA" -> PlaylistScreen(
@@ -468,9 +495,26 @@ private fun ChannelScreen(
     channels: List<TVChannel>,
     selectedChannel: TVChannel?,
     favorites: Set<String>,
+    showFolders: Boolean = false,
     onSelect: (TVChannel) -> Unit,
     onFavorite: (TVChannel) -> Unit
 ) {
+    var selectedFolder by rememberSaveable(title) {
+        mutableStateOf<String?>(null)
+    }
+
+    val folders = remember(channels) {
+        channels.groupBy {
+            it.group.trim().ifBlank { "SIN CARPETA" }
+        }.toSortedMap()
+    }
+
+    val visibleChannels = if (showFolders && selectedFolder != null) {
+        folders[selectedFolder].orEmpty()
+    } else {
+        channels
+    }
+
     Row(
         modifier = Modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(18.dp)
@@ -486,89 +530,25 @@ private fun ChannelScreen(
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Bold
             )
-            Spacer(Modifier.height(12.dp))
 
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                items(channels) { channel ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                if (selectedChannel == channel) {
-                                    PanelSelected
-                                } else {
-                                    Panel
-                                },
-                                RoundedCornerShape(9.dp)
-                            )
-                            .clickable { onSelect(channel) }
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            channel.name,
-                            color = White,
-                            modifier = Modifier.weight(1f),
-                            fontSize = 14.sp
-                        )
-                        Text(
-                            if (favorites.contains(channel.address)) "★" else "☆",
-                            color = GreenLight,
-                            modifier = Modifier.clickable {
-                                onFavorite(channel)
-                            },
-                            fontSize = 20.sp
-                        )
-                    }
-                }
+            if (showFolders && selectedFolder != null) {
+                Text(
+                    "‹ VOLVER A CARPETAS",
+                    color = GreenLight,
+                    modifier = Modifier
+                        .clickable { selectedFolder = null }
+                        .padding(vertical = 12.dp),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+                Text(
+                    selectedFolder ?: "",
+                    color = Muted,
+                    fontSize = 13.sp
+                )
             }
-        }
 
-        Column(
-            modifier = Modifier
-                .weight(1.6f)
-                .fillMaxHeight()
-        ) {
-            PlayerScreen(channel = selectedChannel)
-            Spacer(Modifier.height(10.dp))
-            Text(
-                selectedChannel?.name ?: "Selecciona un contenido",
-                color = White,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}
-
-@Composable
-private fun ContentScreen(
-    title: String,
-    description: String,
-    channels: List<TVChannel>,
-    selectedChannel: TVChannel?,
-    onSelect: (TVChannel) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxSize(),
-        horizontalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        ) {
-            Text(
-                title,
-                color = White,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(7.dp))
-            Text(description, color = Muted, fontSize = 13.sp)
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
             if (channels.isEmpty()) {
                 Box(
@@ -576,7 +556,7 @@ private fun ContentScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "No se encontraron contenidos en esta categoría.",
+                        "No se encontraron contenidos.",
                         color = Muted,
                         fontSize = 14.sp
                     )
@@ -585,33 +565,65 @@ private fun ContentScreen(
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    items(channels) { channel ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    if (selectedChannel == channel) {
-                                        PanelSelected
-                                    } else {
-                                        Panel
-                                    },
-                                    RoundedCornerShape(9.dp)
-                                )
-                                .clickable { onSelect(channel) }
-                                .padding(13.dp)
-                        ) {
-                            Text(
-                                channel.name,
-                                color = White,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                            if (channel.group.isNotBlank()) {
-                                Spacer(Modifier.height(4.dp))
+                    if (showFolders && selectedFolder == null) {
+                        items(folders.keys.toList()) { folder ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Panel, RoundedCornerShape(9.dp))
+                                    .clickable { selectedFolder = folder }
+                                    .padding(15.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("📁", fontSize = 21.sp)
+                                Spacer(Modifier.width(10.dp))
                                 Text(
-                                    channel.group,
-                                    color = Muted,
-                                    fontSize = 11.sp
+                                    folder,
+                                    color = White,
+                                    modifier = Modifier.weight(1f),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    "${folders[folder]?.size ?: 0}",
+                                    color = GreenLight,
+                                    fontSize = 13.sp
+                                )
+                            }
+                        }
+                    } else {
+                        items(
+                            items = visibleChannels,
+                            key = { it.address }
+                        ) { channel ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(
+                                        if (selectedChannel?.address == channel.address) {
+                                            PanelSelected
+                                        } else {
+                                            Panel
+                                        },
+                                        RoundedCornerShape(9.dp)
+                                    )
+                                    .clickable { onSelect(channel) }
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    channel.name,
+                                    color = White,
+                                    modifier = Modifier.weight(1f),
+                                    fontSize = 14.sp
+                                )
+                                Text(
+                                    if (favorites.contains(channel.address)) "★" else "☆",
+                                    color = GreenLight,
+                                    modifier = Modifier.clickable {
+                                        onFavorite(channel)
+                                    },
+                                    fontSize = 20.sp
                                 )
                             }
                         }
@@ -641,6 +653,7 @@ private fun ContentScreen(
 private fun PlayerScreen(channel: TVChannel?) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    var fullscreen by rememberSaveable { mutableStateOf(false) }
 
     val player = remember {
         ExoPlayer.Builder(context).build()
@@ -670,19 +683,77 @@ private fun PlayerScreen(channel: TVChannel?) {
         }
     }
 
-    AndroidView(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(16f / 9f)
-            .background(Color.Black),
-        factory = {
-            PlayerView(it).apply {
-                this.player = player
-                useController = true
+    if (fullscreen && channel != null) {
+        Dialog(
+            onDismissRequest = { fullscreen = false },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
+            )
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black),
+                contentAlignment = Alignment.Center
+            ) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = {
+                        PlayerView(it).apply {
+                            this.player = player
+                            useController = true
+                        }
+                    },
+                    update = { it.player = player }
+                )
+
+                Text(
+                    "✕",
+                    color = White,
+                    fontSize = 25.sp,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(20.dp)
+                        .background(Panel, RoundedCornerShape(8.dp))
+                        .clickable { fullscreen = false }
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                )
             }
-        },
-        update = { it.player = player }
-    )
+        }
+    } else {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .background(Color.Black)
+        ) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = {
+                    PlayerView(it).apply {
+                        this.player = player
+                        useController = true
+                    }
+                },
+                update = { it.player = player }
+            )
+
+            if (channel != null) {
+                Text(
+                    "⛶",
+                    color = White,
+                    fontSize = 25.sp,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .background(Panel, RoundedCornerShape(8.dp))
+                        .clickable { fullscreen = true }
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -707,10 +778,7 @@ private fun PlaylistScreen(
             fontWeight = FontWeight.Bold
         )
 
-        Text(
-            "Dirección de la lista M3U",
-            color = Muted
-        )
+        Text("Dirección de la lista M3U", color = Muted)
 
         CompositionLocalProvider(
             LocalTextStyle provides TextStyle(
@@ -723,12 +791,10 @@ private fun PlaylistScreen(
                 onValueChange = onUrlChange,
                 modifier = Modifier.fillMaxWidth(),
                 textStyle = LocalTextStyle.current.copy(
-                    color = Color(0xFFFFFFFF),
+                    color = Color.White,
                     fontSize = 16.sp
                 ),
-                label = {
-                    Text("URL M3U", color = Color.White)
-                },
+                label = { Text("URL M3U", color = Color.White) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
@@ -747,9 +813,7 @@ private fun PlaylistScreen(
             Button(
                 onClick = onLoad,
                 enabled = !loading,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Green
-                )
+                colors = ButtonDefaults.buttonColors(containerColor = Green)
             ) {
                 Text("CARGAR LISTA", color = White)
             }
@@ -757,9 +821,7 @@ private fun PlaylistScreen(
             Button(
                 onClick = onSync,
                 enabled = !loading,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Green
-                )
+                colors = ButtonDefaults.buttonColors(containerColor = Green)
             ) {
                 Text("SINCRONIZAR", color = White)
             }
@@ -804,12 +866,10 @@ private fun SettingsScreen(
                 onValueChange = onDeviceIdChange,
                 modifier = Modifier.fillMaxWidth(),
                 textStyle = LocalTextStyle.current.copy(
-                    color = Color(0xFFFFFFFF),
+                    color = Color.White,
                     fontSize = 16.sp
                 ),
-                label = {
-                    Text("Device ID", color = Color.White)
-                },
+                label = { Text("Device ID", color = Color.White) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
@@ -828,12 +888,10 @@ private fun SettingsScreen(
                 onValueChange = onDeviceKeyChange,
                 modifier = Modifier.fillMaxWidth(),
                 textStyle = LocalTextStyle.current.copy(
-                    color = Color(0xFFFFFFFF),
+                    color = Color.White,
                     fontSize = 16.sp
                 ),
-                label = {
-                    Text("Device KEY", color = Color.White)
-                },
+                label = { Text("Device KEY", color = Color.White) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
@@ -850,9 +908,7 @@ private fun SettingsScreen(
 
         Button(
             onClick = onSave,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Green
-            )
+            colors = ButtonDefaults.buttonColors(containerColor = Green)
         ) {
             Text("GUARDAR", color = White)
         }
@@ -869,9 +925,7 @@ private fun VPNScreen(
     onCheck: () -> Unit,
     message: String
 ) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(15.dp)
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
         Text(
             "VPN",
             color = White,
@@ -886,9 +940,7 @@ private fun VPNScreen(
 
         Button(
             onClick = onCheck,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Green
-            )
+            colors = ButtonDefaults.buttonColors(containerColor = Green)
         ) {
             Text("COMPROBAR VPN", color = White)
         }
@@ -983,8 +1035,6 @@ private fun classifyContent(
         return words.any { text.contains(it) }
     }
 
-    // Series: se comprueba antes que películas para evitar
-    // clasificar episodios como películas.
     if (containsAny(
             "series",
             "serie",
@@ -1001,7 +1051,6 @@ private fun classifyContent(
         return "SERIES"
     }
 
-    // Películas y cine.
     if (containsAny(
             "peliculas",
             "películas",
@@ -1021,7 +1070,6 @@ private fun classifyContent(
         return "PELÍCULAS"
     }
 
-    // Deportes.
     if (containsAny(
             "deportes",
             "deporte",
@@ -1137,4 +1185,3 @@ private fun SidebarNavigationItem(
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
     )
 }
-
