@@ -7,6 +7,7 @@ import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
+import android.view.TextureView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -748,8 +749,18 @@ private fun PlayerScreen(channel: TVChannel?) {
                         PlayerView(viewContext).apply {
                             player = exoPlayer
                             useController = true
-                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                            setShutterBackgroundColor(android.graphics.Color.BLACK)
+                            resizeMode =
+                                AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+
+                            val texture = TextureView(viewContext)
+                            setVideoTextureView(texture)
+
+                            texture.scaleX = 1.15f
+                            texture.scaleY = 1.15f
+
+                            setShutterBackgroundColor(
+                                android.graphics.Color.BLACK
+                            )
                             setKeepContentOnPlayerReset(true)
                         }
                     },
@@ -757,6 +768,11 @@ private fun PlayerScreen(channel: TVChannel?) {
                         playerView.player = exoPlayer
                         playerView.resizeMode =
                             AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+
+                        (playerView.videoSurfaceView as? TextureView)?.let {
+                            it.scaleX = 1.15f
+                            it.scaleY = 1.15f
+                        }
                     }
                 )
 
@@ -790,7 +806,8 @@ private fun PlayerScreen(channel: TVChannel?) {
                     PlayerView(viewContext).apply {
                         player = exoPlayer
                         useController = true
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        resizeMode =
+                            AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                     }
                 },
                 update = { playerView ->
