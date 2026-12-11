@@ -87,6 +87,7 @@ private val Panel = Color(0xFF191919)
 private val PanelSelected = Color(0xFF351014)
 private val White = Color.White
 private val Muted = Color(0xFFBDBDBD)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -160,13 +161,24 @@ fun AndaluciaTV() {
         mutableStateOf(true)
     }
 
+    // Nuevo: controla la ventana de confirmación de salida.
+    var showExitDialog by rememberSaveable {
+        mutableStateOf(false)
+    }
+
     val exoPlayer = remember {
         ExoPlayer.Builder(context).build()
     }
 
+    // Atrás en pantalla completa: vuelve al reproductor normal.
     BackHandler(enabled = fullscreen) {
         fullscreen = false
         showExitButton = true
+    }
+
+    // Atrás en la aplicación: pregunta antes de salir.
+    BackHandler(enabled = !fullscreen) {
+        showExitDialog = true
     }
 
     DisposableEffect(lifecycleOwner, exoPlayer) {
@@ -636,6 +648,56 @@ fun AndaluciaTV() {
                         .padding(horizontal = 13.dp, vertical = 7.dp)
                 )
             }
+        }
+
+        // Ventana para confirmar que el usuario quiere salir.
+        if (showExitDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    showExitDialog = false
+                },
+                containerColor = Panel,
+                title = {
+                    Text(
+                        text = "¿Quiere salir de la aplicación?",
+                        color = White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Text(
+                        text = "¿Está seguro de que desea salir de ANDALUCÍA TV?",
+                        color = Muted,
+                        fontSize = 15.sp
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            activity?.finish()
+                        }
+                    ) {
+                        Text(
+                            "SALIR",
+                            color = GreenLight,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            showExitDialog = false
+                        }
+                    ) {
+                        Text(
+                            "CANCELAR",
+                            color = White
+                        )
+                    }
+                }
+            )
         }
     }
 }
@@ -1670,3 +1732,4 @@ private fun SidebarNavigationItem(
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
     )
 }
+
