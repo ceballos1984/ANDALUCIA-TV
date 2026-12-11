@@ -37,6 +37,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 data class TVChannel(
     val name: String,
@@ -110,12 +111,13 @@ fun AndaluciaTV() {
                     downloadM3U(url)
                 }
                 channels = result
+                selectedChannel = null
                 playlistUrl = url
                 saveSettings()
                 message = if (result.isEmpty()) {
-                    "No se encontraron canales"
+                    "No se encontraron contenidos"
                 } else {
-                    "Lista cargada: ${result.size} canales"
+                    "Lista cargada: ${result.size} contenidos"
                 }
             } catch (e: Exception) {
                 message = "Error al cargar la lista: ${e.message}"
@@ -142,6 +144,11 @@ fun AndaluciaTV() {
             }
         }
     }
+
+    val liveChannels = channels.filter { it.category == "TV EN DIRECTO" }
+    val movies = channels.filter { it.category == "PELÍCULAS" }
+    val series = channels.filter { it.category == "SERIES" }
+    val sports = channels.filter { it.category == "DEPORTES" }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -193,11 +200,12 @@ fun AndaluciaTV() {
                     "INICIO" -> HomeScreen(
                         onSection = { currentSection = it },
                         playlistName = playlistName,
-                        channelCount = channels.size
+                        channelCount = liveChannels.size
                     )
 
                     "TV EN DIRECTO" -> ChannelScreen(
-                        channels = channels,
+                        title = "TV EN DIRECTO",
+                        channels = liveChannels,
                         selectedChannel = selectedChannel,
                         favorites = favorites,
                         onSelect = { selectedChannel = it },
@@ -208,6 +216,30 @@ fun AndaluciaTV() {
                                 favorites + channel.address
                             }
                         }
+                    )
+
+                    "PELÍCULAS" -> ContentScreen(
+                        title = "PELÍCULAS",
+                        description = "Películas disponibles en tu lista",
+                        channels = movies,
+                        selectedChannel = selectedChannel,
+                        onSelect = { selectedChannel = it }
+                    )
+
+                    "SERIES" -> ContentScreen(
+                        title = "SERIES",
+                        description = "Series disponibles en tu lista",
+                        channels = series,
+                        selectedChannel = selectedChannel,
+                        onSelect = { selectedChannel = it }
+                    )
+
+                    "DEPORTES" -> ContentScreen(
+                        title = "DEPORTES",
+                        description = "Deportes disponibles en tu lista",
+                        channels = sports,
+                        selectedChannel = selectedChannel,
+                        onSelect = { selectedChannel = it }
                     )
 
                     "CAMBIAR LISTA" -> PlaylistScreen(
@@ -223,6 +255,7 @@ fun AndaluciaTV() {
                     )
 
                     "FAVORITOS" -> ChannelScreen(
+                        title = "FAVORITOS",
                         channels = channels.filter {
                             favorites.contains(it.address)
                         },
@@ -233,9 +266,6 @@ fun AndaluciaTV() {
                             favorites = favorites - channel.address
                         }
                     )
-
-                    "PELÍCULAS", "SERIES", "DEPORTES" ->
-                        PlaceholderScreen(currentSection)
 
                     "VPN" -> VPNScreen(
                         vpnActive = vpnActive,
@@ -434,6 +464,7 @@ private fun HomeTile(
 
 @Composable
 private fun ChannelScreen(
+    title: String,
     channels: List<TVChannel>,
     selectedChannel: TVChannel?,
     favorites: Set<String>,
@@ -450,7 +481,7 @@ private fun ChannelScreen(
                 .fillMaxHeight()
         ) {
             Text(
-                "TV EN DIRECTO",
+                title,
                 color = White,
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Bold
@@ -503,7 +534,101 @@ private fun ChannelScreen(
             PlayerScreen(channel = selectedChannel)
             Spacer(Modifier.height(10.dp))
             Text(
-                selectedChannel?.name ?: "Selecciona un canal",
+                selectedChannel?.name ?: "Selecciona un contenido",
+                color = White,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContentScreen(
+    title: String,
+    description: String,
+    channels: List<TVChannel>,
+    selectedChannel: TVChannel?,
+    onSelect: (TVChannel) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+        ) {
+            Text(
+                title,
+                color = White,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(7.dp))
+            Text(description, color = Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(14.dp))
+
+            if (channels.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "No se encontraron contenidos en esta categoría.",
+                        color = Muted,
+                        fontSize = 14.sp
+                    )
+                }
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    items(channels) { channel ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    if (selectedChannel == channel) {
+                                        PanelSelected
+                                    } else {
+                                        Panel
+                                    },
+                                    RoundedCornerShape(9.dp)
+                                )
+                                .clickable { onSelect(channel) }
+                                .padding(13.dp)
+                        ) {
+                            Text(
+                                channel.name,
+                                color = White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            if (channel.group.isNotBlank()) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    channel.group,
+                                    color = Muted,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1.6f)
+                .fillMaxHeight()
+        ) {
+            PlayerScreen(channel = selectedChannel)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                selectedChannel?.name ?: "Selecciona un contenido",
                 color = White,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold
@@ -525,7 +650,6 @@ private fun PlayerScreen(channel: TVChannel?) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> player.pause()
-                Lifecycle.Event.ON_DESTROY -> player.release()
                 else -> Unit
             }
         }
@@ -775,21 +899,6 @@ private fun VPNScreen(
     }
 }
 
-@Composable
-private fun PlaceholderScreen(section: String) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            section,
-            color = White,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
 private suspend fun downloadM3U(url: String): List<TVChannel> {
     return withContext(Dispatchers.IO) {
         val connection = URL(url).openConnection() as HttpURLConnection
@@ -820,8 +929,10 @@ private fun parseM3U(content: String): List<TVChannel> {
         when {
             line.startsWith("#EXTINF", ignoreCase = true) -> {
                 name = line.substringAfterLast(",").trim()
+
                 logo = Regex("""tvg-logo="([^"]*)"""")
                     .find(line)?.groupValues?.getOrNull(1) ?: ""
+
                 group = Regex("""group-title="([^"]*)"""")
                     .find(line)?.groupValues?.getOrNull(1) ?: ""
             }
@@ -829,21 +940,119 @@ private fun parseM3U(content: String): List<TVChannel> {
             line.isNotBlank() &&
                 !line.startsWith("#") &&
                 (line.startsWith("http://") || line.startsWith("https://")) -> {
+
+                val category = classifyContent(
+                    group = group,
+                    name = name,
+                    address = line
+                )
+
                 result.add(
                     TVChannel(
-                        name = name.ifBlank { "Canal ${result.size + 1}" },
+                        name = name.ifBlank {
+                            "Contenido ${result.size + 1}"
+                        },
                         address = line,
+                        category = category,
                         logo = logo,
                         group = group
                     )
                 )
+
                 name = ""
                 logo = ""
                 group = ""
             }
         }
     }
+
     return result
+}
+
+private fun classifyContent(
+    group: String,
+    name: String,
+    address: String
+): String {
+    val text = "$group $name $address"
+        .lowercase(Locale.ROOT)
+        .replace("_", " ")
+        .replace("-", " ")
+
+    fun containsAny(vararg words: String): Boolean {
+        return words.any { text.contains(it) }
+    }
+
+    // Series: se comprueba antes que películas para evitar
+    // clasificar episodios como películas.
+    if (containsAny(
+            "series",
+            "serie",
+            "temporada",
+            "season",
+            "episodio",
+            "episode",
+            "capitulo",
+            "capítulo",
+            "tv shows",
+            "tvshow"
+        )
+    ) {
+        return "SERIES"
+    }
+
+    // Películas y cine.
+    if (containsAny(
+            "peliculas",
+            "películas",
+            "movies",
+            "movie",
+            "vod",
+            "cine",
+            "films",
+            "film",
+            "estrenos",
+            "documentales",
+            ".mkv",
+            ".avi",
+            ".mp4"
+        )
+    ) {
+        return "PELÍCULAS"
+    }
+
+    // Deportes.
+    if (containsAny(
+            "deportes",
+            "deporte",
+            "sports",
+            "sport",
+            "futbol",
+            "fútbol",
+            "football",
+            "soccer",
+            "liga",
+            "champions",
+            "europa league",
+            "nba",
+            "tenis",
+            "tennis",
+            "formula 1",
+            "f1",
+            "moto gp",
+            "motogp",
+            "golf",
+            "rugby",
+            "baloncesto",
+            "basket",
+            "beinsport",
+            "dazn"
+        )
+    ) {
+        return "DEPORTES"
+    }
+
+    return "TV EN DIRECTO"
 }
 
 private suspend fun syncDevice(
@@ -928,3 +1137,4 @@ private fun SidebarNavigationItem(
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
     )
 }
+
