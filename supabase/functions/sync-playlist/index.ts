@@ -38,15 +38,16 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json();
     const deviceId = body.device_id;
-    const deviceKey = body.device_key;
-
-    if (
-      typeof deviceId !== "string" ||
-      typeof deviceKey !== "string" ||
-      !deviceId.trim() ||
-      !deviceKey.trim()
-    ) {
-      return response({ error: "Faltan Device ID o Device KEY" }, 400);
+    const deviceKey = body.device_if (
+  typeof deviceId !== "string" ||
+  typeof deviceKey !== "string" ||
+  !deviceId.trim() ||
+  !/^\d{4,6}$/.test(deviceKey)
+) {
+  return response({
+    error: "Device ID obligatorio y Device KEY de 4 a 6 números"
+  }, 400);
+}
     }
 
     const supabase = createClient(
