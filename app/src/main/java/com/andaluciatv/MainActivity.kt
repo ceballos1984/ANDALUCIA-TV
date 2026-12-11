@@ -741,13 +741,13 @@ private fun PlayerScreen(channel: TVChannel?) {
                             player = exoPlayer
                             useController = true
                             resizeMode =
-                                androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL
+                                androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                         }
                     },
                     update = { playerView ->
                         playerView.player = exoPlayer
                         playerView.resizeMode =
-                            androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL
+                            androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                     }
                 )
 
@@ -782,13 +782,13 @@ private fun PlayerScreen(channel: TVChannel?) {
                         player = exoPlayer
                         useController = true
                         resizeMode =
-                            androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL
+                            androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                     }
                 },
                 update = { playerView ->
                     playerView.player = exoPlayer
                     playerView.resizeMode =
-                        androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL
+                        androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                 }
             )
 
@@ -1218,3 +1218,4 @@ private fun SidebarNavigationItem(
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
     )
 }
+
