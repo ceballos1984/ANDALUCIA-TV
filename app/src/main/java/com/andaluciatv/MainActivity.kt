@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Bundle
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.MediaItem
@@ -42,7 +44,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.text.Collator
 import java.util.Locale
 
 data class TVChannel(
@@ -67,7 +68,9 @@ private val Muted = Color(0xFFB7C0B9)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { AndaluciaTV() }
+        setContent {
+            AndaluciaTV()
+        }
     }
 }
 
@@ -75,6 +78,7 @@ class MainActivity : ComponentActivity() {
 fun AndaluciaTV() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
     val preferences = remember {
         context.getSharedPreferences("andalucia_tv", Context.MODE_PRIVATE)
     }
@@ -82,22 +86,46 @@ fun AndaluciaTV() {
     var deviceId by rememberSaveable {
         mutableStateOf(preferences.getString("device_id", "") ?: "")
     }
+
     var deviceKey by rememberSaveable {
         mutableStateOf(preferences.getString("device_key", "") ?: "")
     }
+
     var playlistUrl by rememberSaveable {
         mutableStateOf(preferences.getString("playlist_url", "") ?: "")
     }
+
     var playlistName by rememberSaveable {
         mutableStateOf(preferences.getString("playlist_name", "") ?: "")
     }
-    var channels by remember { mutableStateOf<List<TVChannel>>(emptyList()) }
-    var selectedChannel by remember { mutableStateOf<TVChannel?>(null) }
-    var currentSection by rememberSaveable { mutableStateOf("INICIO") }
-    var message by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
-    var favorites by rememberSaveable { mutableStateOf(setOf<String>()) }
-    var vpnActive by remember { mutableStateOf(false) }
+
+    var channels by remember {
+        mutableStateOf<List<TVChannel>>(emptyList())
+    }
+
+    var selectedChannel by remember {
+        mutableStateOf<TVChannel?>(null)
+    }
+
+    var currentSection by rememberSaveable {
+        mutableStateOf("INICIO")
+    }
+
+    var message by remember {
+        mutableStateOf("")
+    }
+
+    var loading by remember {
+        mutableStateOf(false)
+    }
+
+    var favorites by rememberSaveable {
+        mutableStateOf(setOf<String>())
+    }
+
+    var vpnActive by remember {
+        mutableStateOf(false)
+    }
 
     fun saveSettings() {
         preferences.edit()
@@ -112,14 +140,17 @@ fun AndaluciaTV() {
         scope.launch {
             loading = true
             message = "Cargando lista..."
+
             try {
                 val result = withContext(Dispatchers.IO) {
                     downloadM3U(url)
                 }
+
                 channels = result
                 selectedChannel = null
                 playlistUrl = url
                 saveSettings()
+
                 message = if (result.isEmpty()) {
                     "No se encontraron contenidos"
                 } else {
@@ -128,6 +159,7 @@ fun AndaluciaTV() {
             } catch (e: Exception) {
                 message = "Error al cargar la lista: ${e.message}"
             }
+
             loading = false
         }
     }
@@ -136,10 +168,12 @@ fun AndaluciaTV() {
         scope.launch {
             loading = true
             message = "Sincronizando..."
+
             try {
                 val result = withContext(Dispatchers.IO) {
                     syncDevice(deviceId, deviceKey)
                 }
+
                 playlistName = result.first
                 playlistUrl = result.second
                 saveSettings()
@@ -151,16 +185,28 @@ fun AndaluciaTV() {
         }
     }
 
-    val liveChannels = channels.filter { it.category == "TV EN DIRECTO" }
-    val movies = channels.filter { it.category == "PELÍCULAS" }
-    val series = channels.filter { it.category == "SERIES" }
-    val sports = channels.filter { it.category == "DEPORTES" }
+    val liveChannels = channels.filter {
+        it.category == "TV EN DIRECTO"
+    }
+
+    val movies = channels.filter {
+        it.category == "PELÍCULAS"
+    }
+
+    val series = channels.filter {
+        it.category == "SERIES"
+    }
+
+    val sports = channels.filter {
+        it.category == "DEPORTES"
+    }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = Dark
     ) {
         Row(modifier = Modifier.fillMaxSize()) {
+
             Column(
                 modifier = Modifier
                     .width(210.dp)
@@ -191,7 +237,9 @@ fun AndaluciaTV() {
                     SidebarNavigationItem(
                         text = section,
                         selected = currentSection == section,
-                        onClick = { currentSection = section }
+                        onClick = {
+                            currentSection = section
+                        }
                     )
                 }
             }
@@ -203,8 +251,11 @@ fun AndaluciaTV() {
                     .padding(22.dp)
             ) {
                 when (currentSection) {
+
                     "INICIO" -> HomeScreen(
-                        onSection = { currentSection = it },
+                        onSection = {
+                            currentSection = it
+                        },
                         playlistName = playlistName,
                         channelCount = liveChannels.size
                     )
@@ -215,9 +266,13 @@ fun AndaluciaTV() {
                         selectedChannel = selectedChannel,
                         favorites = favorites,
                         showFolders = true,
-                        onSelect = { selectedChannel = it },
+                        onSelect = {
+                            selectedChannel = it
+                        },
                         onFavorite = { channel ->
-                            favorites = if (favorites.contains(channel.address)) {
+                            favorites = if (
+                                favorites.contains(channel.address)
+                            ) {
                                 favorites - channel.address
                             } else {
                                 favorites + channel.address
@@ -231,9 +286,13 @@ fun AndaluciaTV() {
                         selectedChannel = selectedChannel,
                         favorites = favorites,
                         showFolders = true,
-                        onSelect = { selectedChannel = it },
+                        onSelect = {
+                            selectedChannel = it
+                        },
                         onFavorite = { channel ->
-                            favorites = if (favorites.contains(channel.address)) {
+                            favorites = if (
+                                favorites.contains(channel.address)
+                            ) {
                                 favorites - channel.address
                             } else {
                                 favorites + channel.address
@@ -247,9 +306,13 @@ fun AndaluciaTV() {
                         selectedChannel = selectedChannel,
                         favorites = favorites,
                         showFolders = true,
-                        onSelect = { selectedChannel = it },
+                        onSelect = {
+                            selectedChannel = it
+                        },
                         onFavorite = { channel ->
-                            favorites = if (favorites.contains(channel.address)) {
+                            favorites = if (
+                                favorites.contains(channel.address)
+                            ) {
                                 favorites - channel.address
                             } else {
                                 favorites + channel.address
@@ -262,9 +325,14 @@ fun AndaluciaTV() {
                         channels = sports,
                         selectedChannel = selectedChannel,
                         favorites = favorites,
-                        onSelect = { selectedChannel = it },
+                        showFolders = true,
+                        onSelect = {
+                            selectedChannel = it
+                        },
                         onFavorite = { channel ->
-                            favorites = if (favorites.contains(channel.address)) {
+                            favorites = if (
+                                favorites.contains(channel.address)
+                            ) {
                                 favorites - channel.address
                             } else {
                                 favorites + channel.address
@@ -274,12 +342,16 @@ fun AndaluciaTV() {
 
                     "CAMBIAR LISTA" -> PlaylistScreen(
                         playlistUrl = playlistUrl,
-                        onUrlChange = { playlistUrl = it },
+                        onUrlChange = {
+                            playlistUrl = it
+                        },
                         onLoad = {
                             saveSettings()
                             loadPlaylist(playlistUrl)
                         },
-                        onSync = { syncPlaylist() },
+                        onSync = {
+                            syncPlaylist()
+                        },
                         loading = loading,
                         message = message
                     )
@@ -291,7 +363,9 @@ fun AndaluciaTV() {
                         },
                         selectedChannel = selectedChannel,
                         favorites = favorites,
-                        onSelect = { selectedChannel = it },
+                        onSelect = {
+                            selectedChannel = it
+                        },
                         onFavorite = { channel ->
                             favorites = favorites - channel.address
                         }
@@ -313,8 +387,12 @@ fun AndaluciaTV() {
                     "AJUSTES" -> SettingsScreen(
                         deviceId = deviceId,
                         deviceKey = deviceKey,
-                        onDeviceIdChange = { deviceId = it },
-                        onDeviceKeyChange = { deviceKey = it },
+                        onDeviceIdChange = {
+                            deviceId = it
+                        },
+                        onDeviceKeyChange = {
+                            deviceKey = it
+                        },
                         onSave = {
                             saveSettings()
                             message = "Datos guardados"
@@ -348,7 +426,9 @@ private fun HomeScreen(
                     .weight(1.35f)
                     .fillMaxHeight()
                     .background(PanelSelected, RoundedCornerShape(18.dp))
-                    .clickable { onSection("TV EN DIRECTO") }
+                    .clickable {
+                        onSection("TV EN DIRECTO")
+                    }
                     .padding(22.dp),
                 verticalArrangement = Arrangement.Center
             ) {
@@ -358,14 +438,18 @@ private fun HomeScreen(
                     fontSize = 42.sp,
                     fontWeight = FontWeight.Bold
                 )
+
                 Spacer(Modifier.height(18.dp))
+
                 Text(
                     "TV EN DIRECTO",
                     color = White,
                     fontSize = 25.sp,
                     fontWeight = FontWeight.Bold
                 )
+
                 Spacer(Modifier.height(8.dp))
+
                 Text(
                     "$channelCount canales disponibles",
                     color = Muted,
@@ -383,19 +467,25 @@ private fun HomeScreen(
                     "PELÍCULAS",
                     "Explora películas",
                     Modifier.weight(1f)
-                ) { onSection("PELÍCULAS") }
+                ) {
+                    onSection("PELÍCULAS")
+                }
 
                 HomeTile(
                     "SERIES",
                     "Tus series favoritas",
                     Modifier.weight(1f)
-                ) { onSection("SERIES") }
+                ) {
+                    onSection("SERIES")
+                }
 
                 HomeTile(
                     "DEPORTES",
                     "Deporte en directo",
                     Modifier.weight(1f)
-                ) { onSection("DEPORTES") }
+                ) {
+                    onSection("DEPORTES")
+                }
             }
 
             Column(
@@ -413,13 +503,16 @@ private fun HomeScreen(
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
+
                 Text(
                     "TV",
                     color = GreenLight,
                     fontSize = 58.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
+
                 Spacer(Modifier.height(8.dp))
+
                 Text(
                     "TU TELEVISIÓN",
                     color = Muted,
@@ -439,25 +532,35 @@ private fun HomeScreen(
                 "AJUSTES",
                 "Configuración",
                 Modifier.weight(1f)
-            ) { onSection("AJUSTES") }
+            ) {
+                onSection("AJUSTES")
+            }
 
             HomeTile(
                 "FAVORITOS",
                 "Canales guardados",
                 Modifier.weight(1f)
-            ) { onSection("FAVORITOS") }
+            ) {
+                onSection("FAVORITOS")
+            }
 
             HomeTile(
                 "VPN",
                 "Conexión segura",
                 Modifier.weight(1f)
-            ) { onSection("VPN") }
+            ) {
+                onSection("VPN")
+            }
 
             HomeTile(
                 "CAMBIAR LISTA",
-                playlistName.ifBlank { "Configurar lista IPTV" },
+                playlistName.ifBlank {
+                    "Configurar lista IPTV"
+                },
                 Modifier.weight(1f)
-            ) { onSection("CAMBIAR LISTA") }
+            ) {
+                onSection("CAMBIAR LISTA")
+            }
         }
     }
 }
@@ -483,7 +586,9 @@ private fun HomeTile(
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold
         )
+
         Spacer(Modifier.height(8.dp))
+
         Text(
             subtitle,
             color = Muted,
@@ -506,17 +611,21 @@ private fun ChannelScreen(
         mutableStateOf<String?>(null)
     }
 
+    // groupBy conserva el orden de primera aparición en la lista M3U.
     val folders = remember(channels) {
-        val collator = Collator.getInstance(Locale("es", "ES"))
         channels.groupBy {
-            it.group.trim().ifBlank { "SIN CARPETA" }
-        }.toList().sortedWith { first, second ->
-            collator.compare(first.first, second.first)
-        }
+            it.group.trim().ifBlank {
+                "SIN CARPETA"
+            }
+        }.toList()
     }
 
-    val visibleChannels = if (showFolders && selectedFolder != null) {
-        folders.firstOrNull { it.first == selectedFolder }?.second.orEmpty()
+    val visibleChannels = if (
+        showFolders && selectedFolder != null
+    ) {
+        folders.firstOrNull {
+            it.first == selectedFolder
+        }?.second.orEmpty()
     } else {
         channels
     }
@@ -542,11 +651,14 @@ private fun ChannelScreen(
                     "‹ VOLVER A CARPETAS",
                     color = GreenLight,
                     modifier = Modifier
-                        .clickable { selectedFolder = null }
+                        .clickable {
+                            selectedFolder = null
+                        }
                         .padding(vertical = 12.dp),
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
+
                 Text(
                     selectedFolder ?: "",
                     color = Muted,
@@ -574,20 +686,30 @@ private fun ChannelScreen(
                     if (showFolders && selectedFolder == null) {
                         items(
                             items = folders,
-                            key = { it.first }
+                            key = {
+                                it.first
+                            }
                         ) { folder ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(Panel, RoundedCornerShape(9.dp))
+                                    .background(
+                                        Panel,
+                                        RoundedCornerShape(9.dp)
+                                    )
                                     .clickable {
                                         selectedFolder = folder.first
                                     }
                                     .padding(15.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("📁", fontSize = 21.sp)
+                                Text(
+                                    "📁",
+                                    fontSize = 21.sp
+                                )
+
                                 Spacer(Modifier.width(10.dp))
+
                                 Text(
                                     folder.first,
                                     color = White,
@@ -595,6 +717,7 @@ private fun ChannelScreen(
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium
                                 )
+
                                 Text(
                                     "${folder.second.size}",
                                     color = GreenLight,
@@ -605,20 +728,27 @@ private fun ChannelScreen(
                     } else {
                         items(
                             items = visibleChannels,
-                            key = { it.address }
+                            key = {
+                                it.address
+                            }
                         ) { channel ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(
-                                        if (selectedChannel?.address == channel.address) {
+                                        if (
+                                            selectedChannel?.address ==
+                                            channel.address
+                                        ) {
                                             PanelSelected
                                         } else {
                                             Panel
                                         },
                                         RoundedCornerShape(9.dp)
                                     )
-                                    .clickable { onSelect(channel) }
+                                    .clickable {
+                                        onSelect(channel)
+                                    }
                                     .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -628,8 +758,15 @@ private fun ChannelScreen(
                                     modifier = Modifier.weight(1f),
                                     fontSize = 14.sp
                                 )
+
                                 Text(
-                                    if (favorites.contains(channel.address)) "★" else "☆",
+                                    if (
+                                        favorites.contains(channel.address)
+                                    ) {
+                                        "★"
+                                    } else {
+                                        "☆"
+                                    },
                                     color = GreenLight,
                                     modifier = Modifier.clickable {
                                         onFavorite(channel)
@@ -649,7 +786,9 @@ private fun ChannelScreen(
                 .fillMaxHeight()
         ) {
             PlayerScreen(channel = selectedChannel)
+
             Spacer(Modifier.height(10.dp))
+
             Text(
                 selectedChannel?.name ?: "Selecciona un contenido",
                 color = White,
@@ -665,8 +804,13 @@ private fun PlayerScreen(channel: TVChannel?) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    var fullscreen by rememberSaveable { mutableStateOf(false) }
-    var showExitButton by rememberSaveable { mutableStateOf(true) }
+    var fullscreen by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var showExitButton by rememberSaveable {
+        mutableStateOf(true)
+    }
 
     val player = remember {
         ExoPlayer.Builder(context).build()
@@ -678,6 +822,7 @@ private fun PlayerScreen(channel: TVChannel?) {
                 player.pause()
             }
         }
+
         lifecycleOwner.lifecycle.addObserver(observer)
 
         onDispose {
@@ -688,7 +833,9 @@ private fun PlayerScreen(channel: TVChannel?) {
 
     LaunchedEffect(channel?.address) {
         if (channel != null) {
-            player.setMediaItem(MediaItem.fromUri(channel.address))
+            player.setMediaItem(
+                MediaItem.fromUri(channel.address)
+            )
             player.prepare()
             player.playWhenReady = true
         } else {
@@ -713,6 +860,35 @@ private fun PlayerScreen(channel: TVChannel?) {
                 decorFitsSystemWindows = false
             )
         ) {
+            val view = androidx.compose.ui.platform.LocalView.current
+
+            DisposableEffect(view) {
+                val window = (
+                    view.parent as? DialogWindowProvider
+                )?.window
+
+                val decorView = window?.decorView
+                val oldFlags = decorView?.systemUiVisibility ?: 0
+
+                if (decorView != null) {
+                    decorView.systemUiVisibility =
+                        (
+                            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                                or View.SYSTEM_UI_FLAG_FULLSCREEN
+                                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                                or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        )
+                }
+
+                onDispose {
+                    if (decorView != null) {
+                        decorView.systemUiVisibility = oldFlags
+                    }
+                }
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -745,11 +921,17 @@ private fun PlayerScreen(channel: TVChannel?) {
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(20.dp)
-                            .background(Panel, RoundedCornerShape(8.dp))
+                            .background(
+                                Panel,
+                                RoundedCornerShape(8.dp)
+                            )
                             .clickable {
                                 fullscreen = false
                             }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .padding(
+                                horizontal = 14.dp,
+                                vertical = 8.dp
+                            )
                     )
                 }
             }
@@ -782,12 +964,18 @@ private fun PlayerScreen(channel: TVChannel?) {
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(8.dp)
-                        .background(Panel, RoundedCornerShape(8.dp))
+                        .background(
+                            Panel,
+                            RoundedCornerShape(8.dp)
+                        )
                         .clickable {
                             showExitButton = true
                             fullscreen = true
                         }
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                        .padding(
+                            horizontal = 12.dp,
+                            vertical = 5.dp
+                        )
                 )
             }
         }
@@ -816,7 +1004,10 @@ private fun PlaylistScreen(
             fontWeight = FontWeight.Bold
         )
 
-        Text("Dirección de la lista M3U", color = Muted)
+        Text(
+            "Dirección de la lista M3U",
+            color = Muted
+        )
 
         CompositionLocalProvider(
             LocalTextStyle provides TextStyle(
@@ -833,7 +1024,10 @@ private fun PlaylistScreen(
                     fontSize = 16.sp
                 ),
                 label = {
-                    Text("URL M3U", color = Color.White)
+                    Text(
+                        "URL M3U",
+                        color = Color.White
+                    )
                 },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -849,26 +1043,41 @@ private fun PlaylistScreen(
             )
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Button(
                 onClick = onLoad,
                 enabled = !loading,
-                colors = ButtonDefaults.buttonColors(containerColor = Green)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Green
+                )
             ) {
-                Text("CARGAR LISTA", color = White)
+                Text(
+                    "CARGAR LISTA",
+                    color = White
+                )
             }
 
             Button(
                 onClick = onSync,
                 enabled = !loading,
-                colors = ButtonDefaults.buttonColors(containerColor = Green)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Green
+                )
             ) {
-                Text("SINCRONIZAR", color = White)
+                Text(
+                    "SINCRONIZAR",
+                    color = White
+                )
             }
         }
 
         if (message.isNotBlank()) {
-            Text(message, color = GreenLight)
+            Text(
+                message,
+                color = GreenLight
+            )
         }
     }
 }
@@ -910,7 +1119,10 @@ private fun SettingsScreen(
                     fontSize = 16.sp
                 ),
                 label = {
-                    Text("Device ID", color = Color.White)
+                    Text(
+                        "Device ID",
+                        color = Color.White
+                    )
                 },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -934,7 +1146,10 @@ private fun SettingsScreen(
                     fontSize = 16.sp
                 ),
                 label = {
-                    Text("Device KEY", color = Color.White)
+                    Text(
+                        "Device KEY",
+                        color = Color.White
+                    )
                 },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -952,13 +1167,21 @@ private fun SettingsScreen(
 
         Button(
             onClick = onSave,
-            colors = ButtonDefaults.buttonColors(containerColor = Green)
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Green
+            )
         ) {
-            Text("GUARDAR", color = White)
+            Text(
+                "GUARDAR",
+                color = White
+            )
         }
 
         if (message.isNotBlank()) {
-            Text(message, color = GreenLight)
+            Text(
+                message,
+                color = GreenLight
+            )
         }
     }
 }
@@ -969,7 +1192,9 @@ private fun VPNScreen(
     onCheck: () -> Unit,
     message: String
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(15.dp)
+    ) {
         Text(
             "VPN",
             color = White,
@@ -978,26 +1203,42 @@ private fun VPNScreen(
         )
 
         Text(
-            if (vpnActive) "VPN activa" else "Estado de VPN no confirmado",
+            if (vpnActive) {
+                "VPN activa"
+            } else {
+                "Estado de VPN no confirmado"
+            },
             color = if (vpnActive) GreenLight else Muted
         )
 
         Button(
             onClick = onCheck,
-            colors = ButtonDefaults.buttonColors(containerColor = Green)
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Green
+            )
         ) {
-            Text("COMPROBAR VPN", color = White)
+            Text(
+                "COMPROBAR VPN",
+                color = White
+            )
         }
 
         if (message.isNotBlank()) {
-            Text(message, color = GreenLight)
+            Text(
+                message,
+                color = GreenLight
+            )
         }
     }
 }
 
-private suspend fun downloadM3U(url: String): List<TVChannel> {
+private suspend fun downloadM3U(
+    url: String
+): List<TVChannel> {
     return withContext(Dispatchers.IO) {
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection =
+            URL(url).openConnection() as HttpURLConnection
+
         connection.connectTimeout = 15000
         connection.readTimeout = 20000
         connection.requestMethod = "GET"
@@ -1006,6 +1247,7 @@ private suspend fun downloadM3U(url: String): List<TVChannel> {
             val text = connection.inputStream.bufferedReader().use {
                 it.readText()
             }
+
             parseM3U(text)
         } finally {
             connection.disconnect()
@@ -1013,8 +1255,11 @@ private suspend fun downloadM3U(url: String): List<TVChannel> {
     }
 }
 
-private fun parseM3U(content: String): List<TVChannel> {
+private fun parseM3U(
+    content: String
+): List<TVChannel> {
     val result = mutableListOf<TVChannel>()
+
     var name = ""
     var logo = ""
     var group = ""
@@ -1023,19 +1268,27 @@ private fun parseM3U(content: String): List<TVChannel> {
         val line = rawLine.trim()
 
         when {
-            line.startsWith("#EXTINF", ignoreCase = true) -> {
+            line.startsWith(
+                "#EXTINF",
+                ignoreCase = true
+            ) -> {
                 name = line.substringAfterLast(",").trim()
 
-                logo = Regex("""tvg-logo="([^"]*)"""")
-                    .find(line)?.groupValues?.getOrNull(1) ?: ""
+                logo = Regex(
+                    """tvg-logo="([^"]*)""""
+                ).find(line)?.groupValues?.getOrNull(1) ?: ""
 
-                group = Regex("""group-title="([^"]*)"""")
-                    .find(line)?.groupValues?.getOrNull(1) ?: ""
+                group = Regex(
+                    """group-title="([^"]*)""""
+                ).find(line)?.groupValues?.getOrNull(1) ?: ""
             }
 
             line.isNotBlank() &&
                 !line.startsWith("#") &&
-                (line.startsWith("http://") || line.startsWith("https://")) -> {
+                (
+                    line.startsWith("http://") ||
+                        line.startsWith("https://")
+                    ) -> {
 
                 val category = classifyContent(
                     group = group,
@@ -1076,7 +1329,9 @@ private fun classifyContent(
         .replace("-", " ")
 
     fun containsAny(vararg words: String): Boolean {
-        return words.any { text.contains(it) }
+        return words.any {
+            text.contains(it)
+        }
     }
 
     if (containsAny(
@@ -1155,16 +1410,23 @@ private suspend fun syncDevice(
         require(deviceId.isNotBlank()) {
             "Introduce Device ID"
         }
+
         require(deviceKey.isNotBlank()) {
             "Introduce Device KEY"
         }
 
-        val connection = URL(SYNC_URL).openConnection() as HttpURLConnection
+        val connection =
+            URL(SYNC_URL).openConnection() as HttpURLConnection
+
         connection.requestMethod = "POST"
         connection.connectTimeout = 15000
         connection.readTimeout = 15000
         connection.doOutput = true
-        connection.setRequestProperty("Content-Type", "application/json")
+
+        connection.setRequestProperty(
+            "Content-Type",
+            "application/json"
+        )
 
         try {
             val body = JSONObject()
@@ -1177,6 +1439,7 @@ private suspend fun syncDevice(
             }
 
             val responseCode = connection.responseCode
+
             val stream = if (responseCode in 200..299) {
                 connection.inputStream
             } else {
@@ -1188,10 +1451,13 @@ private suspend fun syncDevice(
             }
 
             if (responseCode !in 200..299) {
-                error("Servidor respondió $responseCode: $response")
+                error(
+                    "Servidor respondió $responseCode: $response"
+                )
             }
 
             val json = JSONObject(response)
+
             val name = json.optString("playlist_name")
             val url = json.optString("playlist_url")
 
@@ -1206,15 +1472,21 @@ private suspend fun syncDevice(
     }
 }
 
-private fun isVpnActive(context: Context): Boolean {
+private fun isVpnActive(
+    context: Context
+): Boolean {
     val manager = context.getSystemService(
         Context.CONNECTIVITY_SERVICE
     ) as ConnectivityManager
 
     val network = manager.activeNetwork ?: return false
-    val capabilities = manager.getNetworkCapabilities(network) ?: return false
 
-    return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+    val capabilities =
+        manager.getNetworkCapabilities(network) ?: return false
+
+    return capabilities.hasTransport(
+        NetworkCapabilities.TRANSPORT_VPN
+    )
 }
 
 @Composable
@@ -1229,14 +1501,24 @@ private fun SidebarNavigationItem(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                if (selected) PanelSelected else Color.Transparent,
+                if (selected) {
+                    PanelSelected
+                } else {
+                    Color.Transparent
+                },
                 RoundedCornerShape(10.dp)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(
+                horizontal = 14.dp,
+                vertical = 12.dp
+            ),
         fontSize = 14.sp,
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+        fontWeight = if (selected) {
+            FontWeight.Bold
+        } else {
+            FontWeight.Normal
+        }
     )
 }
-
 
