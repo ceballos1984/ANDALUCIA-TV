@@ -18,6 +18,7 @@ input,select,button{width:100%;padding:13px;margin:7px 0;border-radius:7px;borde
 input,select{background:#101510;color:white}
 button{background:#159447;color:white;border:0;font-weight:bold;cursor:pointer}
 button:hover{background:#20b65a}
+button:disabled{opacity:.6}
 .item{background:#263329;padding:13px;margin:10px 0;border-radius:8px;overflow-wrap:anywhere}
 .small{color:#b6c8b9;font-size:13px}
 .hidden{display:none}
@@ -86,7 +87,10 @@ async function login(){
  const password=document.getElementById("password").value;
  msg("Comprobando acceso...");
  const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){msg("Error: "+error.message);return;}
+ if(error){
+  msg("Error: "+error.message);
+  return;
+ }
  currentUser=data.user;
  showPanel(true);
  await refresh();
@@ -102,10 +106,35 @@ async function refresh(){
  await loadDevices();
  await loadPlaylists();
 }
+/* Genera un ID numérico de 6 cifras que no esté registrado */
+async function generateDeviceId(){
+ for(let i=0;i<30;i++){
+  const random=new Uint32Array(1);
+  crypto.getRandomValues(random);
+  const deviceId=String(100000+(random[0]%900000));
+  const {data,error}=await db.from("devices")
+   .select("id")
+   .eq("device_id",deviceId)
+   .limit(1);
+  if(error){
+   throw new Error("No se pudo comprobar el ID: "+error.message);
+  }
+  if(!data || data.length===0){
+   return deviceId;
+  }
+ }
+ throw new Error("No se pudo generar un ID libre. Inténtalo otra vez.");
+}
+/* Genera una KEY numérica de 6 cifras */
+function generateDeviceKey(){
+ const random=new Uint32Array(1);
+ crypto.getRandomValues(random);
+ return String(100000+(random[0]%900000));
+}
 async function loadDevices(){
  const {data,error}=await db.from("devices")
- .select("id,device_id,device_name,active,created_at")
- .order("created_at",{ascending:false});
+  .select("id,device_id,device_name,active,created_at")
+  .order("created_at",{ascending:false});
  if(error){
   msg("Error al cargar dispositivos: "+error.message);
   return;
@@ -142,10 +171,10 @@ async function toggleDevice(id,currentActive,button){
  button.disabled=true;
  button.textContent="ACTUALIZANDO...";
  const {data,error}=await db.from("devices")
- .update({active:!currentActive})
- .eq("id",id)
- .eq("owner_id",currentUser.id)
- .select("id,active");
+  .update({active:!currentActive})
+  .eq("id",id)
+  .eq("owner_id",currentUser.id)
+  .select("id,active");
  button.disabled=false;
  if(error){
   button.textContent=currentActive?"BLOQUEAR DISPOSITIVO":"ACTIVAR DISPOSITIVO";
@@ -157,7 +186,9 @@ async function toggleDevice(id,currentActive,button){
   await loadDevices();
   return;
  }
- msg(data[0].active?"Dispositivo activado correctamente.":"Dispositivo bloqueado correctamente.");
+ msg(data[0].active
+  ?"Dispositivo activado correctamente."
+  :"Dispositivo bloqueado correctamente.");
  await refresh();
 }
 async function addDevice(){
@@ -166,41 +197,59 @@ async function addDevice(){
   msg("Escribe un nombre para el dispositivo.");
   return;
  }
- const deviceId=crypto.randomUUID();
- const deviceKey=String(
-  1000+crypto.getRandomValues(new Uint32Array(1))[0]%999000
- );
- const hashBuffer=await crypto.subtle.digest(
-  "SHA-256",new TextEncoder().encode(deviceKey)
- );
- const keyHash=Array.from(new Uint8Array(hashBuffer))
- .map(b=>b.toString(16).padStart(2,"0")).join("");
- const {error}=await db.from("devices").insert({
-  owner_id:currentUser.id,
-  device_id:deviceId,
-  device_key_hash:keyHash,
-  device_name:name,
-  active:true
- });
- if(error){
-  msg("No se pudo registrar: "+error.message);
-  return;
+ const button=document.querySelector("#panel section button");
+ msg("Generando ID y KEY...");
+ try{
+  const deviceId=await generateDeviceId();
+  const deviceKey=generateDeviceKey();
+  const hashBuffer=await crypto.subtle.digest(
+   "SHA-256",
+   new TextEncoder().encode(deviceKey)
+  );
+  const keyHash=Array.from(new Uint8Array(hashBuffer))
+   .map(b=>b.toString(16).padStart(2,"0"))
+   .join("");
+  const {error}=await db.from("devices").insert({
+   owner_id:currentUser.id,
+   device_id:deviceId,
+   device_key_hash:keyHash,
+   device_name:name,
+   active:true
+  });
+  if(error){
+   msg("No se pudo registrar: "+error.message);
+   return;
+  }
+  const box=document.getElementById("newDevice");
+  box.replaceChildren();
+  const title=document.createElement("p");
+  title.textContent="¡DISPOSITIVO REGISTRADO! Guarda estos datos:";
+  const id=document.createElement("p");
+  id.textContent="DEVICE ID: "+deviceId;
+  const key=document.createElement("p");
+  key.textContent="DEVICE KEY: "+deviceKey;
+  const warning=document.createElement("p");
+  warning.className="small";
+  warning.textContent="Guarda ambos códigos. La KEY solo se muestra ahora.";
+  const copy=document.createElement("button");
+  copy.textContent="COPIAR ID Y KEY";
+  copy.onclick=async()=>{
+   try{
+    await navigator.clipboard.writeText(
+     "DEVICE ID: "+deviceId+"\nDEVICE KEY: "+deviceKey
+    );
+    msg("ID y KEY copiados.");
+   }catch(e){
+    msg("No se pudieron copiar. Anótalos manualmente.");
+   }
+  };
+  box.append(title,id,key,warning,copy);
+  document.getElementById("deviceName").value="";
+  await refresh();
+  msg("Dispositivo registrado correctamente.");
+ }catch(error){
+  msg(error.message||"Error al registrar el dispositivo.");
  }
- const box=document.getElementById("newDevice");
- box.replaceChildren();
- const title=document.createElement("p");
- title.textContent="Dispositivo registrado. Guarda estos datos ahora:";
- const id=document.createElement("p");
- id.textContent="DEVICE ID: "+deviceId;
- const key=document.createElement("p");
- key.textContent="DEVICE KEY: "+deviceKey;
- const warning=document.createElement("p");
- warning.className="small";
- warning.textContent="La KEY solo se muestra ahora. Guárdala en un lugar seguro.";
- box.append(title,id,key,warning);
- document.getElementById("deviceName").value="";
- await refresh();
- msg("Dispositivo registrado correctamente.");
 }
 async function addPlaylist(){
  const name=document.getElementById("playlistName").value.trim();
@@ -232,8 +281,8 @@ async function addPlaylist(){
 }
 async function loadPlaylists(){
  const {data,error}=await db.from("playlists")
- .select("playlist_name,device_id,active,created_at")
- .order("created_at",{ascending:false});
+  .select("playlist_name,device_id,active,created_at")
+  .order("created_at",{ascending:false});
  if(error){
   msg("Error al cargar listas: "+error.message);
   return;
@@ -241,14 +290,19 @@ async function loadPlaylists(){
  const container=document.getElementById("playlists");
  container.replaceChildren();
  const {data:devices}=await db.from("devices")
- .select("id,device_name");
+  .select("id,device_name");
  const names={};
- (devices||[]).forEach(d=>names[d.id]=d.device_name||d.id);
+ (devices||[]).forEach(d=>{
+  names[d.id]=d.device_name||d.id;
+ });
  (data||[]).forEach(p=>{
   const item=document.createElement("div");
   item.className="item";
-  item.textContent=p.playlist_name+" — Dispositivo: "+
-   (names[p.device_id]||"Desconocido")+" — "+(p.active?"Activa":"Inactiva");
+  item.textContent=p.playlist_name+
+   " — Dispositivo: "+
+   (names[p.device_id]||"Desconocido")+
+   " — "+
+   (p.active?"Activa":"Inactiva");
   container.appendChild(item);
  });
  if(!data||!data.length){
