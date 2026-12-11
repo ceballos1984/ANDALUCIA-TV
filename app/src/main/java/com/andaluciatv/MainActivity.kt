@@ -52,6 +52,8 @@ data class TVChannel(
 )
 private const val SYNC_URL =
     "https://tutpauxzvhwykcqxpnqt.supabase.co/functions/v1/sync-playlist"
+private const val SURFSHARK_PACKAGE =
+    "com.surfshark.vpnclient.android"
 private val Green = Color(0xFF526B59)
 private val GreenLight = Color(0xFF718776)
 private val Dark = Color(0xFF090D0B)
@@ -74,43 +76,76 @@ fun AndaluciaTV() {
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val preferences = remember {
-        context.getSharedPreferences("andalucia_tv", Context.MODE_PRIVATE)
+        context.getSharedPreferences(
+            "andalucia_tv",
+            Context.MODE_PRIVATE
+        )
     }
     var deviceId by rememberSaveable {
-        mutableStateOf(preferences.getString("device_id", "") ?: "")
+        mutableStateOf(
+            preferences.getString("device_id", "") ?: ""
+        )
     }
     var deviceKey by rememberSaveable {
-        mutableStateOf(preferences.getString("device_key", "") ?: "")
+        mutableStateOf(
+            preferences.getString("device_key", "") ?: ""
+        )
     }
     var playlistUrl by rememberSaveable {
-        mutableStateOf(preferences.getString("playlist_url", "") ?: "")
+        mutableStateOf(
+            preferences.getString("playlist_url", "") ?: ""
+        )
     }
     var playlistName by rememberSaveable {
-        mutableStateOf(preferences.getString("playlist_name", "") ?: "")
+        mutableStateOf(
+            preferences.getString("playlist_name", "") ?: ""
+        )
     }
-    var channels by remember { mutableStateOf<List<TVChannel>>(emptyList()) }
-    var selectedChannel by remember { mutableStateOf<TVChannel?>(null) }
-    var currentSection by rememberSaveable { mutableStateOf("INICIO") }
-    var message by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
-    var favorites by rememberSaveable { mutableStateOf(setOf<String>()) }
-    var vpnActive by remember { mutableStateOf(false) }
-    // El reproductor se crea una sola vez para toda la aplicación.
+    var channels by remember {
+        mutableStateOf<List<TVChannel>>(emptyList())
+    }
+    var selectedChannel by remember {
+        mutableStateOf<TVChannel?>(null)
+    }
+    var currentSection by rememberSaveable {
+        mutableStateOf("INICIO")
+    }
+    var message by remember {
+        mutableStateOf("")
+    }
+    var loading by remember {
+        mutableStateOf(false)
+    }
+    var favorites by rememberSaveable {
+        mutableStateOf(setOf<String>())
+    }
+    var vpnActive by remember {
+        mutableStateOf(isVpnActive(context))
+    }
     val exoPlayer = remember {
         ExoPlayer.Builder(context).build()
     }
-    var fullscreen by rememberSaveable { mutableStateOf(false) }
-    var showExitButton by rememberSaveable { mutableStateOf(true) }
-    // Botón Atrás: sale de pantalla completa sin detener el vídeo.
+    var fullscreen by rememberSaveable {
+        mutableStateOf(false)
+    }
+    var showExitButton by rememberSaveable {
+        mutableStateOf(true)
+    }
     BackHandler(enabled = fullscreen) {
         fullscreen = false
         showExitButton = true
     }
-    // Control del ciclo de vida del reproductor.
+    // Control del ciclo de vida y actualización de VPN al regresar.
     DisposableEffect(lifecycleOwner, exoPlayer) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) {
-                exoPlayer.pause()
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> {
+                    exoPlayer.pause()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    vpnActive = isVpnActive(context)
+                }
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -119,7 +154,6 @@ fun AndaluciaTV() {
             exoPlayer.release()
         }
     }
-    // Carga el canal seleccionado en el reproductor principal.
     LaunchedEffect(selectedChannel?.address) {
         if (selectedChannel != null) {
             exoPlayer.setMediaItem(
@@ -132,11 +166,9 @@ fun AndaluciaTV() {
             exoPlayer.clearMediaItems()
         }
     }
-    // La X permanece visible mientras estamos en pantalla completa.
     LaunchedEffect(fullscreen) {
         showExitButton = true
     }
-    // Pantalla completa sobre la ventana principal, sin Dialog.
     DisposableEffect(fullscreen, activity) {
         if (fullscreen && activity != null) {
             val window = activity.window
@@ -230,8 +262,6 @@ fun AndaluciaTV() {
     val sports = channels.filter {
         it.category == "DEPORTES"
     }
-    // La interfaz normal y el reproductor fullscreen comparten
-    // el mismo reproductor, pero nunca muestran dos PlayerView a la vez.
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -432,6 +462,22 @@ fun AndaluciaTV() {
                                     "VPN no detectada"
                                 }
                             },
+                            onOpenSurfshark = {
+                                val intent = context.packageManager
+                                    .getLaunchIntentForPackage(
+                                        SURFSHARK_PACKAGE
+                                    )
+                                if (intent != null) {
+                                    try {
+                                        context.startActivity(intent)
+                                        message = "Abriendo Surfshark..."
+                                    } catch (e: Exception) {
+                                        message = "No se pudo abrir Surfshark"
+                                    }
+                                } else {
+                                    message = "Surfshark no está instalada"
+                                }
+                            },
                             message = message
                         )
                         "AJUSTES" -> SettingsScreen(
@@ -453,7 +499,6 @@ fun AndaluciaTV() {
                 }
             }
         }
-        // Capa fullscreen que cubre toda la interfaz.
         if (fullscreen && selectedChannel != null) {
             Box(
                 modifier = Modifier
@@ -493,7 +538,6 @@ fun AndaluciaTV() {
                         )
                     }
                 )
-                // X fija y siempre visible para salir de fullscreen.
                 Text(
                     "✕",
                     color = White,
@@ -895,8 +939,6 @@ private fun PlayerScreen(
             .aspectRatio(16f / 9f)
             .background(Color.Black)
     ) {
-        // Se retira el PlayerView normal al entrar en fullscreen.
-        // Así el mismo ExoPlayer no queda conectado a dos vistas.
         if (!fullscreen) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -1115,6 +1157,7 @@ private fun SettingsScreen(
 private fun VPNScreen(
     vpnActive: Boolean,
     onCheck: () -> Unit,
+    onOpenSurfshark: () -> Unit,
     message: String
 ) {
     Column(
@@ -1128,12 +1171,20 @@ private fun VPNScreen(
         )
         Text(
             if (vpnActive) {
-                "VPN activa"
+                "VPN ACTIVA"
             } else {
-                "Estado de VPN no confirmado"
+                "VPN DESCONECTADA"
             },
             color = if (vpnActive) GreenLight else Muted
         )
+        Button(
+            onClick = onOpenSurfshark,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Green
+            )
+        ) {
+            Text("ABRIR SURFSHARK", color = White)
+        }
         Button(
             onClick = onCheck,
             colors = ButtonDefaults.buttonColors(
