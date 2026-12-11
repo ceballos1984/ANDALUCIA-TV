@@ -1,5 +1,4 @@
 
-
 package com.andaluciatv
 
 import android.content.Context
@@ -755,12 +754,20 @@ private fun PlayerScreen(channel: TVChannel?) {
                                 android.graphics.Color.BLACK
                             )
                             setKeepContentOnPlayerReset(true)
+
+                            // Ampliar el reproductor para recortar las franjas.
+                            scaleX = 1.25f
+                            scaleY = 1.25f
                         }
                     },
                     update = { playerView ->
                         playerView.player = exoPlayer
                         playerView.resizeMode =
                             AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+
+                        // Mantener el zoom al actualizar el reproductor.
+                        playerView.scaleX = 1.25f
+                        playerView.scaleY = 1.25f
                     }
                 )
 
@@ -1231,3 +1238,5 @@ private fun SidebarNavigationItem(
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
     )
 }
+
+
