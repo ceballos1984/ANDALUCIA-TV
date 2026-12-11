@@ -936,3 +936,25 @@ private fun isVpnActive(context: Context): Boolean {
 
     return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
 }
+
+@Composable
+private fun SidebarNavigationItem(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Text(
+        text = text,
+        color = White,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                if (selected) PanelSelected else Color.Transparent,
+                RoundedCornerShape(10.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        fontSize = 14.sp,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+    )
+}
