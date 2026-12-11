@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.view.View
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -36,6 +37,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -710,6 +712,13 @@ private fun PlayerScreen(channel: TVChannel?) {
                 val decorView = window?.decorView
                 val oldFlags = decorView?.systemUiVisibility ?: 0
 
+                window?.setLayout(
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT
+                )
+
+                window?.setBackgroundDrawableResource(android.R.color.black)
+
                 decorView?.systemUiVisibility =
                     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
                     View.SYSTEM_UI_FLAG_FULLSCREEN or
@@ -731,8 +740,7 @@ private fun PlayerScreen(channel: TVChannel?) {
                         detectTapGestures {
                             showExitButton = true
                         }
-                    },
-                contentAlignment = Alignment.Center
+                    }
             ) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
@@ -740,14 +748,15 @@ private fun PlayerScreen(channel: TVChannel?) {
                         PlayerView(viewContext).apply {
                             player = exoPlayer
                             useController = true
-                            resizeMode =
-                                androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            setShutterBackgroundColor(android.graphics.Color.BLACK)
+                            setKeepContentOnPlayerReset(true)
                         }
                     },
                     update = { playerView ->
                         playerView.player = exoPlayer
                         playerView.resizeMode =
-                            androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                     }
                 )
 
@@ -781,14 +790,13 @@ private fun PlayerScreen(channel: TVChannel?) {
                     PlayerView(viewContext).apply {
                         player = exoPlayer
                         useController = true
-                        resizeMode =
-                            androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                     }
                 },
                 update = { playerView ->
                     playerView.player = exoPlayer
                     playerView.resizeMode =
-                        androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                 }
             )
 
