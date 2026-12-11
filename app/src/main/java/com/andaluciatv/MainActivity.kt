@@ -1,4 +1,3 @@
-
 package com.andaluciatv
 
 import android.app.Activity
@@ -12,12 +11,16 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,8 +30,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -160,8 +165,6 @@ fun AndaluciaTV() {
     var showExitButton by rememberSaveable {
         mutableStateOf(true)
     }
-
-    // Nuevo: controla la ventana de confirmación de salida.
     var showExitDialog by rememberSaveable {
         mutableStateOf(false)
     }
@@ -170,13 +173,11 @@ fun AndaluciaTV() {
         ExoPlayer.Builder(context).build()
     }
 
-    // Atrás en pantalla completa: vuelve al reproductor normal.
     BackHandler(enabled = fullscreen) {
         fullscreen = false
         showExitButton = true
     }
 
-    // Atrás en la aplicación: pregunta antes de salir.
     BackHandler(enabled = !fullscreen) {
         showExitDialog = true
     }
@@ -362,20 +363,35 @@ fun AndaluciaTV() {
             color = Dark
         ) {
             Row(Modifier.fillMaxSize()) {
+
+                // MENÚ LATERAL NUEVO CON EL LOGO DE LA APP
                 Column(
                     modifier = Modifier
-                        .width(210.dp)
+                        .width(220.dp)
                         .fillMaxHeight()
-                        .background(Color(0xFF101712))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                        .background(Color(0xFF090909))
+                        .padding(horizontal = 14.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
+                    Image(
+                        painter = painterResource(id = R.mipmap.ic_launcher),
+                        contentDescription = "Logo ANDALUCÍA TV",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(105.dp)
+                            .padding(8.dp),
+                        contentScale = ContentScale.Fit
+                    )
+
                     Text(
                         "ANDALUCÍA TV",
                         color = White,
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(vertical = 18.dp)
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 14.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
 
                     listOf(
@@ -466,6 +482,7 @@ fun AndaluciaTV() {
                             channels = series,
                             selectedChannel = selectedChannel,
                             favorites = favorites,
+                            showFolders = true,
                             exoPlayer = exoPlayer,
                             fullscreen = fullscreen,
                             onFullscreen = {
@@ -650,7 +667,6 @@ fun AndaluciaTV() {
             }
         }
 
-        // Ventana para confirmar que el usuario quiere salir.
         if (showExitDialog) {
             AlertDialog(
                 onDismissRequest = {
@@ -691,17 +707,13 @@ fun AndaluciaTV() {
                             showExitDialog = false
                         }
                     ) {
-                        Text(
-                            "CANCELAR",
-                            color = White
-                        )
+                        Text("CANCELAR", color = White)
                     }
                 }
             )
         }
     }
 }
-
 @Composable
 private fun HomeScreen(
     onSection: (String) -> Unit,
@@ -710,80 +722,201 @@ private fun HomeScreen(
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    "BIENVENIDO A",
+                    color = Muted,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "ANDALUCÍA TV",
+                    color = White,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+
+            Text(
+                "TU TELEVISIÓN",
+                color = GreenLight,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
+                .weight(1.25f),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Column(
                 modifier = Modifier
-                    .weight(1.35f)
+                    .weight(1.5f)
                     .fillMaxHeight()
                     .background(PanelSelected, RoundedCornerShape(18.dp))
                     .clickable { onSection("TV EN DIRECTO") }
-                    .padding(22.dp),
-                verticalArrangement = Arrangement.Center
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("▶", color = GreenLight, fontSize = 42.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(18.dp))
-                Text("TV EN DIRECTO", color = White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text("$channelCount canales disponibles", color = Muted, fontSize = 14.sp)
+                Column {
+                    Text(
+                        "AHORA EN TU TELEVISIÓN",
+                        color = GreenLight,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        "TV EN DIRECTO",
+                        color = White,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "$channelCount canales disponibles",
+                        color = Muted,
+                        fontSize = 14.sp
+                    )
+                }
+
+                Text(
+                    "▶  VER CANALES",
+                    color = White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .background(Green, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 18.dp, vertical = 11.dp)
+                )
             }
 
             Column(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                HomeTile("PELÍCULAS", "Explora películas", Modifier.weight(1f)) {
+                HomeTile(
+                    title = "PELÍCULAS",
+                    subtitle = "Cine y estrenos",
+                    modifier = Modifier.weight(1f),
+                    symbol = "▶"
+                ) {
                     onSection("PELÍCULAS")
                 }
-                HomeTile("SERIES", "Tus series favoritas", Modifier.weight(1f)) {
+
+                HomeTile(
+                    title = "SERIES",
+                    subtitle = "Tus series favoritas",
+                    modifier = Modifier.weight(1f),
+                    symbol = "▣"
+                ) {
                     onSection("SERIES")
                 }
-                HomeTile("DEPORTES", "Deporte en directo", Modifier.weight(1f)) {
+
+                HomeTile(
+                    title = "DEPORTES",
+                    subtitle = "Deporte en directo",
+                    modifier = Modifier.weight(1f),
+                    symbol = "⚽"
+                ) {
                     onSection("DEPORTES")
                 }
             }
 
             Column(
                 modifier = Modifier
-                    .weight(0.85f)
+                    .weight(0.8f)
                     .fillMaxHeight()
                     .background(Panel, RoundedCornerShape(18.dp))
-                    .padding(16.dp),
+                    .padding(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text("ANDALUCÍA", color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text("TV", color = GreenLight, fontSize = 58.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(Modifier.height(8.dp))
-                Text("TU TELEVISIÓN", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Image(
+                    painter = painterResource(id = R.mipmap.ic_launcher),
+                    contentDescription = "Logo ANDALUCÍA TV",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(125.dp),
+                    contentScale = ContentScale.Fit
+                )
+
+                Spacer(Modifier.height(10.dp))
+
+                Text(
+                    "ANDALUCÍA TV",
+                    color = White,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+
+                Text(
+                    "ENTRETENIMIENTO",
+                    color = GreenLight,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
 
+        Text(
+            "ACCESO RÁPIDO",
+            color = White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold
+        )
+
         Row(
-            modifier = Modifier.fillMaxWidth().height(88.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(100.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            HomeTile("AJUSTES", "Configuración", Modifier.weight(1f)) {
-                onSection("AJUSTES")
-            }
-            HomeTile("FAVORITOS", "Canales guardados", Modifier.weight(1f)) {
+            HomeTile(
+                "FAVORITOS",
+                "Tus canales guardados",
+                Modifier.weight(1f),
+                "★"
+            ) {
                 onSection("FAVORITOS")
             }
-            HomeTile("VPN", "Conexión segura", Modifier.weight(1f)) {
-                onSection("VPN")
-            }
+
             HomeTile(
                 "CAMBIAR LISTA",
                 playlistName.ifBlank { "Configurar lista IPTV" },
-                Modifier.weight(1f)
+                Modifier.weight(1f),
+                "▤"
             ) {
                 onSection("CAMBIAR LISTA")
+            }
+
+            HomeTile(
+                "VPN",
+                "Conexión segura",
+                Modifier.weight(1f),
+                "◆"
+            ) {
+                onSection("VPN")
+            }
+
+            HomeTile(
+                "AJUSTES",
+                "Configuración",
+                Modifier.weight(1f),
+                "⚙"
+            ) {
+                onSection("AJUSTES")
             }
         }
     }
@@ -794,19 +927,42 @@ private fun HomeTile(
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
+    symbol: String = "",
     onClick: () -> Unit
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Panel, RoundedCornerShape(16.dp))
+            .background(Panel, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
-            .padding(18.dp),
+            .padding(15.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text(title, color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text(subtitle, color = Muted, fontSize = 12.sp)
+        if (symbol.isNotBlank()) {
+            Text(
+                symbol,
+                color = GreenLight,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(5.dp))
+        }
+
+        Text(
+            title,
+            color = White,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(Modifier.height(5.dp))
+
+        Text(
+            subtitle,
+            color = Muted,
+            fontSize = 11.sp,
+            maxLines = 2
+        )
     }
 }
 
@@ -838,95 +994,169 @@ private fun ChannelScreen(
 
     val visibleChannels =
         if (showFolders && selectedFolder != null) {
-            folders.firstOrNull { it.first == selectedFolder }?.second.orEmpty()
+            folders.firstOrNull { it.first == selectedFolder }
+                ?.second.orEmpty()
         } else {
             channels
         }
 
     Row(
         modifier = Modifier.fillMaxSize(),
-        horizontalArrangement = Arrangement.spacedBy(18.dp)
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Column(
-            modifier = Modifier.weight(1f).fillMaxHeight()
+            modifier = Modifier
+                .weight(1.15f)
+                .fillMaxHeight()
         ) {
-            Text(title, color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        title,
+                        color = White,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
 
-            if (showFolders && selectedFolder != null) {
-                Text(
-                    "‹ VOLVER A CARPETAS",
-                    color = GreenLight,
-                    modifier = Modifier
-                        .clickable { selectedFolder = null }
-                        .padding(vertical = 12.dp),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
-                Text(selectedFolder ?: "", color = Muted, fontSize = 13.sp)
+                    Text(
+                        "${channels.size} contenidos",
+                        color = Muted,
+                        fontSize = 12.sp
+                    )
+                }
+
+                if (showFolders && selectedFolder != null) {
+                    Text(
+                        "‹ CARPETAS",
+                        color = GreenLight,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clickable { selectedFolder = null }
+                            .padding(8.dp)
+                    )
+                }
             }
 
-            Spacer(Modifier.height(12.dp))
-
             if (channels.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No se encontraron contenidos.", color = Muted, fontSize = 14.sp)
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "No se encontraron contenidos.",
+                        color = Muted,
+                        fontSize = 14.sp
+                    )
+                }
+            } else if (showFolders && selectedFolder == null) {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 145.dp),
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 12.dp)
+                ) {
+                    items(items = folders, key = { it.first }) { folder ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(105.dp)
+                                .background(Panel, RoundedCornerShape(12.dp))
+                                .clickable {
+                                    selectedFolder = folder.first
+                                }
+                                .padding(13.dp),
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                "📁",
+                                fontSize = 25.sp
+                            )
+
+                            Spacer(Modifier.height(5.dp))
+
+                            Text(
+                                folder.first,
+                                color = White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2
+                            )
+
+                            Text(
+                                "${folder.second.size} contenidos",
+                                color = GreenLight,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
                 }
             } else {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = 145.dp),
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 12.dp)
                 ) {
-                    if (showFolders && selectedFolder == null) {
-                        items(items = folders, key = { it.first }) { folder ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(Panel, RoundedCornerShape(9.dp))
-                                    .clickable { selectedFolder = folder.first }
-                                    .padding(15.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("📁", fontSize = 21.sp)
-                                Spacer(Modifier.width(10.dp))
-                                Text(
-                                    folder.first,
-                                    color = White,
-                                    modifier = Modifier.weight(1f),
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium
+                    items(
+                        items = visibleChannels,
+                        key = { it.address }
+                    ) { channel ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(105.dp)
+                                .background(
+                                    if (selectedChannel?.address == channel.address) {
+                                        PanelSelected
+                                    } else {
+                                        Panel
+                                    },
+                                    RoundedCornerShape(12.dp)
                                 )
-                                Text("${folder.second.size}", color = GreenLight, fontSize = 13.sp)
-                            }
-                        }
-                    } else {
-                        items(items = visibleChannels, key = { it.address }) { channel ->
+                                .clickable {
+                                    onSelect(channel)
+                                }
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(
-                                        if (selectedChannel?.address == channel.address) {
-                                            PanelSelected
-                                        } else {
-                                            Panel
-                                        },
-                                        RoundedCornerShape(9.dp)
-                                    )
-                                    .clickable { onSelect(channel) }
-                                    .padding(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    channel.name,
-                                    color = White,
-                                    modifier = Modifier.weight(1f),
-                                    fontSize = 14.sp
+                                    "▶",
+                                    color = GreenLight,
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.Bold
                                 )
+
                                 Text(
                                     if (favorites.contains(channel.address)) "★" else "☆",
                                     color = GreenLight,
-                                    modifier = Modifier.clickable { onFavorite(channel) },
-                                    fontSize = 20.sp
+                                    fontSize = 20.sp,
+                                    modifier = Modifier.clickable {
+                                        onFavorite(channel)
+                                    }
                                 )
                             }
+
+                            Text(
+                                channel.name,
+                                color = White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2
+                            )
                         }
                     }
                 }
@@ -934,7 +1164,9 @@ private fun ChannelScreen(
         }
 
         Column(
-            modifier = Modifier.weight(1.6f).fillMaxHeight()
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
         ) {
             PlayerScreen(
                 channel = selectedChannel,
@@ -943,17 +1175,19 @@ private fun ChannelScreen(
                 onFullscreen = onFullscreen
             )
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
 
             Text(
                 selectedChannel?.name ?: "Selecciona un contenido",
                 color = White,
                 fontSize = 17.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                maxLines = 2
             )
 
             if (title == "TV EN DIRECTO" && selectedChannel != null) {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
+
                 EpgInfo(
                     channel = selectedChannel,
                     schedule = epgPrograms[epgLookupKey(selectedChannel)],
@@ -988,7 +1222,11 @@ private fun EpgInfo(
 
         when {
             loading -> {
-                Text("Descargando programación...", color = Muted, fontSize = 13.sp)
+                Text(
+                    "Descargando programación...",
+                    color = Muted,
+                    fontSize = 13.sp
+                )
             }
 
             schedule == null -> {
@@ -1003,22 +1241,57 @@ private fun EpgInfo(
 
             else -> {
                 schedule.current?.let { program ->
-                    Text("AHORA", color = GreenLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(program.title, color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "AHORA",
+                        color = GreenLight,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        program.title,
+                        color = White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
                     Text(
                         "${formatProgramTime(program.start)} - ${formatProgramTime(program.stop)}",
                         color = Muted,
                         fontSize = 12.sp
                     )
+
                     if (program.description.isNotBlank()) {
-                        Text(program.description, color = Muted, fontSize = 12.sp, maxLines = 3)
+                        Text(
+                            program.description,
+                            color = Muted,
+                            fontSize = 12.sp,
+                            maxLines = 3
+                        )
                     }
-                } ?: Text("No se ha encontrado el programa actual.", color = Muted, fontSize = 13.sp)
+                } ?: Text(
+                    "No se ha encontrado el programa actual.",
+                    color = Muted,
+                    fontSize = 13.sp
+                )
 
                 schedule.next?.let { program ->
                     Spacer(Modifier.height(4.dp))
-                    Text("A CONTINUACIÓN", color = GreenLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(program.title, color = White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+
+                    Text(
+                        "A CONTINUACIÓN",
+                        color = GreenLight,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        program.title,
+                        color = White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+
                     Text(
                         "${formatProgramTime(program.start)} - ${formatProgramTime(program.stop)}",
                         color = Muted,
@@ -1031,7 +1304,10 @@ private fun EpgInfo(
 }
 
 private fun formatProgramTime(timestamp: Long): String {
-    return SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestamp))
+    return SimpleDateFormat(
+        "HH:mm",
+        Locale.getDefault()
+    ).format(Date(timestamp))
 }
 
 @Composable
@@ -1045,7 +1321,7 @@ private fun PlayerScreen(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
-            .background(Color.Black)
+            .background(Color.Black, RoundedCornerShape(10.dp))
     ) {
         if (!fullscreen) {
             AndroidView(
@@ -1092,21 +1368,40 @@ private fun PlaylistScreen(
     message: String
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
-        Text("CAMBIAR LISTA", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("Dirección de la lista M3U", color = Muted)
+        Text(
+            "CAMBIAR LISTA",
+            color = White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            "Introduce la dirección de tu lista M3U",
+            color = Muted
+        )
 
         CompositionLocalProvider(
-            LocalTextStyle provides TextStyle(color = Color.White, fontSize = 16.sp)
+            LocalTextStyle provides TextStyle(
+                color = Color.White,
+                fontSize = 16.sp
+            )
         ) {
             OutlinedTextField(
                 value = playlistUrl,
                 onValueChange = onUrlChange,
                 modifier = Modifier.fillMaxWidth(),
-                textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
-                label = { Text("URL M3U", color = Color.White) },
+                textStyle = LocalTextStyle.current.copy(
+                    color = Color.White,
+                    fontSize = 16.sp
+                ),
+                label = {
+                    Text("URL M3U", color = Color.White)
+                },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
@@ -1121,11 +1416,15 @@ private fun PlaylistScreen(
             )
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Button(
                 onClick = onLoad,
                 enabled = !loading,
-                colors = ButtonDefaults.buttonColors(containerColor = Green)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Green
+                )
             ) {
                 Text("CARGAR LISTA", color = White)
             }
@@ -1133,7 +1432,9 @@ private fun PlaylistScreen(
             Button(
                 onClick = onSync,
                 enabled = !loading,
-                colors = ButtonDefaults.buttonColors(containerColor = Green)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Green
+                )
             ) {
                 Text("SINCRONIZAR", color = White)
             }
@@ -1155,22 +1456,40 @@ private fun SettingsScreen(
     message: String
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("AJUSTES", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "AJUSTES",
+            color = White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
+        )
 
         CompositionLocalProvider(
-            LocalTextStyle provides TextStyle(color = Color.White, fontSize = 16.sp)
+            LocalTextStyle provides TextStyle(
+                color = Color.White,
+                fontSize = 16.sp
+            )
         ) {
             OutlinedTextField(
                 value = deviceId,
                 onValueChange = onDeviceIdChange,
                 modifier = Modifier.fillMaxWidth(),
-                textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
-                label = { Text("Device ID (6 dígitos)", color = Color.White) },
+                textStyle = LocalTextStyle.current.copy(
+                    color = Color.White,
+                    fontSize = 16.sp
+                ),
+                label = {
+                    Text("Device ID (6 dígitos)", color = Color.White)
+                },
                 supportingText = {
-                    Text("Introduce exactamente 6 números", color = Muted)
+                    Text(
+                        "Introduce exactamente 6 números",
+                        color = Muted
+                    )
                 },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -1189,10 +1508,18 @@ private fun SettingsScreen(
                 value = deviceKey,
                 onValueChange = onDeviceKeyChange,
                 modifier = Modifier.fillMaxWidth(),
-                textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
-                label = { Text("Device KEY (6 dígitos)", color = Color.White) },
+                textStyle = LocalTextStyle.current.copy(
+                    color = Color.White,
+                    fontSize = 16.sp
+                ),
+                label = {
+                    Text("Device KEY (6 dígitos)", color = Color.White)
+                },
                 supportingText = {
-                    Text("Introduce exactamente 6 números", color = Muted)
+                    Text(
+                        "Introduce exactamente 6 números",
+                        color = Muted
+                    )
                 },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -1210,7 +1537,9 @@ private fun SettingsScreen(
 
         Button(
             onClick = onSave,
-            colors = ButtonDefaults.buttonColors(containerColor = Green)
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Green
+            )
         ) {
             Text("GUARDAR", color = White)
         }
@@ -1228,24 +1557,37 @@ private fun VPNScreen(
     onOpenSurfshark: () -> Unit,
     message: String
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
-        Text("VPN", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(15.dp)
+    ) {
+        Text(
+            "VPN",
+            color = White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
+        )
 
         Text(
             if (vpnActive) "VPN ACTIVA" else "VPN DESCONECTADA",
-            color = if (vpnActive) GreenLight else Muted
+            color = if (vpnActive) GreenLight else Muted,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold
         )
 
         Button(
             onClick = onOpenSurfshark,
-            colors = ButtonDefaults.buttonColors(containerColor = Green)
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Green
+            )
         ) {
             Text("ABRIR SURFSHARK", color = White)
         }
 
         Button(
             onClick = onCheck,
-            colors = ButtonDefaults.buttonColors(containerColor = Green)
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Green
+            )
         ) {
             Text("COMPROBAR VPN", color = White)
         }
@@ -1254,9 +1596,7 @@ private fun VPNScreen(
             Text(message, color = GreenLight)
         }
     }
-}
-
-private suspend fun downloadM3U(url: String): List<TVChannel> {
+}private suspend fun downloadM3U(url: String): List<TVChannel> {
     return withContext(Dispatchers.IO) {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 15000
@@ -1306,7 +1646,9 @@ private fun parseM3U(content: String): List<TVChannel> {
 
                 result.add(
                     TVChannel(
-                        name = name.ifBlank { "Contenido ${result.size + 1}" },
+                        name = name.ifBlank {
+                            "Contenido ${result.size + 1}"
+                        },
                         address = line,
                         category = category,
                         logo = logo,
@@ -1717,19 +2059,37 @@ private fun SidebarNavigationItem(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    Text(
-        text = text,
-        color = White,
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(
                 if (selected) PanelSelected else Color.Transparent,
-                RoundedCornerShape(10.dp)
+                RoundedCornerShape(9.dp)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        fontSize = 14.sp,
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-    )
-}
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (selected) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(25.dp)
+                    .background(GreenLight, RoundedCornerShape(4.dp))
+            )
 
+            Spacer(Modifier.width(10.dp))
+        }
+
+        Text(
+            text = text,
+            color = if (selected) GreenLight else White,
+            fontSize = 13.sp,
+            fontWeight = if (selected) {
+                FontWeight.ExtraBold
+            } else {
+                FontWeight.Medium
+            }
+        )
+    }
+}
