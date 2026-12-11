@@ -135,7 +135,6 @@ fun AndaluciaTV() {
         fullscreen = false
         showExitButton = true
     }
-    // Control del ciclo de vida y actualización de VPN al regresar.
     DisposableEffect(lifecycleOwner, exoPlayer) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -486,12 +485,26 @@ fun AndaluciaTV() {
                             onDeviceIdChange = {
                                 deviceId = it
                             },
-                            onDeviceKeyChange = {
-                                deviceKey = it
+                            onDeviceKeyChange = { value ->
+                                if (
+                                    value.length <= 6 &&
+                                    value.all { it.isDigit() }
+                                ) {
+                                    deviceKey = value
+                                }
                             },
                             onSave = {
-                                saveSettings()
-                                message = "Datos guardados"
+                                if (
+                                    deviceKey.matches(
+                                        Regex("""\d{4,6}""")
+                                    )
+                                ) {
+                                    saveSettings()
+                                    message = "Datos guardados"
+                                } else {
+                                    message =
+                                        "Device KEY debe tener entre 4 y 6 dígitos"
+                                }
                             },
                             message = message
                         )
@@ -1125,7 +1138,13 @@ private fun SettingsScreen(
                     fontSize = 16.sp
                 ),
                 label = {
-                    Text("Device KEY", color = Color.White)
+                    Text("Device KEY (4-6 dígitos)", color = Color.White)
+                },
+                supportingText = {
+                    Text(
+                        "Introduce entre 4 y 6 números",
+                        color = Muted
+                    )
                 },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -1360,8 +1379,10 @@ private suspend fun syncDevice(
         require(deviceId.isNotBlank()) {
             "Introduce Device ID"
         }
-        require(deviceKey.isNotBlank()) {
-            "Introduce Device KEY"
+        require(
+            deviceKey.matches(Regex("""\d{4,6}"""))
+        ) {
+            "Device KEY debe tener entre 4 y 6 dígitos"
         }
         val connection =
             URL(SYNC_URL).openConnection() as HttpURLConnection
