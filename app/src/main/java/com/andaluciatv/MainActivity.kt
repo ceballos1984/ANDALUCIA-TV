@@ -1,3 +1,4 @@
+
 package com.andaluciatv
 
 import android.content.Context
@@ -174,7 +175,7 @@ fun AndaluciaTV() {
                     "VPN",
                     "AJUSTES"
                 ).forEach { section ->
-                   SidebarNavigationItem(
+                    SidebarNavigationItem(
                         text = section,
                         selected = currentSection == section,
                         onClick = { currentSection = section }
@@ -276,14 +277,12 @@ private fun HomeScreen(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Zona principal
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // TV EN DIRECTO: bloque principal a la izquierda
             Column(
                 modifier = Modifier
                     .weight(1.35f)
@@ -314,7 +313,6 @@ private fun HomeScreen(
                 )
             }
 
-            // Películas, series y deportes
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -340,7 +338,6 @@ private fun HomeScreen(
                 ) { onSection("DEPORTES") }
             }
 
-            // Identidad de Andalucía TV
             Column(
                 modifier = Modifier
                     .weight(0.85f)
@@ -372,7 +369,6 @@ private fun HomeScreen(
             }
         }
 
-        // Accesos inferiores
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -403,29 +399,6 @@ private fun HomeScreen(
                 Modifier.weight(1f)
             ) { onSection("CAMBIAR LISTA") }
         }
-    }
-}
-            
-                HomeTile(
-                    "CAMBIAR LISTA",
-                    playlistName.ifBlank { "Configurar lista IPTV" },
-                    Modifier.weight(1f)
-                ) { onSection("CAMBIAR LISTA") }
-
-                HomeTile(
-                    "FAVORITOS",
-                    "Tus canales guardados",
-                    Modifier.weight(1f)
-                ) { onSection("FAVORITOS") }
-            }
-        }
-
-        Text(
-            "ANDALUCÍA TV",
-            color = GreenLight,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Bold
-        )
     }
 }
 
