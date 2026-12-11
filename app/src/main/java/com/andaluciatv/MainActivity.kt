@@ -174,7 +174,7 @@ fun AndaluciaTV() {
                     "VPN",
                     "AJUSTES"
                 ).forEach { section ->
-                    NavigationItem(
+                   SidebarNavigationItem(
                         text = section,
                         selected = currentSection == section,
                         onClick = { currentSection = section }
@@ -405,10 +405,7 @@ private fun HomeScreen(
         }
     }
 }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
+            
                 HomeTile(
                     "CAMBIAR LISTA",
                     playlistName.ifBlank { "Configurar lista IPTV" },
