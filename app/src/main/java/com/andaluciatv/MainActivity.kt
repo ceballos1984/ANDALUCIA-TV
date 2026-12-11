@@ -1,18 +1,11 @@
 
+
 package com.andaluciatv
 
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
-import android.content.pm.ActivityInfo
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.net.Uri
 import android.os.Bundle
-import android.view.View
-import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -30,15 +23,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
@@ -200,90 +191,77 @@ fun AndaluciaTV() {
                     .padding(22.dp)
             ) {
                 when (currentSection) {
-                    "INICIO" -> {
-                        HomeScreen(
-                            onSection = { currentSection = it },
-                            playlistName = playlistName,
-                            channelCount = channels.size
-                        )
-                    }
+                    "INICIO" -> HomeScreen(
+                        onSection = { currentSection = it },
+                        playlistName = playlistName,
+                        channelCount = channels.size
+                    )
 
-                    "TV EN DIRECTO" -> {
-                        ChannelScreen(
-                            channels = channels,
-                            selectedChannel = selectedChannel,
-                            favorites = favorites,
-                            onSelect = { selectedChannel = it },
-                            onFavorite = { channel ->
-                                favorites = if (favorites.contains(channel.address)) {
-                                    favorites - channel.address
-                                } else {
-                                    favorites + channel.address
-                                }
+                    "TV EN DIRECTO" -> ChannelScreen(
+                        channels = channels,
+                        selectedChannel = selectedChannel,
+                        favorites = favorites,
+                        onSelect = { selectedChannel = it },
+                        onFavorite = { channel ->
+                            favorites = if (favorites.contains(channel.address)) {
+                                favorites - channel.address
+                            } else {
+                                favorites + channel.address
                             }
-                        )
-                    }
+                        }
+                    )
 
-                    "CAMBIAR LISTA" -> {
-                        PlaylistScreen(
-                            playlistUrl = playlistUrl,
-                            onUrlChange = { playlistUrl = it },
-                            onLoad = {
-                                saveSettings()
-                                loadPlaylist(playlistUrl)
-                            },
-                            onSync = { syncPlaylist() },
-                            loading = loading,
-                            message = message
-                        )
-                    }
+                    "CAMBIAR LISTA" -> PlaylistScreen(
+                        playlistUrl = playlistUrl,
+                        onUrlChange = { playlistUrl = it },
+                        onLoad = {
+                            saveSettings()
+                            loadPlaylist(playlistUrl)
+                        },
+                        onSync = { syncPlaylist() },
+                        loading = loading,
+                        message = message
+                    )
 
-                    "FAVORITOS" -> {
-                        ChannelScreen(
-                            channels = channels.filter {
-                                favorites.contains(it.address)
-                            },
-                            selectedChannel = selectedChannel,
-                            favorites = favorites,
-                            onSelect = { selectedChannel = it },
-                            onFavorite = { channel ->
-                                favorites = favorites - channel.address
-                            }
-                        )
-                    }
+                    "FAVORITOS" -> ChannelScreen(
+                        channels = channels.filter {
+                            favorites.contains(it.address)
+                        },
+                        selectedChannel = selectedChannel,
+                        favorites = favorites,
+                        onSelect = { selectedChannel = it },
+                        onFavorite = { channel ->
+                            favorites = favorites - channel.address
+                        }
+                    )
 
-                    "PELÍCULAS", "SERIES", "DEPORTES" -> {
+                    "PELÍCULAS", "SERIES", "DEPORTES" ->
                         PlaceholderScreen(currentSection)
-                    }
 
-                    "VPN" -> {
-                        VPNScreen(
-                            vpnActive = vpnActive,
-                            onCheck = {
-                                vpnActive = isVpnActive(context)
-                                message = if (vpnActive) {
-                                    "VPN activa"
-                                } else {
-                                    "VPN no detectada"
-                                }
-                            },
-                            message = message
-                        )
-                    }
+                    "VPN" -> VPNScreen(
+                        vpnActive = vpnActive,
+                        onCheck = {
+                            vpnActive = isVpnActive(context)
+                            message = if (vpnActive) {
+                                "VPN activa"
+                            } else {
+                                "VPN no detectada"
+                            }
+                        },
+                        message = message
+                    )
 
-                    "AJUSTES" -> {
-                        SettingsScreen(
-                            deviceId = deviceId,
-                            deviceKey = deviceKey,
-                            onDeviceIdChange = { deviceId = it },
-                            onDeviceKeyChange = { deviceKey = it },
-                            onSave = {
-                                saveSettings()
-                                message = "Datos guardados"
-                            },
-                            message = message
-                        )
-                    }
+                    "AJUSTES" -> SettingsScreen(
+                        deviceId = deviceId,
+                        deviceKey = deviceKey,
+                        onDeviceIdChange = { deviceId = it },
+                        onDeviceKeyChange = { deviceKey = it },
+                        onSave = {
+                            saveSettings()
+                            message = "Datos guardados"
+                        },
+                        message = message
+                    )
                 }
             }
         }
@@ -588,24 +566,36 @@ private fun PlaylistScreen(
             color = Muted
         )
 
-        OutlinedTextField(
-            value = playlistUrl,
-            onValueChange = onUrlChange,
-            modifier = Modifier.fillMaxWidth(),
-            textStyle = TextStyle(color = White),
-            label = { Text("URL M3U", color = White) },
-            singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = White,
-                unfocusedTextColor = White,
-                disabledTextColor = Muted,
-                cursorColor = GreenLight,
-                focusedBorderColor = GreenLight,
-                unfocusedBorderColor = Green,
-                focusedLabelColor = GreenLight,
-                unfocusedLabelColor = Muted
+        CompositionLocalProvider(
+            LocalTextStyle provides TextStyle(
+                color = Color.White,
+                fontSize = 16.sp
             )
-        )
+        ) {
+            OutlinedTextField(
+                value = playlistUrl,
+                onValueChange = onUrlChange,
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = LocalTextStyle.current.copy(
+                    color = Color(0xFFFFFFFF),
+                    fontSize = 16.sp
+                ),
+                label = {
+                    Text("URL M3U", color = Color.White)
+                },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    disabledTextColor = Color.White,
+                    cursorColor = GreenLight,
+                    focusedBorderColor = GreenLight,
+                    unfocusedBorderColor = Green,
+                    focusedLabelColor = GreenLight,
+                    unfocusedLabelColor = Muted
+                )
+            )
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(
@@ -657,43 +647,60 @@ private fun SettingsScreen(
             fontWeight = FontWeight.Bold
         )
 
-        OutlinedTextField(
-            value = deviceId,
-            onValueChange = onDeviceIdChange,
-            modifier = Modifier.fillMaxWidth(),
-            textStyle = TextStyle(color = White),
-            label = { Text("Device ID", color = White) },
-            singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = White,
-                unfocusedTextColor = White,
-                disabledTextColor = Muted,
-                cursorColor = GreenLight,
-                focusedBorderColor = GreenLight,
-                unfocusedBorderColor = Green,
-                focusedLabelColor = GreenLight,
-                unfocusedLabelColor = Muted
+        CompositionLocalProvider(
+            LocalTextStyle provides TextStyle(
+                color = Color.White,
+                fontSize = 16.sp
             )
-        )
+        ) {
+            OutlinedTextField(
+                value = deviceId,
+                onValueChange = onDeviceIdChange,
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = LocalTextStyle.current.copy(
+                    color = Color(0xFFFFFFFF),
+                    fontSize = 16.sp
+                ),
+                label = {
+                    Text("Device ID", color = Color.White)
+                },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    disabledTextColor = Color.White,
+                    cursorColor = GreenLight,
+                    focusedBorderColor = GreenLight,
+                    unfocusedBorderColor = Green,
+                    focusedLabelColor = GreenLight,
+                    unfocusedLabelColor = Muted
+                )
+            )
 
-        OutlinedTextField(
-            value = deviceKey,
-            onValueChange = onDeviceKeyChange,
-            modifier = Modifier.fillMaxWidth(),
-            textStyle = TextStyle(color = White),
-            label = { Text("Device KEY", color = White) },
-            singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = White,
-                unfocusedTextColor = White,
-                disabledTextColor = Muted,
-                cursorColor = GreenLight,
-                focusedBorderColor = GreenLight,
-                unfocusedBorderColor = Green,
-                focusedLabelColor = GreenLight,
-                unfocusedLabelColor = Muted
+            OutlinedTextField(
+                value = deviceKey,
+                onValueChange = onDeviceKeyChange,
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = LocalTextStyle.current.copy(
+                    color = Color(0xFFFFFFFF),
+                    fontSize = 16.sp
+                ),
+                label = {
+                    Text("Device KEY", color = Color.White)
+                },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    disabledTextColor = Color.White,
+                    cursorColor = GreenLight,
+                    focusedBorderColor = GreenLight,
+                    unfocusedBorderColor = Green,
+                    focusedLabelColor = GreenLight,
+                    unfocusedLabelColor = Muted
+                )
             )
-        )
+        }
 
         Button(
             onClick = onSave,
