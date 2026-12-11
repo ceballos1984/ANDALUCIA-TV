@@ -42,6 +42,6 @@ dependencies {
 
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")
-
+implementation("androidx.compose.ui:ui-text")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
