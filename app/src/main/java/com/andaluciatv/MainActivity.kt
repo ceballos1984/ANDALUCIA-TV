@@ -1,4 +1,5 @@
 
+
 package com.andaluciatv
 
 import android.content.Context
@@ -590,7 +591,13 @@ private fun PlayerScreen(channel: TVChannel?) {
                     WindowManager.LayoutParams.MATCH_PARENT,
                     WindowManager.LayoutParams.MATCH_PARENT
                 )
+
                 window?.setBackgroundDrawableResource(android.R.color.black)
+                window?.statusBarColor = android.graphics.Color.BLACK
+                window?.navigationBarColor = android.graphics.Color.BLACK
+                window?.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+
+                decorView?.setBackgroundColor(android.graphics.Color.BLACK)
 
                 decorView?.systemUiVisibility =
                     View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
@@ -601,6 +608,7 @@ private fun PlayerScreen(channel: TVChannel?) {
                     View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
 
                 onDispose {
+                    window?.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
                     decorView?.systemUiVisibility = oldFlags
                 }
             }
@@ -610,11 +618,15 @@ private fun PlayerScreen(channel: TVChannel?) {
                     .fillMaxSize()
                     .background(Color.Black)
                     .pointerInput(fullscreen) {
-                        detectTapGestures { showExitButton = true }
+                        detectTapGestures {
+                            showExitButton = true
+                        }
                     }
             ) {
                 AndroidView(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black),
                     factory = { viewContext ->
                         PlayerView(viewContext).apply {
                             player = exoPlayer
@@ -622,11 +634,13 @@ private fun PlayerScreen(channel: TVChannel?) {
                             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                             setShutterBackgroundColor(android.graphics.Color.BLACK)
                             setKeepContentOnPlayerReset(true)
+                            setBackgroundColor(android.graphics.Color.BLACK)
                         }
                     },
                     update = { playerView ->
                         playerView.player = exoPlayer
                         playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        playerView.setBackgroundColor(android.graphics.Color.BLACK)
                     }
                 )
 
