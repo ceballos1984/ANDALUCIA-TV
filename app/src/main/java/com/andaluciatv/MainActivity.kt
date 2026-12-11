@@ -882,4 +882,3 @@ private fun isVpnActive(context: Context): Boolean {
 
     return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
 }
-
