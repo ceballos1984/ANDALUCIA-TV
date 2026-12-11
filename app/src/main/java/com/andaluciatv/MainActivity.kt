@@ -482,8 +482,13 @@ fun AndaluciaTV() {
                         "AJUSTES" -> SettingsScreen(
                             deviceId = deviceId,
                             deviceKey = deviceKey,
-                            onDeviceIdChange = {
-                                deviceId = it
+                            onDeviceIdChange = { value ->
+                                if (
+                                    value.length <= 6 &&
+                                    value.all { it.isDigit() }
+                                ) {
+                                    deviceId = value
+                                }
                             },
                             onDeviceKeyChange = { value ->
                                 if (
@@ -494,16 +499,13 @@ fun AndaluciaTV() {
                                 }
                             },
                             onSave = {
-                                if (
-                                    deviceKey.matches(
-                                        Regex("""\d{4,6}""")
-                                    )
-                                ) {
-                                    saveSettings()
-                                    message = "Datos guardados"
+                                if (!deviceId.matches(Regex("""\d{6}"""))) {
+                                    message = "Device ID debe tener exactamente 6 dígitos"
+                                } else if (!deviceKey.matches(Regex("""\d{6}"""))) {
+                                    message = "Device KEY debe tener exactamente 6 dígitos"
                                 } else {
-                                    message =
-                                        "Device KEY debe tener entre 4 y 6 dígitos"
+                                    saveSettings()
+                                    message = "Device ID y KEY guardados correctamente"
                                 }
                             },
                             message = message
@@ -1115,7 +1117,13 @@ private fun SettingsScreen(
                     fontSize = 16.sp
                 ),
                 label = {
-                    Text("Device ID", color = Color.White)
+                    Text("Device ID (6 dígitos)", color = Color.White)
+                },
+                supportingText = {
+                    Text(
+                        "Introduce exactamente 6 números",
+                        color = Muted
+                    )
                 },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -1138,11 +1146,11 @@ private fun SettingsScreen(
                     fontSize = 16.sp
                 ),
                 label = {
-                    Text("Device KEY (4-6 dígitos)", color = Color.White)
+                    Text("Device KEY (6 dígitos)", color = Color.White)
                 },
                 supportingText = {
                     Text(
-                        "Introduce entre 4 y 6 números",
+                        "Introduce exactamente 6 números",
                         color = Muted
                     )
                 },
@@ -1376,13 +1384,15 @@ private suspend fun syncDevice(
     deviceKey: String
 ): Pair<String, String> {
     return withContext(Dispatchers.IO) {
-        require(deviceId.isNotBlank()) {
-            "Introduce Device ID"
+        require(
+            deviceId.matches(Regex("""\d{6}"""))
+        ) {
+            "Device ID debe tener exactamente 6 dígitos"
         }
         require(
-            deviceKey.matches(Regex("""\d{4,6}"""))
+            deviceKey.matches(Regex("""\d{6}"""))
         ) {
-            "Device KEY debe tener entre 4 y 6 dígitos"
+            "Device KEY debe tener exactamente 6 dígitos"
         }
         val connection =
             URL(SYNC_URL).openConnection() as HttpURLConnection
