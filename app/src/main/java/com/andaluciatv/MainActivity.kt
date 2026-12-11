@@ -1,3 +1,4 @@
+
 package com.andaluciatv
 
 import android.content.Context
@@ -618,20 +619,14 @@ private fun PlayerScreen(channel: TVChannel?) {
                         PlayerView(viewContext).apply {
                             player = exoPlayer
                             useController = true
-                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                             setShutterBackgroundColor(android.graphics.Color.BLACK)
                             setKeepContentOnPlayerReset(true)
-
-                            // Ampliación para intentar eliminar las franjas.
-                            scaleX = 1.25f
-                            scaleY = 1.25f
                         }
                     },
                     update = { playerView ->
                         playerView.player = exoPlayer
-                        playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                        playerView.scaleX = 1.25f
-                        playerView.scaleY = 1.25f
+                        playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     }
                 )
 
@@ -663,12 +658,12 @@ private fun PlayerScreen(channel: TVChannel?) {
                     PlayerView(viewContext).apply {
                         player = exoPlayer
                         useController = true
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     }
                 },
                 update = { playerView ->
                     playerView.player = exoPlayer
-                    playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                 }
             )
 
