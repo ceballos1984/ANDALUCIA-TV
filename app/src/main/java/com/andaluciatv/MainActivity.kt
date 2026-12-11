@@ -1,5 +1,4 @@
 
-
 package com.andaluciatv
 
 import android.content.Context
@@ -222,6 +221,7 @@ fun AndaluciaTV() {
                             onClick = { section = item }
                         )
                     }
+
                     Spacer(Modifier.weight(1f))
                     Text("ANDALUCÍA TV", color = Color.Gray, fontSize = 10.sp)
                     Spacer(Modifier.height(12.dp))
@@ -279,6 +279,7 @@ fun AndaluciaTV() {
                                 Text("PROTECCIÓN VPN", color = Green, fontSize = 25.sp)
                                 Spacer(Modifier.height(18.dp))
                                 Text("SURFSHARK", color = White, fontSize = 22.sp)
+
                                 Button(
                                     onClick = { openSurfshark() },
                                     colors = ButtonDefaults.buttonColors(
@@ -287,6 +288,7 @@ fun AndaluciaTV() {
                                 ) {
                                     Text("ABRIR SURFSHARK")
                                 }
+
                                 Button(
                                     onClick = { checkVpn() },
                                     colors = ButtonDefaults.buttonColors(
@@ -295,6 +297,7 @@ fun AndaluciaTV() {
                                 ) {
                                     Text("COMPROBAR VPN")
                                 }
+
                                 Spacer(Modifier.height(20.dp))
                                 Text(
                                     vpnStatus,
@@ -318,17 +321,47 @@ fun AndaluciaTV() {
                                     OutlinedTextField(
                                         value = deviceId,
                                         onValueChange = { deviceId = it },
-                                        label = { Text("Device ID") },
+                                        label = {
+                                            Text("Device ID", color = Color.LightGray)
+                                        },
                                         modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true
+                                        singleLine = true,
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedTextColor = Color.White,
+                                            unfocusedTextColor = Color.White,
+                                            disabledTextColor = Color.Gray,
+                                            cursorColor = Color.White,
+                                            focusedContainerColor = Panel,
+                                            unfocusedContainerColor = Panel,
+                                            focusedBorderColor = Green,
+                                            unfocusedBorderColor = Color.LightGray,
+                                            focusedLabelColor = Green,
+                                            unfocusedLabelColor = Color.LightGray
+                                        )
                                     )
+
                                     OutlinedTextField(
                                         value = deviceKey,
                                         onValueChange = { deviceKey = it },
-                                        label = { Text("Device KEY") },
+                                        label = {
+                                            Text("Device KEY", color = Color.LightGray)
+                                        },
                                         modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true
+                                        singleLine = true,
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            focusedTextColor = Color.White,
+                                            unfocusedTextColor = Color.White,
+                                            disabledTextColor = Color.Gray,
+                                            cursorColor = Color.White,
+                                            focusedContainerColor = Panel,
+                                            unfocusedContainerColor = Panel,
+                                            focusedBorderColor = Green,
+                                            unfocusedBorderColor = Color.LightGray,
+                                            focusedLabelColor = Green,
+                                            unfocusedLabelColor = Color.LightGray
+                                        )
                                     )
+
                                     Button(
                                         onClick = { synchronizePlaylist() },
                                         enabled = !loading,
@@ -341,6 +374,7 @@ fun AndaluciaTV() {
 
                                     Spacer(Modifier.height(20.dp))
                                     Text("AÑADIR LISTA M3U MANUALMENTE", color = Green)
+
                                     OutlinedTextField(
                                         value = playlistUrl,
                                         onValueChange = { playlistUrl = it },
@@ -348,6 +382,7 @@ fun AndaluciaTV() {
                                         modifier = Modifier.fillMaxWidth(),
                                         singleLine = true
                                     )
+
                                     Button(
                                         onClick = {
                                             if (playlistUrl.startsWith("http://") ||
@@ -361,6 +396,7 @@ fun AndaluciaTV() {
                                     ) {
                                         Text("AÑADIR LISTA MANUAL")
                                     }
+
                                     Spacer(Modifier.height(12.dp))
                                     Text(message, color = White)
                                 }
@@ -616,7 +652,6 @@ fun parseM3U(content: String): List<TVChannel> {
 
     for (line in content.lines()) {
         val value = line.trim()
-
         if (value.startsWith("#EXTINF", ignoreCase = true)) {
             name = value.substringAfterLast(",").trim()
             logo = extractAttribute(value, "tvg-logo")
@@ -734,6 +769,7 @@ fun VideoPlayer(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
+
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             player.release()
@@ -747,6 +783,7 @@ fun VideoPlayer(
             fontSize = 16.sp,
             modifier = Modifier.padding(8.dp)
         )
+
         AndroidView(
             factory = { viewContext ->
                 PlayerView(viewContext).apply {
@@ -757,9 +794,15 @@ fun VideoPlayer(
             update = { it.player = player },
             modifier = Modifier.fillMaxWidth().weight(1f)
         )
+
         if (playbackError.isNotEmpty()) {
-            Text(playbackError, color = Color.Red, modifier = Modifier.padding(8.dp))
+            Text(
+                playbackError,
+                color = Color.Red,
+                modifier = Modifier.padding(8.dp)
+            )
         }
+
         TextButton(
             onClick = onBack,
             modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -768,3 +811,5 @@ fun VideoPlayer(
         }
     }
 }
+
+
