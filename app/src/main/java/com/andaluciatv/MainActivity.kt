@@ -1,5 +1,4 @@
 
-
 package com.andaluciatv
 
 import android.content.Context
@@ -10,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.TextStyle
@@ -35,11 +36,13 @@ import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.Collator
 import java.util.Locale
 
 data class TVChannel(
@@ -504,13 +507,16 @@ private fun ChannelScreen(
     }
 
     val folders = remember(channels) {
+        val collator = Collator.getInstance(Locale("es", "ES"))
         channels.groupBy {
             it.group.trim().ifBlank { "SIN CARPETA" }
-        }.toSortedMap()
+        }.toList().sortedWith { first, second ->
+            collator.compare(first.first, second.first)
+        }
     }
 
     val visibleChannels = if (showFolders && selectedFolder != null) {
-        folders[selectedFolder].orEmpty()
+        folders.firstOrNull { it.first == selectedFolder }?.second.orEmpty()
     } else {
         channels
     }
@@ -566,26 +572,31 @@ private fun ChannelScreen(
                     verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     if (showFolders && selectedFolder == null) {
-                        items(folders.keys.toList()) { folder ->
+                        items(
+                            items = folders,
+                            key = { it.first }
+                        ) { folder ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(Panel, RoundedCornerShape(9.dp))
-                                    .clickable { selectedFolder = folder }
+                                    .clickable {
+                                        selectedFolder = folder.first
+                                    }
                                     .padding(15.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text("📁", fontSize = 21.sp)
                                 Spacer(Modifier.width(10.dp))
                                 Text(
-                                    folder,
+                                    folder.first,
                                     color = White,
                                     modifier = Modifier.weight(1f),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Text(
-                                    "${folders[folder]?.size ?: 0}",
+                                    "${folder.second.size}",
                                     color = GreenLight,
                                     fontSize = 13.sp
                                 )
@@ -653,7 +664,9 @@ private fun ChannelScreen(
 private fun PlayerScreen(channel: TVChannel?) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+
     var fullscreen by rememberSaveable { mutableStateOf(false) }
+    var showExitButton by rememberSaveable { mutableStateOf(true) }
 
     val player = remember {
         ExoPlayer.Builder(context).build()
@@ -661,12 +674,12 @@ private fun PlayerScreen(channel: TVChannel?) {
 
     DisposableEffect(lifecycleOwner, player) {
         val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_PAUSE -> player.pause()
-                else -> Unit
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                player.pause()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
+
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             player.release()
@@ -683,9 +696,18 @@ private fun PlayerScreen(channel: TVChannel?) {
         }
     }
 
+    LaunchedEffect(fullscreen, showExitButton) {
+        if (fullscreen && showExitButton) {
+            delay(3000)
+            showExitButton = false
+        }
+    }
+
     if (fullscreen && channel != null) {
         Dialog(
-            onDismissRequest = { fullscreen = false },
+            onDismissRequest = {
+                fullscreen = false
+            },
             properties = DialogProperties(
                 usePlatformDefaultWidth = false,
                 decorFitsSystemWindows = false
@@ -694,7 +716,12 @@ private fun PlayerScreen(channel: TVChannel?) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black),
+                    .background(Color.Black)
+                    .pointerInput(fullscreen) {
+                        detectTapGestures {
+                            showExitButton = true
+                        }
+                    },
                 contentAlignment = Alignment.Center
             ) {
                 AndroidView(
@@ -705,20 +732,26 @@ private fun PlayerScreen(channel: TVChannel?) {
                             useController = true
                         }
                     },
-                    update = { it.player = player }
+                    update = {
+                        it.player = player
+                    }
                 )
 
-                Text(
-                    "✕",
-                    color = White,
-                    fontSize = 25.sp,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(20.dp)
-                        .background(Panel, RoundedCornerShape(8.dp))
-                        .clickable { fullscreen = false }
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                )
+                if (showExitButton) {
+                    Text(
+                        "✕",
+                        color = White,
+                        fontSize = 25.sp,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(20.dp)
+                            .background(Panel, RoundedCornerShape(8.dp))
+                            .clickable {
+                                fullscreen = false
+                            }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                }
             }
         }
     } else {
@@ -736,7 +769,9 @@ private fun PlayerScreen(channel: TVChannel?) {
                         useController = true
                     }
                 },
-                update = { it.player = player }
+                update = {
+                    it.player = player
+                }
             )
 
             if (channel != null) {
@@ -748,7 +783,10 @@ private fun PlayerScreen(channel: TVChannel?) {
                         .align(Alignment.TopEnd)
                         .padding(8.dp)
                         .background(Panel, RoundedCornerShape(8.dp))
-                        .clickable { fullscreen = true }
+                        .clickable {
+                            showExitButton = true
+                            fullscreen = true
+                        }
                         .padding(horizontal = 12.dp, vertical = 5.dp)
                 )
             }
@@ -794,7 +832,9 @@ private fun PlaylistScreen(
                     color = Color.White,
                     fontSize = 16.sp
                 ),
-                label = { Text("URL M3U", color = Color.White) },
+                label = {
+                    Text("URL M3U", color = Color.White)
+                },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
@@ -869,7 +909,9 @@ private fun SettingsScreen(
                     color = Color.White,
                     fontSize = 16.sp
                 ),
-                label = { Text("Device ID", color = Color.White) },
+                label = {
+                    Text("Device ID", color = Color.White)
+                },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
@@ -891,7 +933,9 @@ private fun SettingsScreen(
                     color = Color.White,
                     fontSize = 16.sp
                 ),
-                label = { Text("Device KEY", color = Color.White) },
+                label = {
+                    Text("Device KEY", color = Color.White)
+                },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
@@ -1108,8 +1152,12 @@ private suspend fun syncDevice(
     deviceKey: String
 ): Pair<String, String> {
     return withContext(Dispatchers.IO) {
-        require(deviceId.isNotBlank()) { "Introduce Device ID" }
-        require(deviceKey.isNotBlank()) { "Introduce Device KEY" }
+        require(deviceId.isNotBlank()) {
+            "Introduce Device ID"
+        }
+        require(deviceKey.isNotBlank()) {
+            "Introduce Device KEY"
+        }
 
         val connection = URL(SYNC_URL).openConnection() as HttpURLConnection
         connection.requestMethod = "POST"
@@ -1135,7 +1183,9 @@ private suspend fun syncDevice(
                 connection.errorStream
             }
 
-            val response = stream.bufferedReader().use { it.readText() }
+            val response = stream.bufferedReader().use {
+                it.readText()
+            }
 
             if (responseCode !in 200..299) {
                 error("Servidor respondió $responseCode: $response")
@@ -1145,7 +1195,10 @@ private suspend fun syncDevice(
             val name = json.optString("playlist_name")
             val url = json.optString("playlist_url")
 
-            require(url.isNotBlank()) { "No hay una lista asignada" }
+            require(url.isNotBlank()) {
+                "No hay una lista asignada"
+            }
+
             Pair(name, url)
         } finally {
             connection.disconnect()
@@ -1185,3 +1238,5 @@ private fun SidebarNavigationItem(
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
     )
 }
+
+
