@@ -80,14 +80,13 @@ private const val SYNC_URL =
 private const val SURFSHARK_PACKAGE =
     "com.surfshark.vpnclient.android"
 
-private val Green = Color(0xFF526B59)
-private val GreenLight = Color(0xFF718776)
-private val Dark = Color(0xFF090D0B)
-private val Panel = Color(0xFF18211B)
-private val PanelSelected = Color(0xFF26372B)
+private val Green = Color(0xFFE50914)
+private val GreenLight = Color(0xFFFF303A)
+private val Dark = Color(0xFF080808)
+private val Panel = Color(0xFF191919)
+private val PanelSelected = Color(0xFF351014)
 private val White = Color.White
-private val Muted = Color(0xFFB7C0B9)
-
+private val Muted = Color(0xFFBDBDBD)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
