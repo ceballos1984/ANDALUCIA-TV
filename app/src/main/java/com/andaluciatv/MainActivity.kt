@@ -1,5 +1,3 @@
-
-
 package com.andaluciatv
 
 import android.content.Context
@@ -884,3 +882,4 @@ private fun isVpnActive(context: Context): Boolean {
 
     return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
 }
+
