@@ -1345,12 +1345,14 @@ private suspend fun downloadEpg(
                                     } else {
                                         old?.current
                                     }
-                                val next = when {
-                                    programStart > now &&
-                                        old?.next == null -> program
-                                    programStart > now &&
-                                        programStart < old.next!!.start -> program
-                                    else -> old?.next
+                                val oldNext = old?.next
+
+val next = when {
+    nextCandidate == null -> oldNext
+    oldNext == null -> nextCandidate
+    nextCandidate.start < oldNext.start -> nextCandidate
+    else -> oldNext
+}
                                 }
                                 schedulesByEpgId[programChannel] =
                                     EpgSchedule(
