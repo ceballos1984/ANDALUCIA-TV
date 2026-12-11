@@ -1,4 +1,3 @@
-
 package com.andaluciatv
 
 import android.content.Context
@@ -256,6 +255,7 @@ fun AndaluciaTV() {
                                     )
                                     Spacer(Modifier.height(20.dp))
                                 }
+
                                 items(
                                     listOf(
                                         "TV EN DIRECTO", "PELÍCULAS",
@@ -321,45 +321,17 @@ fun AndaluciaTV() {
                                     OutlinedTextField(
                                         value = deviceId,
                                         onValueChange = { deviceId = it },
-                                        label = {
-                                            Text("Device ID", color = Color.LightGray)
-                                        },
+                                        label = { Text("Device ID") },
                                         modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true,
-                                        colors = OutlinedTextFieldDefaults.colors(
-                                            focusedTextColor = Color.White,
-                                            unfocusedTextColor = Color.White,
-                                            disabledTextColor = Color.Gray,
-                                            cursorColor = Color.White,
-                                            focusedContainerColor = Panel,
-                                            unfocusedContainerColor = Panel,
-                                            focusedBorderColor = Green,
-                                            unfocusedBorderColor = Color.LightGray,
-                                            focusedLabelColor = Green,
-                                            unfocusedLabelColor = Color.LightGray
-                                        )
+                                        singleLine = true
                                     )
 
                                     OutlinedTextField(
                                         value = deviceKey,
                                         onValueChange = { deviceKey = it },
-                                        label = {
-                                            Text("Device KEY", color = Color.LightGray)
-                                        },
+                                        label = { Text("Device KEY") },
                                         modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true,
-                                        colors = OutlinedTextFieldDefaults.colors(
-                                            focusedTextColor = Color.White,
-                                            unfocusedTextColor = Color.White,
-                                            disabledTextColor = Color.Gray,
-                                            cursorColor = Color.White,
-                                            focusedContainerColor = Panel,
-                                            unfocusedContainerColor = Panel,
-                                            focusedBorderColor = Green,
-                                            unfocusedBorderColor = Color.LightGray,
-                                            focusedLabelColor = Green,
-                                            unfocusedLabelColor = Color.LightGray
-                                        )
+                                        singleLine = true
                                     )
 
                                     Button(
@@ -417,6 +389,7 @@ fun AndaluciaTV() {
                                     )
                                     Spacer(Modifier.height(10.dp))
                                 }
+
                                 items(visibleChannels) { channel ->
                                     ChannelCard(channel) {
                                         selectedName = channel.name
@@ -480,6 +453,7 @@ fun ChannelCard(channel: TVChannel, onClick: () -> Unit) {
             }
 
             Spacer(Modifier.width(12.dp))
+
             Column(Modifier.weight(1f)) {
                 Text(channel.name, color = White, fontSize = 15.sp)
                 if (channel.group.isNotBlank()) {
@@ -490,6 +464,7 @@ fun ChannelCard(channel: TVChannel, onClick: () -> Unit) {
                     )
                 }
             }
+
             Text("▶", color = Green, fontSize = 19.sp)
         }
     }
@@ -675,6 +650,7 @@ fun parseM3U(content: String): List<TVChannel> {
             group = ""
         }
     }
+
     return result
 }
 
@@ -768,8 +744,8 @@ fun VideoPlayer(
                 else -> Unit
             }
         }
-        lifecycleOwner.lifecycle.addObserver(observer)
 
+        lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             player.release()
@@ -796,11 +772,7 @@ fun VideoPlayer(
         )
 
         if (playbackError.isNotEmpty()) {
-            Text(
-                playbackError,
-                color = Color.Red,
-                modifier = Modifier.padding(8.dp)
-            )
+            Text(playbackError, color = Color.Red, modifier = Modifier.padding(8.dp))
         }
 
         TextButton(
@@ -811,5 +783,3 @@ fun VideoPlayer(
         }
     }
 }
-
-
