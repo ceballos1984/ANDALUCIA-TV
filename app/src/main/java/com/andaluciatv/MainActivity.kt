@@ -1496,7 +1496,7 @@ private fun PlaylistScreen(
                             Text(item.url, color = Muted, fontSize = 11.sp, maxLines = 1)
                         }
                         TextButton(onClick = { onSelectSaved(item) }) { Text("ABRIR", color = GreenLight) }
-                        TextButton(onClick = { onDeleteSaved(item) }) { Text("BORRAR", color = Color(0xFFFF7070)) }
+                        TextButton(onClick = { onDeleteSaved(item) }) { Text("BORRAR", color = GreenLight) }
                     }
                 }
             }
@@ -1763,7 +1763,7 @@ private fun SettingsScreen(
                             FilterChip(selected = channelLayout == option, onClick = { onChannelLayoutChange(option) }, label = { Text(option) })
                         }
                     }
-                    SettingsInfoRow("Tema", "Rojo y negro")
+                    SettingsInfoRow("Tema", "Negro y verde")
                     SettingsInfoRow("Navegación", "Menú lateral")
                     SettingsInfoRow("Favoritos", "Guardados en este dispositivo")
                     SettingsSwitchRow("Orden alfabético", "Ordenar canales por nombre", sortChannels, onSortChannelsChange)
