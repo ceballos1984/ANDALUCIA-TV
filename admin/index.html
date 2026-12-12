@@ -45,6 +45,8 @@ Fuente recomendada: Teleonline EPG. Actualización diaria.
 </section></div><div id="playlistsPage" class="hidden"><section><h2>Playlists</h2><p class="small">Asigna listas M3U o credenciales Xtream a cada dispositivo.</p><section>
 <h2>Asignar lista M3U o Xtream Codes</h2>
 <input id="playlistName" placeholder="Nombre de la lista">
+<input id="playlistPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN de protección (opcional, 4-8 números)">
+<p class="small">Si configuras un PIN, la app lo pedirá antes de cargar esta lista.</p>
 <select id="playlistType" onchange="updatePlaylistFields()">
 <option value="m3u">Lista M3U</option><option value="xtream">Xtream Codes</option>
 </select>
@@ -333,12 +335,15 @@ async function addPlaylist(){
  const server=document.getElementById("xtreamServer").value.trim().replace(/\/$/,"");
  const username=document.getElementById("xtreamUsername").value.trim();
  const password=document.getElementById("xtreamPassword").value;
+ const pin=document.getElementById("playlistPin").value.trim();
  const deviceId=document.getElementById("deviceSelect").value;
  if(!name||!deviceId){msg("Completa el nombre y selecciona un dispositivo.");return;}
+ if(pin&&!/^\d{4,8}$/.test(pin)){msg("El PIN debe tener entre 4 y 8 números.");return;}
  if(type==="m3u"&&!/^https?:\/\//i.test(url)){msg("La URL M3U debe empezar por http:// o https://");return;}
  if(type==="xtream"&&(!/^https?:\/\//i.test(server)||!username||!password)){msg("Completa servidor, usuario y contraseña Xtream.");return;}
+ const pinHash=pin?Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pin)))).map(b=>b.toString(16).padStart(2,"0")).join(""):null;
  const {error}=await db.from("playlists").insert({
-  owner_id:currentUser.id,device_id:deviceId,playlist_name:name,
+  owner_id:currentUser.id,device_id:deviceId,playlist_name:name,pin_hash:pinHash,
   playlist_url:type==="m3u"?url:"",playlist_type:type,
   xtream_server:type==="xtream"?server:null,
   xtream_username:type==="xtream"?username:null,
@@ -350,6 +355,7 @@ async function addPlaylist(){
   return;
  }
  document.getElementById("playlistName").value="";
+ document.getElementById("playlistPin").value="";
  document.getElementById("playlistUrl").value="";
  document.getElementById("xtreamServer").value="";
  document.getElementById("xtreamUsername").value="";
@@ -372,7 +378,7 @@ async function deletePlaylist(id,name){
 }
 async function loadPlaylists(){
  const {data,error}=await db.from("playlists")
-  .select("id,playlist_name,device_id,active,created_at,is_default,playlist_type")
+  .select("id,playlist_name,device_id,active,created_at,is_default,playlist_type,pin_hash")
   .order("created_at",{ascending:false});
  if(error){
   msg("Error al cargar listas: "+error.message);
@@ -390,7 +396,7 @@ async function loadPlaylists(){
   const item=document.createElement("div");
   item.className="item";
   const title=document.createElement("p");
-  title.textContent=p.playlist_name+" ("+(p.playlist_type||"m3u").toUpperCase()+") — "+(names[p.device_id]||"Desconocido")+" — "+(p.active?"Activa":"Inactiva")+(p.is_default?" — PRINCIPAL":"");
+  title.textContent=p.playlist_name+" ("+(p.playlist_type||"m3u").toUpperCase()+") — "+(names[p.device_id]||"Desconocido")+" — "+(p.active?"Activa":"Inactiva")+(p.is_default?" — PRINCIPAL":"")+(p.pin_hash?" — 🔒 PROTEGIDA CON PIN":" — SIN PIN");
   const actions=document.createElement("div");
   const primary=document.createElement("button");
   primary.textContent=p.is_default?"LISTA PRINCIPAL":"HACER PRINCIPAL";
