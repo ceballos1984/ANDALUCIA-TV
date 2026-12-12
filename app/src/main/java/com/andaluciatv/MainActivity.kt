@@ -224,24 +224,7 @@ fun AndaluciaTV() {
     var showPlaylistPinDialog by rememberSaveable { mutableStateOf(false) }
     var playlistPin by rememberSaveable { mutableStateOf("") }
 
-    if (showPlaylistPinDialog) {
-            AlertDialog(
-                onDismissRequest = { },
-                containerColor = Panel,
-                title = { Text("🔒 LISTA PROTEGIDA", color = GreenLight, fontWeight = FontWeight.Bold) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Esta lista está protegida con PIN. Introdúcelo para acceder.", color = White)
-                        OutlinedTextField(value = playlistPin, onValueChange = { playlistPin = it.filter(Char::isDigit).take(8) }, label = { Text("PIN de 4 a 8 números") }, singleLine = true)
-                        if (message.startsWith("Error de sincronización")) Text(message, color = Color(0xFFFF8A80))
-                    }
-                },
-                confirmButton = { TextButton(onClick = { syncPlaylist() }, enabled = playlistPin.length in 4..8) { Text("DESBLOQUEAR", color = GreenLight) } },
-                dismissButton = { TextButton(onClick = { showPlaylistPinDialog = false; playlistPin = ""; message = "Lista protegida con PIN." }) { Text("CANCELAR", color = Muted) } }
-            )
-        }
-
-        // Nuevo: controla la ventana de confirmación de salida.
+    // Nuevo: controla la ventana de confirmación de salida.
     var showExitDialog by rememberSaveable {
         mutableStateOf(false)
     }
@@ -560,7 +543,24 @@ fun AndaluciaTV() {
         }
     }
 
-    val orderedChannels = if (sortChannels) channels.sortedBy { it.name.lowercase(Locale.ROOT) } else channels
+if (showPlaylistPinDialog) {
+            AlertDialog(
+                onDismissRequest = { },
+                containerColor = Panel,
+                title = { Text("🔒 LISTA PROTEGIDA", color = GreenLight, fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Esta lista está protegida con PIN. Introdúcelo para acceder.", color = White)
+                        OutlinedTextField(value = playlistPin, onValueChange = { playlistPin = it.filter(Char::isDigit).take(8) }, label = { Text("PIN de 4 a 8 números") }, singleLine = true)
+                        if (message.startsWith("Error de sincronización")) Text(message, color = Color(0xFFFF8A80))
+                    }
+                },
+                confirmButton = { TextButton(onClick = { syncPlaylist() }, enabled = playlistPin.length in 4..8) { Text("DESBLOQUEAR", color = GreenLight) } },
+                dismissButton = { TextButton(onClick = { showPlaylistPinDialog = false; playlistPin = ""; message = "Lista protegida con PIN." }) { Text("CANCELAR", color = Muted) } }
+            )
+        }
+
+            val orderedChannels = if (sortChannels) channels.sortedBy { it.name.lowercase(Locale.ROOT) } else channels
     val liveChannels = orderedChannels.filter { it.category == "TV EN DIRECTO" }
     val movies = orderedChannels.filter { it.category == "PELÍCULAS" }
     val series = orderedChannels.filter { it.category == "SERIES" }
