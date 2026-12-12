@@ -23,7 +23,7 @@ Deno.serve(async(req:Request)=>{
   const supabase=createClient(Deno.env.get("SUPABASE_URL")!,serviceKey);
   const androidHash=await sha256(androidId.toLowerCase());
   const stableKey=await recoveryKey(androidHash,serviceKey);
-  if(/^\\d{6}$/.test(pairingCode)&&!(/^\\d{4,6}$/.test(deviceId)&&/^\\d{4,6}$/.test(deviceKey))){
+  if(/^\d{6}$/.test(pairingCode)&&!(/^\\d{4,6}$/.test(deviceId)&&/^\\d{4,6}$/.test(deviceKey))){
    const {data:linked}=await supabase.from("devices").select("id").eq("android_id_hash",androidHash).maybeSingle();
    if(!linked){
     const {error:pairError}=await supabase.from("device_pairing_requests").upsert({android_id_hash:androidHash,pairing_code_hash:await sha256(pairingCode),expires_at:new Date(Date.now()+15*60*1000).toISOString()},{onConflict:"android_id_hash"});
