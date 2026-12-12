@@ -71,7 +71,7 @@ import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 
 data class SavedPlaylist(val name: String, val url: String)
-data class DeviceSyncResult(val name: String, val url: String, val epg: String, val pinProtected: Boolean = false, val deviceId: String = "", val deviceKey: String = "")
+data class DeviceSyncResult(val name: String, val url: String, val epg: String, val pinProtected: Boolean = false, val deviceId: String = "", val deviceKey: String = "", val pairingPending: Boolean = false)
 
 data class TVChannel(
     val name: String,
@@ -558,7 +558,7 @@ fun AndaluciaTV() {
 
             try {
                 val result = withContext(Dispatchers.IO) {
-                    syncDevice(deviceId, deviceKey, androidDeviceId)
+                    syncDevice(deviceId, deviceKey, androidDeviceId, pairingCode)
                 }
 
                 deviceId = result.deviceId
@@ -772,24 +772,8 @@ fun AndaluciaTV() {
                         )
 
                         "CUENTA" -> AccountScreen(
-                            deviceId = deviceId,
-                            deviceKey = deviceKey,
-                            onDeviceIdChange = { value ->
-                                if (value.length <= 6 && value.all { it.isDigit() }) deviceId = value
-                            },
-                            onDeviceKeyChange = { value ->
-                                if (value.length <= 6 && value.all { it.isDigit() }) deviceKey = value
-                            },
-                            onSave = {
-                                if (!deviceId.matches(Regex("""\d{4,6}"""))) {
-                                    message = "Device ID debe tener entre 4 y 6 dígitos"
-                                } else if (!deviceKey.matches(Regex("""\d{4,6}"""))) {
-                                    message = "Device KEY debe tener entre 4 y 6 dígitos"
-                                } else {
-                                    saveSettings()
-                                    message = "Device ID y KEY guardados correctamente"
-                                }
-                            },
+                            pairingCode = pairingCode,
+                            linked = deviceId.isNotBlank() && deviceKey.isNotBlank(),
                             message = message
                         )
 
@@ -1754,11 +1738,8 @@ private fun PlaylistScreen(
 
 @Composable
 private fun AccountScreen(
-    deviceId: String,
-    deviceKey: String,
-    onDeviceIdChange: (String) -> Unit,
-    onDeviceKeyChange: (String) -> Unit,
-    onSave: () -> Unit,
+    pairingCode: String,
+    linked: Boolean,
     message: String
 ) {
     Column(
@@ -1766,82 +1747,12 @@ private fun AccountScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("CUENTA", color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text("Identificadores de tu dispositivo", color = Muted, fontSize = 14.sp)
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Card(
-                modifier = Modifier.weight(1f),
-                colors = CardDefaults.cardColors(containerColor = Red),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("ID", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    OutlinedTextField(
-                        value = deviceId,
-                        onValueChange = onDeviceIdChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text("DEVICE ID", color = White) },
-                        textStyle = TextStyle(color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = White,
-                            unfocusedTextColor = White,
-                            focusedBorderColor = White,
-                            unfocusedBorderColor = White.copy(alpha = 0.75f),
-                            focusedLabelColor = White,
-                            unfocusedLabelColor = White
-                        )
-                    )
-                }
-            }
-
-            Card(
-                modifier = Modifier.weight(1f),
-                colors = CardDefaults.cardColors(containerColor = Red),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text("KEY", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    OutlinedTextField(
-                        value = deviceKey,
-                        onValueChange = onDeviceKeyChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        label = { Text("DEVICE KEY", color = White) },
-                        textStyle = TextStyle(color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = White,
-                            unfocusedTextColor = White,
-                            focusedBorderColor = White,
-                            unfocusedBorderColor = White.copy(alpha = 0.75f),
-                            focusedLabelColor = White,
-                            unfocusedLabelColor = White
-                        )
-                    )
-                }
-            }
-        }
-
-        Button(
-            onClick = onSave,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Red)
-        ) {
-            Text("GUARDAR ID Y KEY", color = White, fontWeight = FontWeight.Bold)
-        }
-
-        if (message.isNotBlank()) {
-            Text(message, color = RedLight, fontSize = 14.sp)
-        }
+        Text(if (linked) "Dispositivo vinculado al portal" else "Vincula este dispositivo desde la web", color = Muted, fontSize = 14.sp)
+        Text("CÓDIGO DE VINCULACIÓN", color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(pairingCode, color = White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+        Text("En el portal web, selecciona el dispositivo y escribe este código. No introduzcas aquí DEVICE ID ni DEVICE KEY.", color = Muted, fontSize = 14.sp)
+        if (linked) Text("Este dispositivo ya está vinculado. Tras reinstalar, la identidad se recuperará en este mismo equipo.", color = RedLight, fontSize = 14.sp)
+        if (message.isNotBlank()) Text(message, color = RedLight, fontSize = 14.sp)
     }
 }
 
