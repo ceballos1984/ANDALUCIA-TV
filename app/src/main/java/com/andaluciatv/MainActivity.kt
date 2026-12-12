@@ -587,7 +587,6 @@ fun AndaluciaTV() {
                                 loadPlaylist(item.url)
                             },
                             onDeleteSaved = { removeSavedPlaylist(it) },
-                            onUrlChange = { playlistUrl = it },
                             onLoad = {
                                 saveSettings()
                                 loadPlaylist(playlistUrl)
