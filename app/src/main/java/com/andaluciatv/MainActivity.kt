@@ -71,7 +71,7 @@ import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 
 data class SavedPlaylist(val name: String, val url: String)
-data class DeviceSyncResult(val name: String, val url: String, val epg: String, val pinProtected: Boolean = false, val deviceId: String = "", val deviceKey: String = "", val pairingPending: Boolean = false)
+data class DeviceSyncResult(val name: String, val url: String, val epg: String, val deviceId: String = "", val deviceKey: String = "", val pairingPending: Boolean = false)
 
 data class TVChannel(
     val name: String,
@@ -175,7 +175,6 @@ fun AndaluciaTV() {
     var playlistName by rememberSaveable {
         mutableStateOf(preferences.getString("playlist_name", "") ?: "")
     }
-    var playlistProtected by rememberSaveable { mutableStateOf(false) }
     var epgUrl by rememberSaveable {
         mutableStateOf(preferences.getString("epg_url", "") ?: "")
     }
@@ -572,7 +571,6 @@ fun AndaluciaTV() {
                 }
                 deviceId = result.deviceId
                 deviceKey = result.deviceKey
-                playlistProtected = result.pinProtected
                 playlistName = result.name
                 playlistUrl = result.url
                 epgUrl = ""
@@ -615,7 +613,6 @@ fun AndaluciaTV() {
                         "INICIO" -> HomeScreen(
                             onSection = { currentSection = it },
                             playlistName = playlistName,
-                            playlistProtected = playlistProtected,
                             channelCount = liveChannels.size,
                             onReload = {
                                 if ((deviceId.matches(Regex("\\d{4,6}")) && deviceKey.matches(Regex("\\d{4,6}"))) || playlistUrl.isBlank()) {
@@ -983,7 +980,6 @@ fun AndaluciaTV() {
 private fun HomeScreen(
     onSection: (String) -> Unit,
     playlistName: String,
-    playlistProtected: Boolean,
     channelCount: Int,
     onReload: () -> Unit,
     onExit: () -> Unit
@@ -1007,8 +1003,8 @@ private fun HomeScreen(
             )
             Spacer(Modifier.weight(1f))
             Text(
-                if (playlistName.isBlank()) "PORTAL SIN CONFIGURAR" else playlistName + if (playlistProtected) "  🔒 PROTEGIDA" else "",
-                color = if (playlistProtected) RedLight else Muted,
+                if (playlistName.isBlank()) "PORTAL SIN CONFIGURAR" else playlistName,
+                color = Muted,
                 fontSize = 11.sp,
                 maxLines = 1
             )
@@ -2466,7 +2462,7 @@ private suspend fun syncDevice(
             val returnedKey = json.optString("device_key")
             require(returnedId.isNotBlank() && returnedKey.isNotBlank()) { "El servidor no devolvió los códigos del dispositivo" }
 
-            DeviceSyncResult(name, playlist, epg, json.optBoolean("pin_protected", false), returnedId, returnedKey)
+            DeviceSyncResult(name, playlist, epg, returnedId, returnedKey)
         } finally {
             connection.disconnect()
         }
