@@ -133,9 +133,6 @@ fun AndaluciaTV() {
     var sortChannels by rememberSaveable {
         mutableStateOf(preferences.getBoolean("sort_channels", false))
     }
-    var showChannelNumbers by rememberSaveable {
-        mutableStateOf(preferences.getBoolean("show_channel_numbers", true))
-    }
     var autoplay by rememberSaveable {
         mutableStateOf(preferences.getBoolean("autoplay", true))
     }
@@ -280,7 +277,6 @@ fun AndaluciaTV() {
             .putString("playlist_name", playlistName)
             .putString("epg_url", epgUrl)
             .putBoolean("sort_channels", sortChannels)
-            .putBoolean("show_channel_numbers", showChannelNumbers)
             .putBoolean("autoplay", autoplay)
             .apply()
     }
@@ -366,18 +362,11 @@ fun AndaluciaTV() {
         }
     }
 
-    val liveChannels = channels.filter {
-        it.category == "TV EN DIRECTO"
-    }
-    val movies = channels.filter {
-        it.category == "PELÍCULAS"
-    }
-    val series = channels.filter {
-        it.category == "SERIES"
-    }
-    val sports = channels.filter {
-        it.category == "DEPORTES"
-    }
+    val orderedChannels = if (sortChannels) channels.sortedBy { it.name.lowercase(Locale.ROOT) } else channels
+    val liveChannels = orderedChannels.filter { it.category == "TV EN DIRECTO" }
+    val movies = orderedChannels.filter { it.category == "PELÍCULAS" }
+    val series = orderedChannels.filter { it.category == "SERIES" }
+    val sports = orderedChannels.filter { it.category == "DEPORTES" }
 
     Box(
         modifier = Modifier
@@ -607,10 +596,8 @@ fun AndaluciaTV() {
                             deviceId = deviceId,
                             deviceKey = deviceKey,
                             sortChannels = sortChannels,
-                            showChannelNumbers = showChannelNumbers,
                             autoplay = autoplay,
                             onSortChannelsChange = { sortChannels = it; saveSettings() },
-                            onShowChannelNumbersChange = { showChannelNumbers = it; saveSettings() },
                             onAutoplayChange = { autoplay = it; saveSettings() },
                             onDeviceIdChange = { value ->
                                 if (
@@ -1248,10 +1235,8 @@ private fun SettingsScreen(
     deviceId: String,
     deviceKey: String,
     sortChannels: Boolean,
-    showChannelNumbers: Boolean,
     autoplay: Boolean,
     onSortChannelsChange: (Boolean) -> Unit,
-    onShowChannelNumbersChange: (Boolean) -> Unit,
     onAutoplayChange: (Boolean) -> Unit,
     onDeviceIdChange: (String) -> Unit,
     onDeviceKeyChange: (String) -> Unit,
@@ -1368,7 +1353,6 @@ private fun SettingsScreen(
                 SettingsInfoRow("Navegación", "Menú lateral")
                 SettingsInfoRow("Favoritos", "Guardados en este dispositivo")
                 SettingsSwitchRow("Orden alfabético", "Ordenar canales por nombre", sortChannels, onSortChannelsChange)
-                SettingsSwitchRow("Mostrar números", "Mostrar numeración en canales", showChannelNumbers, onShowChannelNumbersChange)
             }
         }
 
