@@ -172,8 +172,10 @@ async function loadDevices(){
  const protectedIds=new Set((protectedLists||[]).filter(p=>p.pin_hash).map(p=>p.device_id));
  const container=document.getElementById("devices");
  const select=document.getElementById("deviceSelect");
+ const pairSelect=document.getElementById("devicePairSelect");
  container.replaceChildren();
  select.replaceChildren(new Option("Selecciona un dispositivo",""));
+ if(pairSelect)pairSelect.replaceChildren(new Option("Selecciona un dispositivo",""));
  cachedDevices.forEach(d=>{
   if(d.active)select.add(new Option(d.device_name||d.device_id,d.id));
   if(pairSelect&&d.active)pairSelect.add(new Option(d.device_name||d.device_id,d.id));
