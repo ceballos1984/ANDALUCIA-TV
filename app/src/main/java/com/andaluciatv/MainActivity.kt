@@ -57,6 +57,8 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 
+data class SavedPlaylist(val name: String, val url: String)
+
 data class TVChannel(
     val name: String,
     val address: String,
@@ -128,6 +130,16 @@ fun AndaluciaTV() {
     }
     var epgUrl by rememberSaveable {
         mutableStateOf(preferences.getString("epg_url", "") ?: "")
+    }
+
+    var savedPlaylists by remember {
+        mutableStateOf(runCatching {
+            val stored = org.json.JSONArray(preferences.getString("saved_playlists", "[]") ?: "[]")
+            List(stored.length()) { index ->
+                val item = stored.getJSONObject(index)
+                SavedPlaylist(item.optString("name"), item.optString("url"))
+            }.filter { it.url.isNotBlank() }
+        }.getOrDefault(emptyList()))
     }
 
     var sortChannels by rememberSaveable {
@@ -285,6 +297,32 @@ fun AndaluciaTV() {
             .putBoolean("hide_vod_categories", hideVodCategories)
             .putBoolean("hide_series_categories", hideSeriesCategories)
             .apply()
+    }
+
+    fun persistSavedPlaylists() {
+        val json = org.json.JSONArray()
+        savedPlaylists.forEach { item ->
+            json.put(JSONObject().put("name", item.name).put("url", item.url))
+        }
+        preferences.edit().putString("saved_playlists", json.toString()).apply()
+    }
+
+    fun addSavedPlaylist() {
+        val url = playlistUrl.trim()
+        if (url.isBlank()) {
+            message = "Introduce una URL M3U."
+            return
+        }
+        val name = playlistName.trim().ifBlank { "Lista ${savedPlaylists.size + 1}" }
+        savedPlaylists = savedPlaylists.filterNot { it.url == url } + SavedPlaylist(name, url)
+        persistSavedPlaylists()
+        message = "Lista «$name» guardada."
+    }
+
+    fun removeSavedPlaylist(item: SavedPlaylist) {
+        savedPlaylists = savedPlaylists.filterNot { it.url == item.url }
+        persistSavedPlaylists()
+        message = "Lista eliminada."
     }
 
     fun loadPlaylist(url: String) {
@@ -536,7 +574,19 @@ fun AndaluciaTV() {
                         )
 
                         "CAMBIAR LISTA" -> PlaylistScreen(
+                            playlistName = playlistName,
                             playlistUrl = playlistUrl,
+                            savedPlaylists = savedPlaylists,
+                            onNameChange = { playlistName = it },
+                            onUrlChange = { playlistUrl = it },
+                            onAdd = { addSavedPlaylist() },
+                            onSelectSaved = { item ->
+                                playlistName = item.name
+                                playlistUrl = item.url
+                                saveSettings()
+                                loadPlaylist(item.url)
+                            },
+                            onDeleteSaved = { removeSavedPlaylist(it) },
                             onUrlChange = { playlistUrl = it },
                             onLoad = {
                                 saveSettings()
@@ -1177,8 +1227,14 @@ private fun PlayerScreen(
 
 @Composable
 private fun PlaylistScreen(
+    playlistName: String,
     playlistUrl: String,
+    savedPlaylists: List<SavedPlaylist>,
+    onNameChange: (String) -> Unit,
     onUrlChange: (String) -> Unit,
+    onAdd: () -> Unit,
+    onSelectSaved: (SavedPlaylist) -> Unit,
+    onDeleteSaved: (SavedPlaylist) -> Unit,
     onLoad: () -> Unit,
     onSync: () -> Unit,
     loading: Boolean,
@@ -1186,55 +1242,66 @@ private fun PlaylistScreen(
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(15.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("CAMBIAR LISTA", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("Dirección de la lista M3U", color = Muted)
+        Text("AÑADIR LISTA M3U", color = GreenLight, fontWeight = FontWeight.Bold)
 
-        CompositionLocalProvider(
-            LocalTextStyle provides TextStyle(color = Color.White, fontSize = 16.sp)
-        ) {
+        CompositionLocalProvider(LocalTextStyle provides TextStyle(color = Color.White, fontSize = 16.sp)) {
+            OutlinedTextField(
+                value = playlistName,
+                onValueChange = onNameChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Nombre de la lista", color = White) },
+                singleLine = true
+            )
             OutlinedTextField(
                 value = playlistUrl,
                 onValueChange = onUrlChange,
                 modifier = Modifier.fillMaxWidth(),
-                textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
-                label = { Text("URL M3U", color = Color.White) },
-                singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    disabledTextColor = Color.White,
-                    cursorColor = GreenLight,
-                    focusedBorderColor = GreenLight,
-                    unfocusedBorderColor = Green,
-                    focusedLabelColor = GreenLight,
-                    unfocusedLabelColor = Muted
-                )
+                label = { Text("URL M3U", color = White) },
+                singleLine = true
             )
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(
-                onClick = onLoad,
-                enabled = !loading,
-                colors = ButtonDefaults.buttonColors(containerColor = Green)
-            ) {
-                Text("CARGAR LISTA", color = White)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = onAdd, enabled = !loading && playlistUrl.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = Green)) {
+                Text("GUARDAR LISTA", color = White)
             }
-
-            Button(
-                onClick = onSync,
-                enabled = !loading,
-                colors = ButtonDefaults.buttonColors(containerColor = Green)
-            ) {
+            Button(onClick = onLoad, enabled = !loading && playlistUrl.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = Green)) {
+                Text("CARGAR", color = White)
+            }
+            Button(onClick = onSync, enabled = !loading,
+                colors = ButtonDefaults.buttonColors(containerColor = Green)) {
                 Text("SINCRONIZAR", color = White)
             }
         }
 
-        if (message.isNotBlank()) {
-            Text(message, color = GreenLight)
+        Divider(color = Color.DarkGray)
+        Text("MIS LISTAS GUARDADAS", color = GreenLight, fontWeight = FontWeight.Bold)
+        if (savedPlaylists.isEmpty()) {
+            Text("Todavía no has guardado ninguna lista.", color = Muted)
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 360.dp)) {
+                items(savedPlaylists, key = { it.url }) { item ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f).clickable { onSelectSaved(item) }) {
+                            Text(item.name, color = White, fontWeight = FontWeight.Bold)
+                            Text(item.url, color = Muted, fontSize = 11.sp, maxLines = 1)
+                        }
+                        TextButton(onClick = { onSelectSaved(item) }) { Text("ABRIR", color = GreenLight) }
+                        TextButton(onClick = { onDeleteSaved(item) }) { Text("BORRAR", color = Color(0xFFFF7070)) }
+                    }
+                }
+            }
         }
+        if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        if (message.isNotBlank()) Text(message, color = GreenLight)
     }
 }
 
