@@ -169,6 +169,8 @@ fun AndaluciaTV() {
     var channels by remember {
         mutableStateOf<List<TVChannel>>(emptyList())
     }
+    // Caché en memoria para cambiar entre listas ya descargadas sin esperar otra descarga.
+    val playlistCache = remember { mutableMapOf<String, List<TVChannel>>() }
     fun readHistory(key: String) = runCatching {
         val stored = org.json.JSONArray(preferences.getString(key, "[]") ?: "[]")
         List(stored.length()) { index -> stored.optString(index) }.filter { it.isNotBlank() }
@@ -410,9 +412,10 @@ fun AndaluciaTV() {
             message = "Cargando lista..."
 
             try {
-                val result = withContext(Dispatchers.IO) {
+                val cached = playlistCache[url]
+                val result = cached ?: withContext(Dispatchers.IO) {
                     downloadM3U(url)
-                }
+                }.also { playlistCache[url] = it }
 
                 channels = result
                 selectedChannel = null
