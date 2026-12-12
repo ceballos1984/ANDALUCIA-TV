@@ -178,7 +178,7 @@ async function loadDevices(){
  if(pairSelect)pairSelect.replaceChildren(new Option("Selecciona un dispositivo",""));
  cachedDevices.forEach(d=>{
   if(d.active)select.add(new Option(d.device_name||d.device_id,d.id));
-  if(pairSelect&&d.active)pairSelect.add(new Option(d.device_name||d.device_id,d.id));
+  if(pairSelect)pairSelect.add(new Option((d.device_name||d.device_id)+(d.active?"":" (BLOQUEADO)"),d.id));
   const card=document.createElement("details");
   card.className="device-card";
   const summary=document.createElement("summary");
