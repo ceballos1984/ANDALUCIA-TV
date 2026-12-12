@@ -582,43 +582,6 @@ if (showPlaylistPinDialog) {
             color = Dark
         ) {
             Column(Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Panel)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "ANDALUCÍA TV",
-                        color = White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(end = 14.dp)
-                    )
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        listOfNotNull(
-                            "INICIO",
-                            if (hideLiveCategories) null else "TV EN DIRECTO",
-                            if (hideVodCategories) null else "PELÍCULAS",
-                            if (hideSeriesCategories) null else "SERIES",
-                            "DEPORTES", "FAVORITOS", "CAMBIAR LISTA", "VPN", "CUENTA", "AJUSTES"
-                        ).forEach { section ->
-                            SidebarNavigationItem(
-                                text = section,
-                                selected = currentSection == section,
-                                onClick = { currentSection = section }
-                            )
-                        }
-                    }
-                }
-
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
