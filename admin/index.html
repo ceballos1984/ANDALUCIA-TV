@@ -5,32 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ANDALUCÍA TV - Administración</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#101510;color:white;font-family:Arial,sans-serif;padding:20px}
-header{background:#17251a;padding:22px;border-radius:12px;border-left:5px solid #21c55d}
-h1{color:#39d477;margin:0}
-h2{color:#39d477}
-main{max-width:850px;margin:25px auto}
-section{background:#1b241d;padding:20px;border-radius:12px;margin:18px 0}
-input,select,button{width:100%;padding:13px;margin:7px 0;border-radius:7px;border:1px solid #465548;font-size:15px}
-input,select{background:#101510;color:white}
-button{background:#159447;color:white;border:0;font-weight:bold;cursor:pointer}
-button:hover{background:#20b65a}
-button:disabled{opacity:.6}
-.item{background:#263329;padding:13px;margin:10px 0;border-radius:8px;overflow-wrap:anywhere}
-.small{color:#b6c8b9;font-size:13px}
-.hidden{display:none}
-#message{padding:12px;color:#8ef0a9;overflow-wrap:anywhere}
-.blocked{background:#702d2d}
-.status{font-weight:bold}
-</style>
+<style>body{padding:0;background:#0b0d12;color:#f5f6fa;font-family:Arial,sans-serif}header{background:#121722;border:0;border-bottom:1px solid #293142;border-radius:0;padding:18px 24px;display:flex;justify-content:space-between}header h1,h2{color:#ff5962}header p{color:#aab2c2}main{max-width:none;margin:0;padding:24px}#panel{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;align-items:start}#panel>p,#panel>button{display:none}.admin-sidebar{background:#121722;border:1px solid #293142;border-radius:12px;padding:14px;position:sticky;top:18px}.admin-sidebar h3{color:#ff5962;font-size:13px}.admin-nav{display:flex;flex-direction:column;gap:5px}.admin-nav button{margin:0;text-align:left;background:transparent;color:#cbd2df;border:1px solid transparent;padding:11px;font-size:13px}.admin-nav button.active,.admin-nav button:hover{background:#29202a;border-color:#87343d;color:white}.admin-content{min-width:0}.admin-content section{background:#121722;border:1px solid #293142;border-radius:12px;padding:20px;margin:0 0 18px}.admin-content h2{margin-top:0}input,select{background:#0b0d12;color:white;border:1px solid #394355}button{background:#c92d3b;color:white;border:0}button:hover{background:#e33c4b}.item{background:#1b2432;border:1px solid #303b4d}.small{color:#aab5c7}.blocked{background:#702d38}#message{padding:12px 24px;color:#8ef0a9}.module-note{border:1px dashed #465166;border-radius:9px;padding:15px;color:#b9c3d3;background:#0e131d}.module-note strong{color:#ff727a}.hidden{display:none!important}@media(max-width:760px){#panel{grid-template-columns:1fr}.admin-sidebar{position:static}.admin-nav{display:grid;grid-template-columns:1fr 1fr}main{padding:14px}}</style>
 </head>
 <body>
-<header>
-<h1>ANDALUCÍA TV</h1>
-<p>Panel privado de administración</p>
-</header>
+<header><div><h1>ANDALUCÍA TV</h1><p>Panel privado de administración</p></div><span class="small">ADMINISTRACIÓN</span></header>
 <main>
 <div id="login">
 <section>
@@ -40,10 +18,7 @@ button:disabled{opacity:.6}
 <button onclick="login()">ENTRAR</button>
 </section>
 </div>
-<div id="panel" class="hidden">
-<p>Sesión de administrador iniciada.</p>
-<button onclick="logout()">CERRAR SESIÓN</button>
-<section>
+<div id="panel" class="hidden"><aside class="admin-sidebar"><h3>MENÚ PRINCIPAL</h3><nav class="admin-nav" id="adminNav"><button class="active" data-page="devicesPage">MAC Users</button><button data-page="activationPage">Activation Code</button><button data-page="expirationPage">Set Expiration</button><button data-page="demoPage">Set Demo</button><button data-page="notificationPage">Set Notification</button><button data-page="macLengthPage">Set MAC length</button><button data-page="themesPage">App Themes</button><button data-page="loginPage">Login page</button><button data-page="adsPage">Ads Settings</button><button data-page="sportPage">Sport</button><button data-page="tmdbPage">TMDB API</button><button data-page="updatePage">Remote update</button><button data-page="configPage">Configuration</button><button data-page="epgPage">EPG Settings</button><button data-page="playlistsPage">Playlists</button><button onclick="logout()">Cerrar sesión</button></nav></aside><div class="admin-content"><div id="devicesPage"><section><h2>MAC Users / Dispositivos</h2><p class="small">Gestión de dispositivos registrados mediante DEVICE ID y DEVICE KEY.</p><section>
 <h2>Guía de programación EPG</h2>
 <p class="small">
 Configura aquí la guía de programación que utilizarán todos los dispositivos.
@@ -67,8 +42,7 @@ Fuente recomendada: Teleonline EPG. Actualización diaria.
 <p class="small">Copia el ID y la KEY desde Ajustes en la app y pégalos aquí.</p>
 <button onclick="addDevice()">REGISTRAR DISPOSITIVO</button>
 <div id="newDevice"></div>
-</section>
-<section>
+</section></div><div id="playlistsPage" class="hidden"><section><h2>Playlists</h2><p class="small">Asigna listas M3U o credenciales Xtream a cada dispositivo.</p><section>
 <h2>Asignar lista M3U o Xtream Codes</h2>
 <input id="playlistName" placeholder="Nombre de la lista">
 <select id="playlistType" onchange="updatePlaylistFields()">
@@ -92,8 +66,7 @@ Fuente recomendada: Teleonline EPG. Actualización diaria.
 <section>
 <h2>Listas guardadas</h2>
 <div id="playlists"></div>
-</section>
-</div>
+</section></div><div id="epgPage" class="hidden"><section><h2>EPG Settings</h2><p class="small">Fuente XMLTV compartida por los dispositivos.</p><div id="epgMount"></div></section></div><div id="activationPage" class="hidden"><section><h2>Activation Code</h2><div class="module-note">La activación actual utiliza DEVICE ID + DEVICE KEY. <strong>Los códigos independientes requieren integración en backend y app.</strong></div></section></div><div id="expirationPage" class="hidden"><section><h2>Set Expiration</h2><div class="module-note"><strong>Pendiente de integración:</strong> guardar fecha y bloquear dispositivos vencidos desde el servidor.</div></section></div><div id="demoPage" class="hidden"><section><h2>Set Demo</h2><div class="module-note"><strong>Pendiente de integración:</strong> duración y permisos limitados aplicados desde servidor.</div></section></div><div id="notificationPage" class="hidden"><section><h2>Set Notification</h2><div class="module-note"><strong>Pendiente de integración:</strong> canal de notificaciones y mensaje remoto en Android.</div></section></div><div id="macLengthPage" class="hidden"><section><h2>Set MAC length</h2><div class="module-note">Actualmente DEVICE ID y KEY aceptan entre 4 y 6 cifras. El cambio debe sincronizar validaciones de panel, backend y app.</div></section></div><div id="themesPage" class="hidden"><section><h2>App Themes</h2><div class="module-note"><strong>Pendiente de integración:</strong> temas remotos aplicados por Android.</div></section></div><div id="loginPage" class="hidden"><section><h2>Login page</h2><div class="module-note"><strong>Pendiente de integración:</strong> personalización de logotipo, textos y fondo cuando la app lea estos ajustes.</div></section></div><div id="adsPage" class="hidden"><section><h2>Ads Settings</h2><div class="module-note"><strong>Pendiente de integración:</strong> proveedor de anuncios y conexión real con Android.</div></section></div><div id="sportPage" class="hidden"><section><h2>Sport</h2><div class="module-note"><strong>Pendiente de integración:</strong> gestión de categoría y visibilidad deportiva en las listas.</div></section></div><div id="tmdbPage" class="hidden"><section><h2>TMDB API</h2><div class="module-note"><strong>Pendiente de integración:</strong> almacenamiento seguro de clave y consumo TMDB en películas y series.</div></section></div><div id="updatePage" class="hidden"><section><h2>Remote update</h2><div class="module-note"><strong>Pendiente de integración:</strong> control de versión, descarga segura e instalación Android.</div></section></div><div id="configPage" class="hidden"><section><h2>Configuration</h2><div class="module-note">Configuración existente: listas IPTV y fuente EPG. Los demás ajustes se habilitarán al conectarlos con la app.</div></section></div></div></div>
 <div id="message"></div>
 </main>
 <script>
@@ -433,6 +406,7 @@ async function loadPlaylists(){
  }
 }
 /* INICIO */
+function setupAdminNavigation(){document.querySelectorAll("#adminNav button[data-page]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".admin-content>div").forEach(p=>p.classList.add("hidden"));document.getElementById(b.dataset.page).classList.remove("hidden");document.querySelectorAll("#adminNav button[data-page]").forEach(x=>x.classList.toggle("active",x===b));}));}
 async function start(){
  const {data}=await db.auth.getSession();
  if(data.session){
@@ -441,6 +415,7 @@ async function start(){
   await refresh();
  }
 }
+setupAdminNavigation();
 start();
 </script>
 </body>
