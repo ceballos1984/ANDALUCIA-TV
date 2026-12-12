@@ -66,9 +66,17 @@ Fuente recomendada: Teleonline EPG. Actualización diaria.
 <div id="newDevice"></div>
 </section>
 <section>
-<h2>Asignar lista M3U</h2>
+<h2>Asignar lista M3U o Xtream Codes</h2>
 <input id="playlistName" placeholder="Nombre de la lista">
-<input id="playlistUrl" type="url" placeholder="Dirección URL de la lista M3U">
+<select id="playlistType" onchange="updatePlaylistFields()">
+<option value="m3u">Lista M3U</option><option value="xtream">Xtream Codes</option>
+</select>
+<div id="m3uFields"><input id="playlistUrl" type="url" placeholder="Dirección URL de la lista M3U"></div>
+<div id="xtreamFields" class="hidden">
+<input id="xtreamServer" type="url" placeholder="Servidor (ej. https://servidor:8080)">
+<input id="xtreamUsername" placeholder="Usuario Xtream">
+<input id="xtreamPassword" type="password" placeholder="Contraseña Xtream">
+</div>
 <select id="deviceSelect">
 <option value="">Selecciona un dispositivo</option>
 </select>
@@ -317,24 +325,29 @@ async function addDevice(){
  }
 }
 /* LISTAS M3U */
+function updatePlaylistFields(){
+ const xtream=document.getElementById("playlistType").value==="xtream";
+ document.getElementById("m3uFields").classList.toggle("hidden",xtream);
+ document.getElementById("xtreamFields").classList.toggle("hidden",!xtream);
+}
 async function addPlaylist(){
  const name=document.getElementById("playlistName").value.trim();
+ const type=document.getElementById("playlistType").value;
  const url=document.getElementById("playlistUrl").value.trim();
+ const server=document.getElementById("xtreamServer").value.trim().replace(/\/$/,"");
+ const username=document.getElementById("xtreamUsername").value.trim();
+ const password=document.getElementById("xtreamPassword").value;
  const deviceId=document.getElementById("deviceSelect").value;
- if(!name||!url||!deviceId){
-  msg("Completa el nombre, la URL y el dispositivo.");
-  return;
- }
- if(!/^https?:\/\//i.test(url)){
-  msg("La dirección debe empezar por http:// o https://");
-  return;
- }
+ if(!name||!deviceId){msg("Completa el nombre y selecciona un dispositivo.");return;}
+ if(type==="m3u"&&!/^https?:\/\//i.test(url)){msg("La URL M3U debe empezar por http:// o https://");return;}
+ if(type==="xtream"&&(!/^https?:\/\//i.test(server)||!username||!password)){msg("Completa servidor, usuario y contraseña Xtream.");return;}
  const {error}=await db.from("playlists").insert({
-  owner_id:currentUser.id,
-  device_id:deviceId,
-  playlist_name:name,
-  playlist_url:url,
-  active:true
+  owner_id:currentUser.id,device_id:deviceId,playlist_name:name,
+  playlist_url:type==="m3u"?url:"",playlist_type:type,
+  xtream_server:type==="xtream"?server:null,
+  xtream_username:type==="xtream"?username:null,
+  xtream_password:type==="xtream"?password:null,
+  active:true,is_default:false
  });
  if(error){
   msg("No se pudo guardar la lista: "+error.message);
@@ -342,12 +355,28 @@ async function addPlaylist(){
  }
  document.getElementById("playlistName").value="";
  document.getElementById("playlistUrl").value="";
+ document.getElementById("xtreamServer").value="";
+ document.getElementById("xtreamUsername").value="";
+ document.getElementById("xtreamPassword").value="";
  await loadPlaylists();
  msg("Lista guardada correctamente.");
 }
+async function setDefaultPlaylist(id,deviceId){
+ const {error:clearError}=await db.from("playlists").update({is_default:false}).eq("device_id",deviceId).eq("owner_id",currentUser.id);
+ if(clearError){msg("No se pudo cambiar la lista principal: "+clearError.message);return;}
+ const {error}=await db.from("playlists").update({is_default:true}).eq("id",id).eq("owner_id",currentUser.id);
+ if(error){msg("No se pudo marcar la lista principal: "+error.message);return;}
+ await loadPlaylists();msg("Lista principal actualizada. La app la recibirá al sincronizar.");
+}
+async function deletePlaylist(id,name){
+ if(!confirm("¿Borrar la lista "+name+"?"))return;
+ const {error}=await db.from("playlists").delete().eq("id",id).eq("owner_id",currentUser.id);
+ if(error){msg("No se pudo borrar: "+error.message);return;}
+ await loadPlaylists();msg("Lista borrada. Sincroniza la app para actualizarla.");
+}
 async function loadPlaylists(){
  const {data,error}=await db.from("playlists")
-  .select("playlist_name,device_id,active,created_at")
+  .select("id,playlist_name,device_id,active,created_at,is_default,playlist_type")
   .order("created_at",{ascending:false});
  if(error){
   msg("Error al cargar listas: "+error.message);
@@ -364,12 +393,17 @@ async function loadPlaylists(){
  (data||[]).forEach(p=>{
   const item=document.createElement("div");
   item.className="item";
-  item.textContent=p.playlist_name+
-   " — Dispositivo: "+
-   (names[p.device_id]||"Desconocido")+
-   " — "+
-   (p.active?"Activa":"Inactiva");
-  container.appendChild(item);
+  const title=document.createElement("p");
+  title.textContent=p.playlist_name+" ("+(p.playlist_type||"m3u").toUpperCase()+") — "+(names[p.device_id]||"Desconocido")+" — "+(p.active?"Activa":"Inactiva")+(p.is_default?" — PRINCIPAL":"");
+  const actions=document.createElement("div");
+  const primary=document.createElement("button");
+  primary.textContent=p.is_default?"LISTA PRINCIPAL":"HACER PRINCIPAL";
+  primary.disabled=!p.active||p.is_default;
+  primary.onclick=()=>setDefaultPlaylist(p.id,p.device_id);
+  const remove=document.createElement("button");
+  remove.textContent="BORRAR LISTA";remove.className="blocked";
+  remove.onclick=()=>deletePlaylist(p.id,p.playlist_name);
+  actions.append(primary,remove);item.append(title,actions);container.appendChild(item);
  });
  if(!data||!data.length){
   container.textContent="Todavía no hay listas.";
