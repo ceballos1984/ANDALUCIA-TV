@@ -96,11 +96,11 @@ private const val SYNC_URL =
 private const val SURFSHARK_PACKAGE =
     "com.surfshark.vpnclient.android"
 
-private val Green = Color(0xFFE50914)
-private val GreenLight = Color(0xFFFF303A)
+private val Green = Color(0xFF00C853)
+private val GreenLight = Color(0xFF69F0AE)
 private val Dark = Color(0xFF080808)
 private val Panel = Color(0xFF191919)
-private val PanelSelected = Color(0xFF351014)
+private val PanelSelected = Color(0xFF26312A)
 private val White = Color.White
 private val Muted = Color(0xFFBDBDBD)
 
@@ -551,7 +551,7 @@ fun AndaluciaTV() {
                     modifier = Modifier
                         .width(when (deviceType) { "Móvil" -> 150.dp; "TV" -> 230.dp; else -> 190.dp })
                         .fillMaxHeight()
-                        .background(Color(0xFF101712))
+                        .background(Panel)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
@@ -1097,12 +1097,12 @@ private fun HomeTile(
         modifier = modifier
             .fillMaxWidth()
             .background(
-                if (selected) Color(0xFFFF5252) else Color(0xFFD32F3F),
+                if (selected) Color(0xFF39FF88) else Color(0xFF00C853),
                 RoundedCornerShape(13.dp)
             )
             .border(
                 width = if (selected) 3.dp else 1.dp,
-                color = if (selected) White else Color(0xFF9E1824),
+                color = if (selected) White else Color(0xFF007A36),
                 shape = RoundedCornerShape(13.dp)
             )
             .onFocusChanged { if (it.isFocused) onSelected() }
