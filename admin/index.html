@@ -211,7 +211,8 @@ function editDevice(d){
  document.getElementById("deviceKeyInput").placeholder="Nueva DEVICE KEY (opcional)";
  document.getElementById("saveDeviceButton").textContent="GUARDAR CAMBIOS";
  document.getElementById("cancelDeviceEdit").classList.remove("hidden");
- document.getElementById("deviceForm").scrollIntoView({behavior:"smooth",block:"start"});\n document.getElementById("deviceName").focus({preventScroll:true});
+ document.getElementById("deviceForm").scrollIntoView({behavior:"smooth",block:"start"});
+ document.getElementById("deviceName").focus({preventScroll:true});
 }
 function cancelDeviceEdit(){
  ["deviceEditId","deviceName","deviceIdInput","deviceKeyInput"].forEach(id=>document.getElementById(id).value="");
