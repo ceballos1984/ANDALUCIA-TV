@@ -2053,8 +2053,58 @@ private fun isVpnActive(context: Context): Boolean {
     return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
 }
 
+
 @Composable
 private fun SidebarNavigationItem(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val symbol = when (text) {
+        "INICIO" -> "⌂"
+        "TV EN DIRECTO" -> "▣"
+        "PELÍCULAS" -> "▶"
+        "SERIES" -> "▤"
+        "DEPORTES" -> "⚽"
+        "FAVORITOS" -> "★"
+        "CAMBIAR LISTA" -> "☷"
+        "VPN" -> "◆"
+        "AJUSTES" -> "⚙"
+        else -> "•"
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                if (selected) Color(0xFF351014)
+                else Color.Transparent,
+                RoundedCornerShape(10.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = symbol,
+            color = if (selected) Color(0xFFFF303A)
+                    else Color(0xFFAAAAAA),
+            fontSize = 21.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.width(34.dp)
+        )
+
+        Text(
+            text = text,
+            color = if (selected) Color.White
+                    else Color(0xFFCCCCCC),
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.ExtraBold
+                         else FontWeight.Medium
+        )
+    }
+}
+
     text: String,
     selected: Boolean,
     onClick: () -> Unit
