@@ -4,15 +4,13 @@
       <stop offset="0" stop-color="#35D66F"/>
       <stop offset="1" stop-color="#079447"/>
     </linearGradient>
-    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="18"/>
-    </filter>
   </defs>
-  <rect width="1024" height="1024" rx="190" fill="#080B09"/>
-  <rect x="105" y="130" width="814" height="560" rx="105" fill="#111713" stroke="url(#green)" stroke-width="30"/>
-  <path d="M385 255 L600 410 L385 565 Z" fill="url(#green)"/>
-  <path d="M330 112 L485 35 M694 112 L539 35" fill="none" stroke="url(#green)" stroke-width="24" stroke-linecap="round"/>
-  <rect x="215" y="730" width="594" height="14" rx="7" fill="#26352B"/>
-  <text x="512" y="835" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-size="94" font-weight="800" letter-spacing="2">ANDALUCÍA</text>
-  <text x="512" y="945" text-anchor="middle" fill="url(#green)" font-family="Arial, Helvetica, sans-serif" font-size="104" font-weight="900" letter-spacing="12">TV</text>
+  <rect width="1024" height="1024" rx="150" fill="#080B09"/>
+  <text x="512" y="455" text-anchor="middle" fill="#FFFFFF"
+        font-family="Arial, Helvetica, sans-serif" font-size="116"
+        font-weight="800" letter-spacing="1">ANDALUCÍA</text>
+  <text x="512" y="625" text-anchor="middle" fill="url(#green)"
+        font-family="Arial, Helvetica, sans-serif" font-size="190"
+        font-weight="900" letter-spacing="18">TV</text>
+  <rect x="300" y="700" width="424" height="12" rx="6" fill="url(#green)" opacity=".85"/>
 </svg>
