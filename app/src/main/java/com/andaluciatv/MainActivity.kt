@@ -609,11 +609,17 @@ fun AndaluciaTV() {
                                     deviceKey = value
                                 }
                             },
+                            onGenerateCodes = {
+                                deviceId = generateNumericCode()
+                                deviceKey = generateNumericCode()
+                                saveSettings()
+                                message = "Nuevos códigos generados. Regístralos en la web."
+                            },
                             onSave = {
-                                if (!deviceId.matches(Regex("""\d{6}"""))) {
-                                    message = "Device ID debe tener exactamente 6 dígitos"
-                                } else if (!deviceKey.matches(Regex("""\d{6}"""))) {
-                                    message = "Device KEY debe tener exactamente 6 dígitos"
+                                if (!deviceId.matches(Regex("""\d{4,6}"""))) {
+                                    message = "Device ID debe tener entre 4 y 6 dígitos"
+                                } else if (!deviceKey.matches(Regex("""\d{4,6}"""))) {
+                                    message = "Device KEY debe tener entre 4 y 6 dígitos"
                                 } else {
                                     saveSettings()
                                     message = "Device ID y KEY guardados correctamente"
@@ -1224,6 +1230,7 @@ private fun SettingsScreen(
     deviceKey: String,
     onDeviceIdChange: (String) -> Unit,
     onDeviceKeyChange: (String) -> Unit,
+    onGenerateCodes: () -> Unit,
     onSave: () -> Unit,
     message: String
 ) {
@@ -1291,6 +1298,14 @@ private fun SettingsScreen(
                             unfocusedLabelColor = Muted
                         )
                     )
+                }
+
+                OutlinedButton(
+                    onClick = onGenerateCodes,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = White)
+                ) {
+                    Text("GENERAR ID Y KEY NUEVOS", fontWeight = FontWeight.Bold)
                 }
 
                 Button(
