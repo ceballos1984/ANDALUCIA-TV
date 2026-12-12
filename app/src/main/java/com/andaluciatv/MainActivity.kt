@@ -157,6 +157,12 @@ fun AndaluciaTV() {
     var channels by remember {
         mutableStateOf<List<TVChannel>>(emptyList())
     }
+    var channelHistory by remember {
+        mutableStateOf(runCatching {
+            val stored = org.json.JSONArray(preferences.getString("channel_history", "[]") ?: "[]")
+            List(stored.length()) { index -> stored.optString(index) }.filter { it.isNotBlank() }
+        }.getOrDefault(emptyList()))
+    }
     var selectedChannel by remember {
         mutableStateOf<TVChannel?>(null)
     }
@@ -284,6 +290,17 @@ fun AndaluciaTV() {
 
     LaunchedEffect(deviceId, deviceKey) {
         preferences.edit().putString("device_id", deviceId).putString("device_key", deviceKey).apply()
+    }
+
+    fun recordChannelHistory(channel: TVChannel) {
+        channelHistory = (listOf(channel.name) + channelHistory.filterNot { it == channel.name }).take(50)
+        preferences.edit().putString("channel_history", org.json.JSONArray(channelHistory).toString()).apply()
+    }
+
+    fun clearChannelHistory() {
+        channelHistory = emptyList()
+        preferences.edit().remove("channel_history").apply()
+        message = "Historial de canales borrado."
     }
 
     fun saveSettings() {
@@ -496,7 +513,7 @@ fun AndaluciaTV() {
                                 showExitButton = true
                                 fullscreen = true
                             },
-                            onSelect = { selectedChannel = it },
+                            onSelect = { channel -> selectedChannel = channel; recordChannelHistory(channel) },
                             onFavorite = { channel ->
                                 favorites =
                                     if (favorites.contains(channel.address)) {
@@ -649,6 +666,8 @@ fun AndaluciaTV() {
                             deviceId = deviceId,
                             deviceKey = deviceKey,
                             onManagePlaylists = { currentSection = "CAMBIAR LISTA" },
+                            channelHistoryCount = channelHistory.size,
+                            onClearChannelHistory = { clearChannelHistory() },
                             sortChannels = sortChannels,
                             autoplay = autoplay,
                             hideLiveCategories = hideLiveCategories,
@@ -1312,6 +1331,8 @@ private fun SettingsScreen(
     deviceId: String,
     deviceKey: String,
     onManagePlaylists: () -> Unit,
+    channelHistoryCount: Int,
+    onClearChannelHistory: () -> Unit,
     sortChannels: Boolean,
     autoplay: Boolean,
     hideLiveCategories: Boolean,
@@ -1422,6 +1443,18 @@ private fun SettingsScreen(
                 SettingsActionRow("Añadir lista", "Guardar una nueva URL M3U", onManagePlaylists)
                 Divider(color = Color.DarkGray)
                 SettingsActionRow("Cambiar lista", "Abrir una lista guardada", onManagePlaylists)
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Panel),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("HISTORIAL", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                SettingsInfoRow("Canales vistos", channelHistoryCount.toString())
+                SettingsActionRow("Borrar historial de canales", "Eliminar los últimos canales reproducidos", onClearChannelHistory)
             }
         }
 
