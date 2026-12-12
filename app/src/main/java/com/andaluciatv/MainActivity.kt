@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Bundle
+import android.provider.Settings as AndroidSettings
 import android.util.Xml
 import android.view.View
 import android.view.WindowManager
@@ -70,7 +71,7 @@ import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 
 data class SavedPlaylist(val name: String, val url: String)
-data class DeviceSyncResult(val name: String, val url: String, val epg: String, val pinProtected: Boolean = false)
+data class DeviceSyncResult(val name: String, val url: String, val epg: String, val pinProtected: Boolean = false, val deviceId: String = "", val deviceKey: String = "")
 
 data class TVChannel(
     val name: String,
@@ -92,8 +93,6 @@ data class EpgSchedule(
     val current: EpgProgram?,
     val next: EpgProgram?
 )
-
-private fun generateNumericCode(): String = (100000 + SecureRandom().nextInt(900000)).toString()
 
 private fun favoriteListKey(name: String, url: String): String {
     val identity = normalizeChannelName(name).ifBlank { url.trim() }
@@ -156,12 +155,15 @@ fun AndaluciaTV() {
     val preferences = remember {
         context.getSharedPreferences("andalucia_tv", Context.MODE_PRIVATE)
     }
+    val androidDeviceId = remember(context) {
+        AndroidSettings.Secure.getString(context.contentResolver, AndroidSettings.Secure.ANDROID_ID).orEmpty()
+    }
 
     var deviceId by rememberSaveable {
-        mutableStateOf((preferences.getString("device_id", "") ?: "").ifBlank { generateNumericCode() })
+        mutableStateOf(preferences.getString("device_id", "") ?: "")
     }
     var deviceKey by rememberSaveable {
-        mutableStateOf((preferences.getString("device_key", "") ?: "").ifBlank { generateNumericCode() })
+        mutableStateOf(preferences.getString("device_key", "") ?: "")
     }
     var playlistUrl by rememberSaveable {
         mutableStateOf(preferences.getString("playlist_url", "") ?: "")
@@ -556,9 +558,11 @@ fun AndaluciaTV() {
 
             try {
                 val result = withContext(Dispatchers.IO) {
-                    syncDevice(deviceId, deviceKey)
+                    syncDevice(deviceId, deviceKey, androidDeviceId)
                 }
 
+                deviceId = result.deviceId
+                deviceKey = result.deviceKey
                 playlistProtected = result.pinProtected
                 playlistName = result.name
                 playlistUrl = result.url
@@ -2494,15 +2498,12 @@ private fun parseXmltvDate(value: String): Long {
 
 private suspend fun syncDevice(
     deviceId: String,
-    deviceKey: String
+    deviceKey: String,
+    androidId: String
 ): DeviceSyncResult {
     return withContext(Dispatchers.IO) {
-        require(deviceId.matches(Regex("""\d{4,6}"""))) {
-            "Device ID debe tener entre 4 y 6 dígitos"
-        }
-
-        require(deviceKey.matches(Regex("""\d{4,6}"""))) {
-            "Device KEY debe tener entre 4 y 6 dígitos"
+        require(androidId.matches(Regex("""[a-fA-F0-9]{16,64}"""))) {
+            "No se pudo identificar este dispositivo Android"
         }
 
         val connection = URL(SYNC_URL).openConnection() as HttpURLConnection
@@ -2516,6 +2517,7 @@ private suspend fun syncDevice(
             val body = JSONObject()
                 .put("device_id", deviceId)
                 .put("device_key", deviceKey)
+                .put("android_id", androidId)
                 .toString()
 
             connection.outputStream.use {
@@ -2523,17 +2525,8 @@ private suspend fun syncDevice(
             }
 
             val responseCode = connection.responseCode
-
-            val stream =
-                if (responseCode in 200..299) {
-                    connection.inputStream
-                } else {
-                    connection.errorStream
-                }
-
-            val response = stream.bufferedReader().use {
-                it.readText()
-            }
+            val stream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
+            val response = stream.bufferedReader().use { it.readText() }
 
             if (responseCode !in 200..299) {
                 val errorJson = runCatching { JSONObject(response) }.getOrNull()
@@ -2544,12 +2537,12 @@ private suspend fun syncDevice(
             val name = json.optString("playlist_name")
             val playlist = json.optString("playlist_url")
             val epg = json.optString("epg_url")
+            require(playlist.isNotBlank()) { "No hay una lista asignada" }
+            val returnedId = json.optString("device_id")
+            val returnedKey = json.optString("device_key")
+            require(returnedId.isNotBlank() && returnedKey.isNotBlank()) { "El servidor no devolvió los códigos del dispositivo" }
 
-            require(playlist.isNotBlank()) {
-                "No hay una lista asignada"
-            }
-
-            DeviceSyncResult(name, playlist, epg, json.optBoolean("pin_protected", false))
+            DeviceSyncResult(name, playlist, epg, json.optBoolean("pin_protected", false), returnedId, returnedKey)
         } finally {
             connection.disconnect()
         }
