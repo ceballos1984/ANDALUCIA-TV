@@ -432,7 +432,7 @@ async function pairDeviceFromPortal(){
  if(!device_row_id||!/^\d{6}$/.test(pairing_code)){msg("Selecciona el dispositivo e introduce el código de 6 números.");return;}
  msg("Vinculando dispositivo...");
  const {data,error}=await db.functions.invoke("pair-device",{body:{device_row_id,pairing_code}});
- if(error){msg("No se pudo vincular: "+(error.message||"comprueba el código."));return;}
+ if(error){let detail=error.message||"Error al vincular.";try{const payload=await error.context?.clone?.().json();if(payload?.error)detail=payload.error;}catch(_e){}msg("No se pudo vincular: "+detail);return;}
  document.getElementById("pairingCodeInput").value="";
  msg(data?.message||"Dispositivo vinculado. Pulsa RECARGAR PORTAL en la aplicación.");
  await refresh();
