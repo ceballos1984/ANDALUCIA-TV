@@ -136,6 +136,9 @@ fun AndaluciaTV() {
     var autoplay by rememberSaveable {
         mutableStateOf(preferences.getBoolean("autoplay", true))
     }
+    var hideLiveCategories by rememberSaveable { mutableStateOf(preferences.getBoolean("hide_live_categories", false)) }
+    var hideVodCategories by rememberSaveable { mutableStateOf(preferences.getBoolean("hide_vod_categories", false)) }
+    var hideSeriesCategories by rememberSaveable { mutableStateOf(preferences.getBoolean("hide_series_categories", false)) }
 
     var channels by remember {
         mutableStateOf<List<TVChannel>>(emptyList())
@@ -278,6 +281,9 @@ fun AndaluciaTV() {
             .putString("epg_url", epgUrl)
             .putBoolean("sort_channels", sortChannels)
             .putBoolean("autoplay", autoplay)
+            .putBoolean("hide_live_categories", hideLiveCategories)
+            .putBoolean("hide_vod_categories", hideVodCategories)
+            .putBoolean("hide_series_categories", hideSeriesCategories)
             .apply()
     }
 
@@ -394,16 +400,12 @@ fun AndaluciaTV() {
                         modifier = Modifier.padding(vertical = 18.dp)
                     )
 
-                    listOf(
+                    listOfNotNull(
                         "INICIO",
-                        "TV EN DIRECTO",
-                        "PELÍCULAS",
-                        "SERIES",
-                        "DEPORTES",
-                        "FAVORITOS",
-                        "CAMBIAR LISTA",
-                        "VPN",
-                        "AJUSTES"
+                        if (hideLiveCategories) null else "TV EN DIRECTO",
+                        if (hideVodCategories) null else "PELÍCULAS",
+                        if (hideSeriesCategories) null else "SERIES",
+                        "DEPORTES", "FAVORITOS", "CAMBIAR LISTA", "VPN", "AJUSTES"
                     ).forEach { section ->
                         SidebarNavigationItem(
                             text = section,
@@ -597,6 +599,12 @@ fun AndaluciaTV() {
                             deviceKey = deviceKey,
                             sortChannels = sortChannels,
                             autoplay = autoplay,
+                            hideLiveCategories = hideLiveCategories,
+                            hideVodCategories = hideVodCategories,
+                            hideSeriesCategories = hideSeriesCategories,
+                            onHideLiveCategoriesChange = { hideLiveCategories = it; saveSettings() },
+                            onHideVodCategoriesChange = { hideVodCategories = it; saveSettings() },
+                            onHideSeriesCategoriesChange = { hideSeriesCategories = it; saveSettings() },
                             onSortChannelsChange = { sortChannels = it; saveSettings() },
                             onAutoplayChange = { autoplay = it; saveSettings() },
                             onDeviceIdChange = { value ->
@@ -1236,6 +1244,12 @@ private fun SettingsScreen(
     deviceKey: String,
     sortChannels: Boolean,
     autoplay: Boolean,
+    hideLiveCategories: Boolean,
+    hideVodCategories: Boolean,
+    hideSeriesCategories: Boolean,
+    onHideLiveCategoriesChange: (Boolean) -> Unit,
+    onHideVodCategoriesChange: (Boolean) -> Unit,
+    onHideSeriesCategoriesChange: (Boolean) -> Unit,
     onSortChannelsChange: (Boolean) -> Unit,
     onAutoplayChange: (Boolean) -> Unit,
     onDeviceIdChange: (String) -> Unit,
@@ -1353,6 +1367,11 @@ private fun SettingsScreen(
                 SettingsInfoRow("Navegación", "Menú lateral")
                 SettingsInfoRow("Favoritos", "Guardados en este dispositivo")
                 SettingsSwitchRow("Orden alfabético", "Ordenar canales por nombre", sortChannels, onSortChannelsChange)
+                Divider(color = Color.DarkGray)
+                Text("OCULTAR SECCIONES", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                SettingsSwitchRow("TV en directo", "Ocultar del menú lateral", hideLiveCategories, onHideLiveCategoriesChange)
+                SettingsSwitchRow("Películas", "Ocultar del menú lateral", hideVodCategories, onHideVodCategoriesChange)
+                SettingsSwitchRow("Series", "Ocultar del menú lateral", hideSeriesCategories, onHideSeriesCategoriesChange)
             }
         }
 
