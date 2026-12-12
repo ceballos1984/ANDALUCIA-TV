@@ -37,27 +37,27 @@ th,td{border-bottom-color:#dddddd!important;color:#111111!important}
 <button onclick="login()">ENTRAR</button>
 </section>
 </div>
-<div id="panel" class="hidden"><aside class="admin-sidebar"><h3>MENÚ PRINCIPAL</h3><nav class="admin-nav" id="adminNav"><button class="active" data-page="homePage">Inicio</button><button data-page="downloadsPage">Descargas</button><button data-page="playlistsPage">Mis listas</button><button data-page="devicesPage">Gestionar listas</button><button data-page="connectPage">Conecta tu dispositivo</button><button class="logout-button" onclick="logout()">Cerrar sesión</button></nav></aside><div class="admin-content">
-<div id="homePage"><section class="welcome-panel"><p class="small">PORTAL DE ADMINISTRACIÓN</p><h2>Bienvenido a ANDALUCÍA TV</h2><p>Gestiona tus dispositivos y listas desde un solo lugar.</p><div class="home-actions"><button onclick="openAdminPage('playlistsPage')">MIS LISTAS</button><button onclick="openAdminPage('devicesPage')">GESTIONAR LISTAS</button><button onclick="openAdminPage('connectPage')">CONECTAR DISPOSITIVO</button></div></section><section><h2>Tu portal</h2><div class="home-grid"><article><strong>Listas</strong><p>Administra enlaces M3U y conexiones Xtream, cambia nombres y configura el PIN informativo.</p><button onclick="openAdminPage('playlistsPage')">Ver mis listas</button></article><article><strong>Dispositivos</strong><p>Consulta los equipos registrados, sus claves, estado y listas asignadas.</p><button onclick="openAdminPage('devicesPage')">Gestionar dispositivos</button></article><article><strong>Conectar</strong><p>Comprueba las listas asociadas introduciendo el DEVICE ID y la DEVICE KEY.</p><button onclick="openAdminPage('connectPage')">Conectar dispositivo</button></article></div></section></div>
+<div id="panel" class="hidden"><aside class="admin-sidebar"><h3>MENÚ PRINCIPAL</h3><nav class="admin-nav" id="adminNav"><button class="active" data-page="homePage">Inicio</button><button data-page="devicesPage">1. Registrar / vincular tablet</button><button data-page="playlistsPage">2. Añadir o cambiar lista</button><button data-page="downloadsPage">Descargar aplicación</button><button class="logout-button" onclick="logout()">Cerrar sesión</button></nav></aside><div class="admin-content">
+<div id="homePage"><section class="welcome-panel"><h2>Configura tu ANDALUCÍA TV en 2 pasos</h2><p>Hazlo todo desde esta página. No tienes que escribir claves dentro de la aplicación.</p><div class="home-grid"><article><strong>1. Registrar y vincular la tablet</strong><p>Registra la tablet en la web. Después abre CUENTA en la aplicación y escribe aquí el código de 6 cifras.</p><button onclick="openAdminPage('devicesPage')">EMPEZAR: REGISTRAR TABLET</button></article><article><strong>2. Añadir tu lista</strong><p>Introduce el enlace M3U o los datos Xtream, elige la tablet y guarda la lista.</p><button onclick="openAdminPage('playlistsPage')">AÑADIR MI LISTA</button></article></div></section><section><h2>¿Ya tienes la aplicación?</h2><p>Si todavía no está instalada, descárgala aquí.</p><button onclick="openAdminPage('downloadsPage')">DESCARGAR APLICACIÓN</button></section></div>
 <div id="downloadsPage" class="hidden"><section><h2>Descargas</h2><p>Instala la aplicación ANDALUCÍA TV en tu dispositivo Android.</p><p><a class="download-link" href="https://github.com/ceballos1984/ANDALUCIA-TV/releases/download/v1.0/app-debug.apk" target="_blank" rel="noopener">DESCARGAR ANDALUCÍA TV (APK)</a></p><p class="small">Descarga la APK y ábrela en tu dispositivo para instalarla.</p></section></div>
-<div id="connectPage" class="hidden"><section><h2>Conecta tu dispositivo</h2><p>Introduce los datos que aparecen en Ajustes de ANDALUCÍA TV para consultar las listas asignadas a ese dispositivo.</p><label for="connectDeviceId">DEVICE ID</label><input id="connectDeviceId" inputmode="numeric" maxlength="6" placeholder="DEVICE ID"><label for="connectDeviceKey">DEVICE KEY</label><input id="connectDeviceKey" inputmode="numeric" maxlength="6" type="password" placeholder="DEVICE KEY"><button id="connectDeviceButton" onclick="connectDevice()">ACCEDER A MIS LISTAS</button><div id="connectResults" class="connect-results"></div></section></div>
-<div id="devicesPage" class="hidden"><section><h2>Dispositivos</h2><p class="small">Pulsa el nombre de un dispositivo para abrir su ficha y ver sus datos y acciones.</p><section id="deviceForm">
-<h2>Registrar dispositivo</h2>
+<div id="connectPage" class="hidden"><section><h2>Conecta tu dispositivo</h2><p>Esta opción antigua ya no se utiliza. Registra y vincula la tablet en «1. Registrar / vincular tablet».</p><label for="connectDeviceId">DEVICE ID</label><input id="connectDeviceId" inputmode="numeric" maxlength="6" placeholder="DEVICE ID"><label for="connectDeviceKey">DEVICE KEY</label><input id="connectDeviceKey" inputmode="numeric" maxlength="6" type="password" placeholder="DEVICE KEY"><button id="connectDeviceButton" onclick="connectDevice()">ACCEDER A MIS LISTAS</button><div id="connectResults" class="connect-results"></div></section></div>
+<div id="devicesPage" class="hidden"><section><h2>1. Registrar y vincular la tablet</h2><p class="small">Primero registra la tablet. Después abre CUENTA en la aplicación y escribe aquí el código temporal de 6 cifras.</p><section id="deviceForm">
+<h2>Paso 1: Registrar tablet</h2>
 <input id="deviceEditId" type="hidden"><input id="deviceName" placeholder="Título / nombre del dispositivo">
 <input id="deviceIdInput" inputmode="numeric" maxlength="6" placeholder="DEVICE ID (generado por la web)" readonly>
 <input id="deviceKeyInput" inputmode="numeric" maxlength="6" placeholder="DEVICE KEY (generada por la web)" readonly>
 <p class="small">El portal genera automáticamente el DEVICE ID y la DEVICE KEY. La aplicación solo mostrará un código temporal de vinculación.</p>
-<button id="saveDeviceButton" onclick="addDevice()">REGISTRAR DISPOSITIVO</button> <button id="cancelDeviceEdit" class="blocked hidden" onclick="cancelDeviceEdit()">CANCELAR</button>
+<button id="saveDeviceButton" onclick="addDevice()">REGISTRAR TABLET</button> <button id="cancelDeviceEdit" class="blocked hidden" onclick="cancelDeviceEdit()">CANCELAR</button>
 <div id="newDevice"></div>
 </section>
 <section>
-<h2>Vincular aplicación</h2>
-<p class="small">Abre CUENTA en la aplicación, copia el código de vinculación y escríbelo aquí.</p>
-<select id="devicePairSelect"><option value="">Selecciona un dispositivo</option></select>
+<h2>Paso 2: Vincular aplicación</h2>
+<p class="small">En la tablet, abre ANDALUCÍA TV y entra en CUENTA. Escribe aquí el código de 6 cifras que aparece.</p>
+<select id="devicePairSelect"><option value="">Selecciona tu tablet</option></select>
 <input id="pairingCodeInput" inputmode="numeric" maxlength="6" placeholder="Código de vinculación de 6 números">
 <button onclick="pairDeviceFromPortal()">VINCULAR DISPOSITIVO</button>
-</section></div><div id="playlistsPage" class="hidden"><section><h2>Playlists</h2><p class="small">Asigna listas M3U o credenciales Xtream a cada dispositivo.</p><section>
-<h2>Asignar lista M3U o Xtream Codes</h2>
+</section></div><div id="playlistsPage" class="hidden"><section><h2>2. Añadir o cambiar tu lista</h2><p class="small">Rellena los datos de tu proveedor, selecciona la tablet y pulsa GUARDAR LISTA.</p><section>
+<h2>Datos de tu lista</h2>
 <input id="playlistEditId" type="hidden"><input id="playlistName" placeholder="Nombre de la lista">
 <select id="playlistType" onchange="updatePlaylistFields()">
 <option value="m3u">Lista M3U</option><option value="xtream">Xtream Codes</option>
