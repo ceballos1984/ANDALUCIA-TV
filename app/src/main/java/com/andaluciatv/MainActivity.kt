@@ -618,11 +618,7 @@ fun AndaluciaTV() {
                             playlistName = playlistName,
                             channelCount = liveChannels.size,
                             onReload = {
-                                if ((deviceId.matches(Regex("\\d{4,6}")) && deviceKey.matches(Regex("\\d{4,6}"))) || playlistUrl.isBlank()) {
-                                    syncPlaylist()
-                                } else {
-                                    loadPlaylist(playlistUrl)
-                                }
+                                syncPlaylist()
                             },
                             onExit = { showExitDialog = true }
                         )
