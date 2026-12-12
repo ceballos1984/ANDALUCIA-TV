@@ -95,6 +95,17 @@ data class EpgSchedule(
 
 private fun generateNumericCode(): String = (100000 + SecureRandom().nextInt(900000)).toString()
 
+private fun favoriteListKey(name: String, url: String): String {
+    val identity = normalizeChannelName(name).ifBlank { url.trim() }
+    return "favorites_list_" + identity.hashCode()
+}
+
+private fun favoriteChannelKey(channel: TVChannel): String {
+    val name = normalizeChannelName(channel.name)
+    val group = normalizeChannelName(channel.group)
+    return if (name.isNotBlank()) "$group:$name" else channel.address
+}
+
 private const val SYNC_URL =
     "https://tutpauxzvhwykcqxpnqt.supabase.co/functions/v1/sync-playlist"
 
@@ -211,7 +222,7 @@ fun AndaluciaTV() {
     }
     var favorites by rememberSaveable {
         mutableStateOf(runCatching {
-            val stored = org.json.JSONArray(preferences.getString("favorites_" + playlistUrl.hashCode(), "[]") ?: "[]")
+            val stored = org.json.JSONArray(preferences.getString(favoriteListKey(playlistName, playlistUrl), "[]") ?: "[]")
             List(stored.length()) { stored.optString(it) }.toSet()
         }.getOrDefault(emptySet()))
     }
@@ -409,8 +420,9 @@ fun AndaluciaTV() {
     }
 
     fun toggleFavorite(channel: TVChannel) {
-        favorites = if (favorites.contains(channel.address)) favorites - channel.address else favorites + channel.address
-        preferences.edit().putString("favorites_" + playlistUrl.hashCode(), org.json.JSONArray(favorites.toList()).toString()).apply()
+        val key = favoriteChannelKey(channel)
+        favorites = if (favorites.contains(key)) favorites - key else favorites + key
+        preferences.edit().putString(favoriteListKey(playlistName, playlistUrl), org.json.JSONArray(favorites.toList()).toString()).apply()
     }
 
     fun persistSavedPlaylists() {
@@ -453,6 +465,25 @@ fun AndaluciaTV() {
                 channels = result
                 selectedChannel = null
                 fullscreen = false
+                val listKey = favoriteListKey(playlistName, url)
+                val storedFavorites = preferences.getString(listKey, null)
+                favorites = if (storedFavorites != null) {
+                    runCatching {
+                        val json = org.json.JSONArray(storedFavorites)
+                        List(json.length()) { json.optString(it) }.toSet()
+                    }.getOrDefault(emptySet())
+                } else {
+                    // Migra los favoritos antiguos basados en URL a identificadores de canal estables.
+                    val legacy = runCatching {
+                        val json = org.json.JSONArray(preferences.getString("favorites_" + url.hashCode(), "[]") ?: "[]")
+                        List(json.length()) { json.optString(it) }.toSet()
+                    }.getOrDefault(emptySet())
+                    result.filter { legacy.contains(it.address) }.map { favoriteChannelKey(it) }.toSet()
+                        .also { migrated ->
+                            if (migrated.isNotEmpty()) preferences.edit()
+                                .putString(listKey, org.json.JSONArray(migrated.toList()).toString()).apply()
+                        }
+                }
                 playlistUrl = url
                 epgPrograms = epgCache[epgCacheKey(url)] ?: emptyMap()
                 saveSettings()
@@ -704,7 +735,7 @@ if (showPlaylistPinDialog) {
                                 playlistName = item.name
                                 playlistUrl = item.url
                                 favorites = runCatching {
-                                    val stored = org.json.JSONArray(preferences.getString("favorites_" + item.url.hashCode(), "[]") ?: "[]")
+                                    val stored = org.json.JSONArray(preferences.getString(favoriteListKey(item.name, item.url), "[]") ?: "[]")
                                     List(stored.length()) { stored.optString(it) }.toSet()
                                 }.getOrDefault(emptySet())
                                 saveSettings()
@@ -723,7 +754,7 @@ if (showPlaylistPinDialog) {
                         "FAVORITOS" -> ChannelScreen(
                             title = "FAVORITOS",
                             channels = channels.filter {
-                                favorites.contains(it.address)
+                                favorites.contains(favoriteChannelKey(it))
                             },
                             showFolders = true,
                             selectedChannel = selectedChannel,
@@ -1313,7 +1344,7 @@ private fun ChannelScreen(
                                     fontSize = if (channelLayout == "Compacta") 12.sp else 14.sp
                                 )
                                 Text(
-                                    if (favorites.contains(channel.address)) "★" else "☆",
+                                    if (favorites.contains(favoriteChannelKey(channel))) "★" else "☆",
                                     color = RedLight,
                                     modifier = Modifier.clickable { onFavorite(channel) },
                                     fontSize = 20.sp
