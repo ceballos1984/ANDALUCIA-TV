@@ -45,6 +45,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -1309,6 +1311,10 @@ private fun ChannelScreen(
                 fontWeight = FontWeight.Bold
             )
 
+            if (selectedChannel != null) {
+                PlayerTrackInfoPanel(exoPlayer = exoPlayer)
+            }
+
             if (title == "TV EN DIRECTO" && selectedChannel != null) {
                 Spacer(Modifier.height(12.dp))
                 EpgInfo(
@@ -1318,6 +1324,104 @@ private fun ChannelScreen(
                     message = epgMessage,
                     timeFormat = timeFormat
                 )
+            }
+        }
+    }
+}
+
+private data class PlayerTrackLine(
+    val title: String,
+    val detail: String
+)
+
+private fun describePlayerTracks(tracks: Tracks): List<PlayerTrackLine> {
+    val lines = mutableListOf<PlayerTrackLine>()
+    tracks.groups.forEach { group ->
+        val type = group.type
+        if (type != C.TRACK_TYPE_AUDIO && type != C.TRACK_TYPE_VIDEO) return@forEach
+        val selectedIndex = (0 until group.length).firstOrNull { group.isTrackSelected(it) }
+        val format = selectedIndex?.let { group.getTrackFormat(it) }
+        if (format != null) {
+            if (type == C.TRACK_TYPE_VIDEO) {
+                val resolution = if (format.width > 0 && format.height > 0) {
+                    "${format.width}×${format.height}"
+                } else "Resolución no disponible"
+                val fps = if (format.frameRate > 0f) " · ${format.frameRate.toInt()} fps" else ""
+                val codec = format.codecs ?: format.sampleMimeType ?: "Códec no identificado"
+                lines += PlayerTrackLine("VÍDEO", "$resolution$fps · $codec")
+            } else {
+                val language = format.label?.takeIf { it.isNotBlank() }
+                    ?: format.language?.takeIf { it.isNotBlank() && it != "und" }
+                    ?: "Idioma no identificado"
+                val channels = when (format.channelCount) {
+                    1 -> "Mono"
+                    2 -> "Estéreo"
+                    in 3..Int.MAX_VALUE -> "${format.channelCount} canales"
+                    else -> null
+                }
+                val sampleRate = if (format.sampleRate > 0) "${format.sampleRate / 1000f} kHz" else null
+                val codec = format.codecs ?: format.sampleMimeType
+                val detail = listOfNotNull(language, channels, sampleRate, codec).joinToString(" · ")
+                lines += PlayerTrackLine("AUDIO", detail)
+            }
+        }
+    }
+    return lines
+}
+
+@Composable
+private fun PlayerTrackInfoPanel(exoPlayer: ExoPlayer) {
+    var trackLines by remember(exoPlayer) {
+        mutableStateOf(describePlayerTracks(exoPlayer.currentTracks))
+    }
+
+    DisposableEffect(exoPlayer) {
+        val listener = object : Player.Listener {
+            override fun onTracksChanged(tracks: Tracks) {
+                trackLines = describePlayerTracks(tracks)
+            }
+        }
+        exoPlayer.addListener(listener)
+        trackLines = describePlayerTracks(exoPlayer.currentTracks)
+        onDispose { exoPlayer.removeListener(listener) }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp)
+            .background(Panel, RoundedCornerShape(10.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            "INFORMACIÓN DE AUDIO Y VÍDEO",
+            color = RedLight,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold
+        )
+        if (trackLines.isEmpty()) {
+            Text(
+                "Las pistas aparecerán cuando el canal las facilite.",
+                color = Muted,
+                fontSize = 11.sp
+            )
+        } else {
+            trackLines.forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        line.title,
+                        color = White,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        line.detail,
+                        color = Muted,
+                        fontSize = 11.sp,
+                        maxLines = 2
+                    )
+                }
             }
         }
     }
