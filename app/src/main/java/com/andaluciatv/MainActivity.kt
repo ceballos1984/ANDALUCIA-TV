@@ -70,7 +70,7 @@ import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 
 data class SavedPlaylist(val name: String, val url: String)
-data class DeviceSyncResult(val name: String, val url: String, val epg: String, val pinRequired: Boolean)
+data class DeviceSyncResult(val name: String, val url: String, val epg: String, val pinRequired: Boolean, val pinProtected: Boolean = false)
 
 data class TVChannel(
     val name: String,
@@ -169,6 +169,7 @@ fun AndaluciaTV() {
     var playlistName by rememberSaveable {
         mutableStateOf(preferences.getString("playlist_name", "") ?: "")
     }
+    var playlistProtected by rememberSaveable { mutableStateOf(false) }
     var epgUrl by rememberSaveable {
         mutableStateOf(preferences.getString("epg_url", "") ?: "")
     }
@@ -562,6 +563,7 @@ fun AndaluciaTV() {
                 }
 
                 if (result.pinRequired) {
+                    playlistProtected = true
                     showPlaylistPinDialog = true
                     loading = false
                     message = "Esta lista está protegida. Introduce el PIN para continuar."
@@ -569,6 +571,7 @@ fun AndaluciaTV() {
                 }
                 showPlaylistPinDialog = false
                 playlistPin = ""
+                playlistProtected = result.pinProtected
                 playlistName = result.name
                 playlistUrl = result.url
                 epgUrl = ""
@@ -624,6 +627,7 @@ if (showPlaylistPinDialog) {
                         "INICIO" -> HomeScreen(
                             onSection = { currentSection = it },
                             playlistName = playlistName,
+                            playlistProtected = playlistProtected,
                             channelCount = liveChannels.size,
                             onReload = {
                                 if (deviceId.matches(Regex("\\d{6}")) && deviceKey.matches(Regex("\\d{6}"))) {
@@ -1022,6 +1026,7 @@ if (showPlaylistPinDialog) {
 private fun HomeScreen(
     onSection: (String) -> Unit,
     playlistName: String,
+    playlistProtected: Boolean,
     channelCount: Int,
     onReload: () -> Unit,
     onExit: () -> Unit
@@ -1045,8 +1050,8 @@ private fun HomeScreen(
             )
             Spacer(Modifier.weight(1f))
             Text(
-                if (playlistName.isBlank()) "PORTAL SIN CONFIGURAR" else playlistName,
-                color = Muted,
+                if (playlistName.isBlank()) "PORTAL SIN CONFIGURAR" else playlistName + if (playlistProtected) "  🔒 PROTEGIDA" else "",
+                color = if (playlistProtected) RedLight else Muted,
                 fontSize = 11.sp,
                 maxLines = 1
             )
@@ -2589,7 +2594,7 @@ private suspend fun syncDevice(
             }
 
             val json = JSONObject(response)
-            if (json.optBoolean("pin_required", false)) return@withContext DeviceSyncResult(json.optString("playlist_name"), "", "", true)
+            if (json.optBoolean("pin_required", false)) return@withContext DeviceSyncResult(json.optString("playlist_name"), "", "", true, true)
             val name = json.optString("playlist_name")
             val playlist = json.optString("playlist_url")
             val epg = json.optString("epg_url")
@@ -2598,7 +2603,7 @@ private suspend fun syncDevice(
                 "No hay una lista asignada"
             }
 
-            DeviceSyncResult(name, playlist, epg, false)
+            DeviceSyncResult(name, playlist, epg, false, json.optBoolean("pin_protected", false))
         } finally {
             connection.disconnect()
         }
