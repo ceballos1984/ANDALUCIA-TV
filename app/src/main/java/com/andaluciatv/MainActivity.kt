@@ -41,6 +41,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.ExoPlayer
@@ -149,6 +150,8 @@ fun AndaluciaTV() {
     var channelLayout by rememberSaveable { mutableStateOf(preferences.getString("channel_layout", "Lista") ?: "Lista") }
     var timeFormat by rememberSaveable { mutableStateOf(preferences.getString("time_format", "24 h") ?: "24 h") }
     var streamFormat by rememberSaveable { mutableStateOf(preferences.getString("stream_format", "Automático") ?: "Automático") }
+    var externalPlayerEnabled by rememberSaveable { mutableStateOf(preferences.getBoolean("external_player_enabled", false)) }
+    var subtitlesEnabled by rememberSaveable { mutableStateOf(preferences.getBoolean("subtitles_enabled", true)) }
     var sortChannels by rememberSaveable {
         mutableStateOf(preferences.getBoolean("sort_channels", false))
     }
@@ -245,10 +248,28 @@ fun AndaluciaTV() {
         }
     }
 
-    LaunchedEffect(selectedChannel?.address, streamFormat) {
+    LaunchedEffect(selectedChannel?.address, streamFormat, externalPlayerEnabled) {
         val channel = selectedChannel
 
-        if (channel != null) {
+        if (channel != null && externalPlayerEnabled) {
+            exoPlayer.stop()
+            exoPlayer.clearMediaItems()
+            try {
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(android.net.Uri.parse(channel.address), "video/*")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(Intent.createChooser(intent, "Reproducir con"))
+                message = "Abriendo ${channel.name} en un reproductor externo."
+            } catch (_: Exception) {
+                externalPlayerEnabled = false
+                preferences.edit().putBoolean("external_player_enabled", false).apply()
+                message = "No hay reproductor externo compatible. Se usará el reproductor integrado."
+                exoPlayer.setMediaItem(buildStreamMediaItem(channel, streamFormat))
+                exoPlayer.prepare()
+                exoPlayer.playWhenReady = autoplay
+            }
+        } else if (channel != null) {
             exoPlayer.setMediaItem(buildStreamMediaItem(channel, streamFormat))
             exoPlayer.prepare()
             exoPlayer.playWhenReady = autoplay
@@ -318,11 +339,15 @@ fun AndaluciaTV() {
             .putString("channel_layout", channelLayout)
             .putString("time_format", timeFormat)
             .putString("stream_format", streamFormat)
+            .putBoolean("external_player_enabled", externalPlayerEnabled)
+            .putBoolean("subtitles_enabled", subtitlesEnabled)
             .putBoolean("sort_channels", sortChannels)
             .putBoolean("autoplay", autoplay)
             .putBoolean("hide_live_categories", hideLiveCategories)
             .putBoolean("hide_vod_categories", hideVodCategories)
             .putBoolean("hide_series_categories", hideSeriesCategories)
+            .putBoolean("external_player_enabled", externalPlayerEnabled)
+            .putBoolean("subtitles_enabled", subtitlesEnabled)
             .apply()
     }
 
@@ -684,6 +709,10 @@ fun AndaluciaTV() {
                             timeFormat = timeFormat,
                             streamFormat = streamFormat,
                             selectedChannelName = selectedChannel?.name ?: "",
+                            externalPlayerEnabled = externalPlayerEnabled,
+                            subtitlesEnabled = subtitlesEnabled,
+                            onExternalPlayerEnabledChange = { externalPlayerEnabled = it; saveSettings() },
+                            onSubtitlesEnabledChange = { subtitlesEnabled = it; exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !it).build(); saveSettings() },
                             onOpenExternalPlayer = {
                                 selectedChannel?.let { channel ->
                                     try {
@@ -1386,6 +1415,10 @@ private fun SettingsScreen(
     timeFormat: String,
     streamFormat: String,
     selectedChannelName: String,
+    externalPlayerEnabled: Boolean,
+    subtitlesEnabled: Boolean,
+    onExternalPlayerEnabledChange: (Boolean) -> Unit,
+    onSubtitlesEnabledChange: (Boolean) -> Unit,
     onOpenExternalPlayer: () -> Unit,
     onStreamFormatChange: (String) -> Unit,
     onTimeFormatChange: (String) -> Unit,
@@ -1523,7 +1556,9 @@ private fun SettingsScreen(
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("REPRODUCCIÓN", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 SettingsInfoRow("Motor de reproducción", "ExoPlayer")
-                SettingsActionRow("Reproductor externo", if (selectedChannelName.isBlank()) "Selecciona un canal y ábrelo con otra app" else "Abrir $selectedChannelName en otra aplicación", onOpenExternalPlayer)
+                SettingsSwitchRow("Usar reproductor externo", "Abrir los canales seleccionados con otra aplicación", externalPlayerEnabled, onExternalPlayerEnabledChange)
+                SettingsActionRow("Abrir ahora con reproductor externo", if (selectedChannelName.isBlank()) "Selecciona primero un canal" else "Abrir $selectedChannelName en otra aplicación", onOpenExternalPlayer)
+                SettingsSwitchRow("Subtítulos", "Mostrar subtítulos cuando el stream los incluya", subtitlesEnabled, onSubtitlesEnabledChange)
                 Divider(color = Color.DarkGray)
                 Text("FORMATO DE STREAM", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
