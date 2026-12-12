@@ -144,6 +144,7 @@ fun AndaluciaTV() {
         }.getOrDefault(emptyList()))
     }
 
+    var channelLayout by rememberSaveable { mutableStateOf(preferences.getString("channel_layout", "Lista") ?: "Lista") }
     var sortChannels by rememberSaveable {
         mutableStateOf(preferences.getBoolean("sort_channels", false))
     }
@@ -310,6 +311,7 @@ fun AndaluciaTV() {
             .putString("playlist_url", playlistUrl)
             .putString("playlist_name", playlistName)
             .putString("epg_url", epgUrl)
+            .putString("channel_layout", channelLayout)
             .putBoolean("sort_channels", sortChannels)
             .putBoolean("autoplay", autoplay)
             .putBoolean("hide_live_categories", hideLiveCategories)
@@ -506,6 +508,7 @@ fun AndaluciaTV() {
                             showFolders = true,
                             exoPlayer = exoPlayer,
                             fullscreen = fullscreen,
+                            channelLayout = channelLayout,
                             epgPrograms = epgPrograms,
                             epgLoading = epgLoading,
                             epgMessage = epgMessage,
@@ -532,6 +535,7 @@ fun AndaluciaTV() {
                             showFolders = true,
                             exoPlayer = exoPlayer,
                             fullscreen = fullscreen,
+                            channelLayout = channelLayout,
                             onFullscreen = {
                                 showExitButton = true
                                 fullscreen = true
@@ -668,6 +672,8 @@ fun AndaluciaTV() {
                             onManagePlaylists = { currentSection = "CAMBIAR LISTA" },
                             channelHistoryCount = channelHistory.size,
                             onClearChannelHistory = { clearChannelHistory() },
+                            channelLayout = channelLayout,
+                            onChannelLayoutChange = { channelLayout = it; saveSettings() },
                             sortChannels = sortChannels,
                             autoplay = autoplay,
                             hideLiveCategories = hideLiveCategories,
@@ -988,7 +994,8 @@ private fun ChannelScreen(
     onFavorite: (TVChannel) -> Unit,
     epgPrograms: Map<String, EpgSchedule> = emptyMap(),
     epgLoading: Boolean = false,
-    epgMessage: String = ""
+    epgMessage: String = "",
+    channelLayout: String = "Lista"
 ) {
     var selectedFolder by rememberSaveable(title) {
         mutableStateOf<String?>(null)
@@ -1075,14 +1082,14 @@ private fun ChannelScreen(
                                         RoundedCornerShape(9.dp)
                                     )
                                     .clickable { onSelect(channel) }
-                                    .padding(12.dp),
+                                    .padding(if (channelLayout == "Compacta") 6.dp else 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     channel.name,
                                     color = White,
                                     modifier = Modifier.weight(1f),
-                                    fontSize = 14.sp
+                                    fontSize = if (channelLayout == "Compacta") 12.sp else 14.sp
                                 )
                                 Text(
                                     if (favorites.contains(channel.address)) "★" else "☆",
@@ -1333,6 +1340,8 @@ private fun SettingsScreen(
     onManagePlaylists: () -> Unit,
     channelHistoryCount: Int,
     onClearChannelHistory: () -> Unit,
+    channelLayout: String,
+    onChannelLayoutChange: (String) -> Unit,
     sortChannels: Boolean,
     autoplay: Boolean,
     hideLiveCategories: Boolean,
@@ -1479,6 +1488,12 @@ private fun SettingsScreen(
         ) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("INTERFAZ", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("DISEÑO DE LISTAS", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Lista", "Compacta").forEach { option ->
+                        FilterChip(selected = channelLayout == option, onClick = { onChannelLayoutChange(option) }, label = { Text(option) })
+                    }
+                }
                 SettingsInfoRow("Tema", "Rojo y negro")
                 SettingsInfoRow("Navegación", "Menú lateral")
                 SettingsInfoRow("Favoritos", "Guardados en este dispositivo")
