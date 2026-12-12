@@ -844,12 +844,12 @@ private fun HomeTile(
         modifier = modifier
             .fillMaxWidth()
             .background(
-                if (selected) PanelSelected else Panel,
+                if (selected) Color(0xFFE50914) else Color(0xFFB00020),
                 RoundedCornerShape(13.dp)
             )
             .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) White else Color(0xFF292929),
+                width = if (selected) 3.dp else 1.dp,
+                color = if (selected) White else Color(0xFF7A0015),
                 shape = RoundedCornerShape(13.dp)
             )
             .onFocusChanged { if (it.isFocused) onSelected() }
