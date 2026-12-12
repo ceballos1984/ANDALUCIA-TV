@@ -2054,6 +2054,7 @@ private fun isVpnActive(context: Context): Boolean {
 }
 
 
+
 @Composable
 private fun SidebarNavigationItem(
     text: String,
@@ -2077,8 +2078,7 @@ private fun SidebarNavigationItem(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                if (selected) Color(0xFF351014)
-                else Color.Transparent,
+                if (selected) PanelSelected else Color.Transparent,
                 RoundedCornerShape(10.dp)
             )
             .clickable(onClick = onClick)
@@ -2087,8 +2087,7 @@ private fun SidebarNavigationItem(
     ) {
         Text(
             text = symbol,
-            color = if (selected) Color(0xFFFF303A)
-                    else Color(0xFFAAAAAA),
+            color = if (selected) GreenLight else Muted,
             fontSize = 21.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.width(34.dp)
@@ -2096,50 +2095,10 @@ private fun SidebarNavigationItem(
 
         Text(
             text = text,
-            color = if (selected) Color.White
-                    else Color(0xFFCCCCCC),
+            color = if (selected) White else Muted,
             fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.ExtraBold
                          else FontWeight.Medium
-        )
-    }
-}
-
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                if (selected) PanelSelected else Color.Transparent,
-                RoundedCornerShape(9.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (selected) {
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .height(25.dp)
-                    .background(GreenLight, RoundedCornerShape(4.dp))
-            )
-
-            Spacer(Modifier.width(10.dp))
-        }
-
-        Text(
-            text = text,
-            color = if (selected) GreenLight else White,
-            fontSize = 13.sp,
-            fontWeight = if (selected) {
-                FontWeight.ExtraBold
-            } else {
-                FontWeight.Medium
-            }
         )
     }
 }
