@@ -168,6 +168,7 @@ fun AndaluciaTV() {
     var pairingCode by rememberSaveable {
         mutableStateOf(preferences.getString("pairing_code", null) ?: String.format(Locale.US, "%06d", SecureRandom().nextInt(1_000_000)))
     }
+    var pairingReady by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(pairingCode) { preferences.edit().putString("pairing_code", pairingCode).apply() }
     var playlistUrl by rememberSaveable {
         mutableStateOf(preferences.getString("playlist_url", "") ?: "")
@@ -557,6 +558,7 @@ fun AndaluciaTV() {
     fun syncPlaylist() {
         scope.launch {
             loading = true
+            pairingReady = false
             message = "Sincronizando..."
 
             try {
@@ -565,7 +567,8 @@ fun AndaluciaTV() {
                 }
 
                 if (result.pairingPending) {
-                    message = "Código de vinculación: $pairingCode. Introdúcelo en el portal web y pulsa RECARGAR PORTAL."
+                    pairingReady = true
+                    message = "Código válido durante 15 minutos. Introdúcelo en el portal web."
                     loading = false
                     return@launch
                 }
@@ -583,7 +586,7 @@ fun AndaluciaTV() {
         }
     }
 
-            LaunchedEffect(currentSection, deviceId) {
+    LaunchedEffect(currentSection, deviceId, pairingCode) {
         if (currentSection == "CUENTA" && deviceId.isBlank()) syncPlaylist()
     }
 
@@ -783,7 +786,13 @@ fun AndaluciaTV() {
 
                         "CUENTA" -> AccountScreen(
                             pairingCode = pairingCode,
+                            pairingReady = pairingReady,
+                            loading = loading,
                             linked = deviceId.isNotBlank() && deviceKey.isNotBlank(),
+                            onGenerateCode = {
+                                pairingReady = false
+                                pairingCode = String.format(Locale.US, "%06d", SecureRandom().nextInt(1_000_000))
+                            },
                             message = message
                         )
 
@@ -1748,7 +1757,10 @@ private fun PlaylistScreen(
 @Composable
 private fun AccountScreen(
     pairingCode: String,
+    pairingReady: Boolean,
+    loading: Boolean,
     linked: Boolean,
+    onGenerateCode: () -> Unit,
     message: String
 ) {
     Column(
@@ -1758,8 +1770,16 @@ private fun AccountScreen(
         Text("CUENTA", color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Text(if (linked) "Dispositivo vinculado al portal" else "Vincula este dispositivo desde la web", color = Muted, fontSize = 14.sp)
         Text("CÓDIGO DE VINCULACIÓN", color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        Text(pairingCode, color = White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-        Text("En el portal web, selecciona el dispositivo y escribe este código. No introduzcas aquí DEVICE ID ni DEVICE KEY.", color = Muted, fontSize = 14.sp)
+        if (pairingReady) {
+            Text(pairingCode, color = White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+            Text("Código válido durante 15 minutos. Introdúcelo en el portal web.", color = RedLight, fontSize = 14.sp)
+        } else {
+            Text("Pulsa el botón para solicitar un código válido.", color = Muted, fontSize = 14.sp)
+        }
+        Button(onClick = onGenerateCode, enabled = !loading && !linked, modifier = Modifier.fillMaxWidth()) {
+            Text(if (loading) "SOLICITANDO..." else "GENERAR CÓDIGO NUEVO")
+        }
+        Text("En el portal web, selecciona tu tablet y escribe el código. No introduzcas aquí DEVICE ID ni DEVICE KEY.", color = Muted, fontSize = 14.sp)
         if (linked) Text("Este dispositivo ya está vinculado. Tras reinstalar, la identidad se recuperará en este mismo equipo.", color = RedLight, fontSize = 14.sp)
         if (message.isNotBlank()) Text(message, color = RedLight, fontSize = 14.sp)
     }
