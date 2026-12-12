@@ -97,11 +97,11 @@ private const val SYNC_URL =
 private const val SURFSHARK_PACKAGE =
     "com.surfshark.vpnclient.android"
 
-private val Green = Color(0xFF00C853)
-private val GreenLight = Color(0xFF69F0AE)
+private val Blue = Color(0xFF2196F3)
+private val BlueLight = Color(0xFF64B5F6)
 private val Dark = Color(0xFF080808)
 private val Panel = Color(0xFF191919)
-private val PanelSelected = Color(0xFF26312A)
+private val PanelSelected = Color(0xFF16283A)
 private val White = Color.White
 private val Muted = Color(0xFFBDBDBD)
 
@@ -547,7 +547,7 @@ if (showPlaylistPinDialog) {
             AlertDialog(
                 onDismissRequest = { },
                 containerColor = Panel,
-                title = { Text("🔒 LISTA PROTEGIDA", color = GreenLight, fontWeight = FontWeight.Bold) },
+                title = { Text("🔒 LISTA PROTEGIDA", color = BlueLight, fontWeight = FontWeight.Bold) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Esta lista está protegida con PIN. Introdúcelo para acceder.", color = White)
@@ -555,7 +555,7 @@ if (showPlaylistPinDialog) {
                         if (message.startsWith("Error de sincronización")) Text(message, color = Color(0xFFFF8A80))
                     }
                 },
-                confirmButton = { TextButton(onClick = { syncPlaylist() }, enabled = playlistPin.length in 4..8) { Text("DESBLOQUEAR", color = GreenLight) } },
+                confirmButton = { TextButton(onClick = { syncPlaylist() }, enabled = playlistPin.length in 4..8) { Text("DESBLOQUEAR", color = BlueLight) } },
                 dismissButton = { TextButton(onClick = { showPlaylistPinDialog = false; playlistPin = ""; message = "Lista protegida con PIN." }) { Text("CANCELAR", color = Muted) } }
             )
         }
@@ -980,7 +980,7 @@ if (showPlaylistPinDialog) {
                     ) {
                         Text(
                             "SALIR",
-                            color = GreenLight,
+                            color = BlueLight,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -1126,12 +1126,12 @@ private fun HomeTile(
         modifier = modifier
             .fillMaxWidth()
             .background(
-                if (selected) Color(0xFF39FF88) else Color(0xFF00C853),
+                if (selected) Color(0xFF40A9FF) else Color(0xFF2196F3),
                 RoundedCornerShape(13.dp)
             )
             .border(
                 width = if (selected) 3.dp else 1.dp,
-                color = if (selected) White else Color(0xFF007A36),
+                color = if (selected) White else Color(0xFF1565C0),
                 shape = RoundedCornerShape(13.dp)
             )
             .onFocusChanged { if (it.isFocused) onSelected() }
@@ -1205,7 +1205,7 @@ private fun ChannelScreen(
             if (showFolders && selectedFolder != null) {
                 Text(
                     "‹ VOLVER A CARPETAS",
-                    color = GreenLight,
+                    color = BlueLight,
                     modifier = Modifier
                         .clickable { selectedFolder = null }
                         .padding(vertical = 12.dp),
@@ -1244,7 +1244,7 @@ private fun ChannelScreen(
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium
                                 )
-                                Text("${folder.second.size}", color = GreenLight, fontSize = 13.sp)
+                                Text("${folder.second.size}", color = BlueLight, fontSize = 13.sp)
                             }
                         }
                     } else {
@@ -1272,7 +1272,7 @@ private fun ChannelScreen(
                                 )
                                 Text(
                                     if (favorites.contains(channel.address)) "★" else "☆",
-                                    color = GreenLight,
+                                    color = BlueLight,
                                     modifier = Modifier.clickable { onFavorite(channel) },
                                     fontSize = 20.sp
                                 )
@@ -1333,7 +1333,7 @@ private fun EpgInfo(
     ) {
         Text(
             "GUÍA DE PROGRAMACIÓN",
-            color = GreenLight,
+            color = BlueLight,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
         )
@@ -1355,7 +1355,7 @@ private fun EpgInfo(
 
             else -> {
                 schedule.current?.let { program ->
-                    Text("AHORA", color = GreenLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("AHORA", color = BlueLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text(program.title, color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text(
                         "${formatProgramTime(program.start, timeFormat)} - ${formatProgramTime(program.stop, timeFormat)}",
@@ -1369,7 +1369,7 @@ private fun EpgInfo(
 
                 schedule.next?.let { program ->
                     Spacer(Modifier.height(4.dp))
-                    Text("A CONTINUACIÓN", color = GreenLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("A CONTINUACIÓN", color = BlueLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text(program.title, color = White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     Text(
                         "${formatProgramTime(program.start)} - ${formatProgramTime(program.stop)}",
@@ -1467,7 +1467,7 @@ private fun PlaylistScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("CAMBIAR LISTA", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("AÑADIR LISTA M3U", color = GreenLight, fontWeight = FontWeight.Bold)
+        Text("AÑADIR LISTA M3U", color = BlueLight, fontWeight = FontWeight.Bold)
 
         CompositionLocalProvider(LocalTextStyle provides TextStyle(color = Color.White, fontSize = 16.sp)) {
             OutlinedTextField(
@@ -1488,15 +1488,15 @@ private fun PlaylistScreen(
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = onAdd, enabled = !loading && playlistUrl.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = Green)) {
+                colors = ButtonDefaults.buttonColors(containerColor = Blue)) {
                 Text("GUARDAR LISTA", color = White)
             }
             Button(onClick = onLoad, enabled = !loading && playlistUrl.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = Green)) {
+                colors = ButtonDefaults.buttonColors(containerColor = Blue)) {
                 Text("CARGAR", color = White)
             }
             Button(onClick = onSync, enabled = !loading,
-                colors = ButtonDefaults.buttonColors(containerColor = Green)) {
+                colors = ButtonDefaults.buttonColors(containerColor = Blue)) {
                 Text("SINCRONIZAR", color = White)
             }
         }
@@ -1506,11 +1506,11 @@ private fun PlaylistScreen(
             enabled = !loading,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("IMPORTAR ARCHIVO M3U DEL DISPOSITIVO", color = GreenLight)
+            Text("IMPORTAR ARCHIVO M3U DEL DISPOSITIVO", color = BlueLight)
         }
 
         Divider(color = Color.DarkGray)
-        Text("MIS LISTAS GUARDADAS", color = GreenLight, fontWeight = FontWeight.Bold)
+        Text("MIS LISTAS GUARDADAS", color = BlueLight, fontWeight = FontWeight.Bold)
         if (savedPlaylists.isEmpty()) {
             Text("Todavía no has guardado ninguna lista.", color = Muted)
         } else {
@@ -1524,14 +1524,14 @@ private fun PlaylistScreen(
                             Text(item.name, color = White, fontWeight = FontWeight.Bold)
                             Text(item.url, color = Muted, fontSize = 11.sp, maxLines = 1)
                         }
-                        TextButton(onClick = { onSelectSaved(item) }) { Text("ABRIR", color = GreenLight) }
-                        TextButton(onClick = { onDeleteSaved(item) }) { Text("BORRAR", color = GreenLight) }
+                        TextButton(onClick = { onSelectSaved(item) }) { Text("ABRIR", color = BlueLight) }
+                        TextButton(onClick = { onDeleteSaved(item) }) { Text("BORRAR", color = BlueLight) }
                     }
                 }
             }
         }
         if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        if (message.isNotBlank()) Text(message, color = GreenLight)
+        if (message.isNotBlank()) Text(message, color = BlueLight)
     }
 }
 
@@ -1558,7 +1558,7 @@ private fun AccountScreen(
         ) {
             Card(
                 modifier = Modifier.weight(1f),
-                colors = CardDefaults.cardColors(containerColor = Green),
+                colors = CardDefaults.cardColors(containerColor = Blue),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(
@@ -1587,7 +1587,7 @@ private fun AccountScreen(
 
             Card(
                 modifier = Modifier.weight(1f),
-                colors = CardDefaults.cardColors(containerColor = Green),
+                colors = CardDefaults.cardColors(containerColor = Blue),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(
@@ -1618,7 +1618,7 @@ private fun AccountScreen(
         Button(
             onClick = onSave,
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.buttonColors(containerColor = Green)
+            colors = ButtonDefaults.buttonColors(containerColor = Blue)
         ) {
             Text("GUARDAR ID Y KEY", color = White, fontWeight = FontWeight.Bold)
         }
@@ -1626,13 +1626,13 @@ private fun AccountScreen(
         OutlinedButton(
             onClick = onGenerateCodes,
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = GreenLight)
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = BlueLight)
         ) {
             Text("GENERAR NUEVOS CÓDIGOS")
         }
 
         if (message.isNotBlank()) {
-            Text(message, color = GreenLight, fontSize = 14.sp)
+            Text(message, color = BlueLight, fontSize = 14.sp)
         }
     }
 }
@@ -1699,17 +1699,17 @@ private fun SettingsScreen(
                     pair.forEach { item ->
                         Card(
                             Modifier.weight(1f).clickable { selectedSettingsSection = item.first },
-                            colors = CardDefaults.cardColors(containerColor = Green),
+                            colors = CardDefaults.cardColors(containerColor = Blue),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Column(
                                 Modifier.fillMaxWidth().padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("▦", color = GreenLight, fontSize = 26.sp)
+                                Text("▦", color = BlueLight, fontSize = 26.sp)
                                 Text(item.first, color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Text(item.second, color = White.copy(alpha = 0.88f), fontSize = 12.sp)
-                                Text("ABRIR  ›", color = GreenLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("ABRIR  ›", color = BlueLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -1718,7 +1718,7 @@ private fun SettingsScreen(
             }
         } else {
             TextButton(onClick = { selectedSettingsSection = null }) {
-                Text("‹ VOLVER A AJUSTES", color = GreenLight, fontWeight = FontWeight.Bold)
+                Text("‹ VOLVER A AJUSTES", color = BlueLight, fontWeight = FontWeight.Bold)
             }
             Text(selectedSettingsSection!!, color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
@@ -1726,7 +1726,7 @@ private fun SettingsScreen(
         if (selectedSettingsSection == "GESTIÓN DE LISTAS") {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("GESTIÓN DE LISTAS", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("GESTIÓN DE LISTAS", color = BlueLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     SettingsActionRow("Añadir lista", "Guardar una nueva URL M3U", onManagePlaylists)
                     Divider(color = Color.DarkGray)
                     SettingsActionRow("Cambiar lista", "Abrir una lista guardada", onManagePlaylists)
@@ -1737,7 +1737,7 @@ private fun SettingsScreen(
         if (selectedSettingsSection == "HISTORIAL") {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("HISTORIAL", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("HISTORIAL", color = BlueLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     SettingsInfoRow("Canales vistos", channelHistoryCount.toString())
                     SettingsActionRow("Borrar historial de canales", "Eliminar los últimos canales reproducidos", onClearChannelHistory)
                     SettingsInfoRow("Películas vistas", movieHistoryCount.toString())
@@ -1751,13 +1751,13 @@ private fun SettingsScreen(
         if (selectedSettingsSection == "REPRODUCCIÓN") {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("REPRODUCCIÓN", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("REPRODUCCIÓN", color = BlueLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     SettingsInfoRow("Motor de reproducción", "ExoPlayer")
                     SettingsSwitchRow("Usar reproductor externo", "Abrir los canales seleccionados con otra aplicación", externalPlayerEnabled, onExternalPlayerEnabledChange)
                     SettingsActionRow("Abrir ahora con reproductor externo", if (selectedChannelName.isBlank()) "Selecciona primero un canal" else "Abrir $selectedChannelName en otra aplicación", onOpenExternalPlayer)
                     SettingsSwitchRow("Subtítulos", "Mostrar subtítulos cuando el stream los incluya", subtitlesEnabled, onSubtitlesEnabledChange)
                     Divider(color = Color.DarkGray)
-                    Text("FORMATO DE STREAM", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("FORMATO DE STREAM", color = BlueLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("Automático", "HLS", "MPEG-TS").forEach { option ->
                             FilterChip(selected = streamFormat == option, onClick = { onStreamFormatChange(option) }, label = { Text(option) })
@@ -1765,7 +1765,7 @@ private fun SettingsScreen(
                     }
                     SettingsInfoRow("Pantalla completa", "Desde el reproductor")
                     SettingsInfoRow("Guía de programación", "XMLTV")
-                    Text("FORMATO DE HORA", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("FORMATO DE HORA", color = BlueLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("24 h", "12 h").forEach { option ->
                             FilterChip(selected = timeFormat == option, onClick = { onTimeFormatChange(option) }, label = { Text(option) })
@@ -1779,14 +1779,14 @@ private fun SettingsScreen(
         if (selectedSettingsSection == "INTERFAZ") {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("INTERFAZ", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("TIPO DE DISPOSITIVO", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("INTERFAZ", color = BlueLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("TIPO DE DISPOSITIVO", color = BlueLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Automático", "TV", "Móvil").forEach { option ->
                             FilterChip(selected = deviceType == option, onClick = { onDeviceTypeChange(option) }, label = { Text(option) })
                         }
                     }
-                    Text("DISEÑO DE LISTAS", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("DISEÑO DE LISTAS", color = BlueLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Lista", "Compacta").forEach { option ->
                             FilterChip(selected = channelLayout == option, onClick = { onChannelLayoutChange(option) }, label = { Text(option) })
@@ -1797,7 +1797,7 @@ private fun SettingsScreen(
                     SettingsInfoRow("Favoritos", "Guardados en este dispositivo")
                     SettingsSwitchRow("Orden alfabético", "Ordenar canales por nombre", sortChannels, onSortChannelsChange)
                     Divider(color = Color.DarkGray)
-                    Text("OCULTAR SECCIONES", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("OCULTAR SECCIONES", color = BlueLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     SettingsSwitchRow("TV en directo", "Ocultar del menú lateral", hideLiveCategories, onHideLiveCategoriesChange)
                     SettingsSwitchRow("Películas", "Ocultar del menú lateral", hideVodCategories, onHideVodCategoriesChange)
                     SettingsSwitchRow("Series", "Ocultar del menú lateral", hideSeriesCategories, onHideSeriesCategoriesChange)
@@ -1808,14 +1808,14 @@ private fun SettingsScreen(
         if (selectedSettingsSection == "CONEXIÓN Y AYUDA") {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("CONEXIÓN Y AYUDA", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("CONEXIÓN Y AYUDA", color = BlueLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     SettingsInfoRow("Listas IPTV", "Gestionar desde CAMBIAR LISTA")
                     SettingsInfoRow("VPN", "Gestionar desde el apartado VPN")
                     SettingsActionRow("Actualizar ahora", "Descargar los últimos canales y contenidos del portal", onUpdateNow)
                 }
             }
         }
-        if (message.isNotBlank()) Text(message, color = GreenLight, fontSize = 14.sp)
+        if (message.isNotBlank()) Text(message, color = BlueLight, fontSize = 14.sp)
     }
 }
 
@@ -1833,7 +1833,7 @@ private fun SettingsActionRow(
             Text(title, color = White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(description, color = Muted, fontSize = 12.sp)
         }
-        Text("ABRIR  ›", color = GreenLight, fontWeight = FontWeight.Bold)
+        Text("ABRIR  ›", color = BlueLight, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -1879,25 +1879,25 @@ private fun VPNScreen(
 
         Text(
             if (vpnActive) "VPN ACTIVA" else "VPN DESCONECTADA",
-            color = if (vpnActive) GreenLight else Muted
+            color = if (vpnActive) BlueLight else Muted
         )
 
         Button(
             onClick = onOpenSurfshark,
-            colors = ButtonDefaults.buttonColors(containerColor = Green)
+            colors = ButtonDefaults.buttonColors(containerColor = Blue)
         ) {
             Text("ABRIR SURFSHARK", color = White)
         }
 
         Button(
             onClick = onCheck,
-            colors = ButtonDefaults.buttonColors(containerColor = Green)
+            colors = ButtonDefaults.buttonColors(containerColor = Blue)
         ) {
             Text("COMPROBAR VPN", color = White)
         }
 
         if (message.isNotBlank()) {
-            Text(message, color = GreenLight)
+            Text(message, color = BlueLight)
         }
     }
 }
