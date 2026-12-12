@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
@@ -230,7 +231,9 @@ fun AndaluciaTV() {
     }
 
     val exoPlayer = remember {
-        ExoPlayer.Builder(context).build()
+        val renderersFactory = DefaultRenderersFactory(context)
+            .setEnableDecoderFallback(true)
+        ExoPlayer.Builder(context, renderersFactory).build()
     }
 
     // Atrás en pantalla completa: vuelve al reproductor normal.
@@ -921,6 +924,9 @@ if (showPlaylistPinDialog) {
                         PlayerView(viewContext).apply {
                             player = exoPlayer
                             useController = true
+                            controllerShowTimeoutMs = 3000
+                            controllerAutoShow = true
+                            controllerHideOnTouch = true
                             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                             setShutterBackgroundColor(android.graphics.Color.BLACK)
                             setKeepContentOnPlayerReset(true)
@@ -1426,6 +1432,9 @@ private fun PlayerScreen(
                 },
                 update = { playerView ->
                     playerView.player = exoPlayer
+                    playerView.controllerShowTimeoutMs = 3000
+                    playerView.controllerAutoShow = true
+                    playerView.controllerHideOnTouch = true
                     playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                 }
             )
