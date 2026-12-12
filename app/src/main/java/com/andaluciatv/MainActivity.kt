@@ -511,35 +511,9 @@ fun AndaluciaTV() {
                     "Lista cargada: ${result.size} contenidos"
                 }
 
-                if (epgUrl.isNotBlank() && result.isNotEmpty()) {
-                    epgLoading = true
-                    epgMessage = "Descargando guía de programación..."
-
-                    try {
-                        val guide = withContext(Dispatchers.IO) {
-                            downloadEpg(epgUrl, result)
-                        }
-
-                        epgPrograms = guide
-                        epgCache[epgCacheKey(url)] = guide
-
-                        epgMessage = if (guide.isEmpty()) {
-                            "Guía descargada, pero no se encontraron coincidencias con los canales."
-                        } else {
-                            "Guía EPG cargada correctamente."
-                        }
-                    } catch (e: Exception) {
-                        epgMessage = "No se pudo cargar la guía: ${e.message}"
-                    } finally {
-                        epgLoading = false
-                    }
-                } else {
-                    epgMessage = if (epgUrl.isBlank()) {
-                        "No hay una URL EPG configurada."
-                    } else {
-                        "No hay canales para consultar."
-                    }
-                }
+                epgPrograms = emptyMap()
+                epgLoading = false
+                epgMessage = ""
             } catch (e: Exception) {
                 message = "Error al cargar la lista: ${e.message}"
             }
@@ -597,7 +571,7 @@ fun AndaluciaTV() {
                 playlistPin = ""
                 playlistName = result.name
                 playlistUrl = result.url
-                epgUrl = result.epg
+                epgUrl = ""
                 saveSettings()
                 loadPlaylist(result.url, forceRefresh = true)
             } catch (e: Exception) {
@@ -1396,16 +1370,6 @@ private fun ChannelScreen(
                 PlayerTrackInfoPanel(exoPlayer = exoPlayer)
             }
 
-            if (title == "TV EN DIRECTO" && selectedChannel != null) {
-                Spacer(Modifier.height(12.dp))
-                EpgInfo(
-                    channel = selectedChannel,
-                    schedule = epgPrograms[epgLookupKey(selectedChannel)],
-                    loading = epgLoading,
-                    message = epgMessage,
-                    timeFormat = timeFormat
-                )
-            }
         }
     }
 }
@@ -2052,7 +2016,6 @@ private fun SettingsScreen(
                         }
                     }
                     SettingsInfoRow("Pantalla completa", "Desde el reproductor")
-                    SettingsInfoRow("Guía de programación", "XMLTV")
                     Text("FORMATO DE HORA", color = RedLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("24 h", "12 h").forEach { option ->
