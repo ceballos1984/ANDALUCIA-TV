@@ -41,6 +41,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
@@ -146,6 +147,7 @@ fun AndaluciaTV() {
 
     var channelLayout by rememberSaveable { mutableStateOf(preferences.getString("channel_layout", "Lista") ?: "Lista") }
     var timeFormat by rememberSaveable { mutableStateOf(preferences.getString("time_format", "24 h") ?: "24 h") }
+    var streamFormat by rememberSaveable { mutableStateOf(preferences.getString("stream_format", "Automático") ?: "Automático") }
     var sortChannels by rememberSaveable {
         mutableStateOf(preferences.getBoolean("sort_channels", false))
     }
@@ -242,11 +244,11 @@ fun AndaluciaTV() {
         }
     }
 
-    LaunchedEffect(selectedChannel?.address) {
+    LaunchedEffect(selectedChannel?.address, streamFormat) {
         val channel = selectedChannel
 
         if (channel != null) {
-            exoPlayer.setMediaItem(MediaItem.fromUri(channel.address))
+            exoPlayer.setMediaItem(buildStreamMediaItem(channel, streamFormat))
             exoPlayer.prepare()
             exoPlayer.playWhenReady = autoplay
         } else {
@@ -314,6 +316,7 @@ fun AndaluciaTV() {
             .putString("epg_url", epgUrl)
             .putString("channel_layout", channelLayout)
             .putString("time_format", timeFormat)
+            .putString("stream_format", streamFormat)
             .putBoolean("sort_channels", sortChannels)
             .putBoolean("autoplay", autoplay)
             .putBoolean("hide_live_categories", hideLiveCategories)
@@ -678,6 +681,8 @@ fun AndaluciaTV() {
                             onClearChannelHistory = { clearChannelHistory() },
                             channelLayout = channelLayout,
                             timeFormat = timeFormat,
+                            streamFormat = streamFormat,
+                            onStreamFormatChange = { streamFormat = it; saveSettings(); selectedChannel?.let { channel -> exoPlayer.setMediaItem(buildStreamMediaItem(channel, streamFormat)); exoPlayer.prepare(); exoPlayer.playWhenReady = autoplay } },
                             onTimeFormatChange = { timeFormat = it; saveSettings() },
                             onChannelLayoutChange = { channelLayout = it; saveSettings() },
                             sortChannels = sortChannels,
@@ -1210,6 +1215,17 @@ private fun EpgInfo(
     }
 }
 
+private fun buildStreamMediaItem(channel: TVChannel, streamFormat: String): MediaItem {
+    val mimeType = when (streamFormat) {
+        "HLS" -> MimeTypes.APPLICATION_M3U8
+        "MPEG-TS" -> MimeTypes.VIDEO_MP2T
+        else -> null
+    }
+    return MediaItem.Builder().setUri(channel.address).apply {
+        if (mimeType != null) setMimeType(mimeType)
+    }.build()
+}
+
 private fun formatProgramTime(timestamp: Long, timeFormat: String = "24 h"): String {
     val pattern = if (timeFormat == "12 h") "hh:mm a" else "HH:mm"
     return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(timestamp))
@@ -1352,6 +1368,8 @@ private fun SettingsScreen(
     onClearChannelHistory: () -> Unit,
     channelLayout: String,
     timeFormat: String,
+    streamFormat: String,
+    onStreamFormatChange: (String) -> Unit,
     onTimeFormatChange: (String) -> Unit,
     onChannelLayoutChange: (String) -> Unit,
     sortChannels: Boolean,
@@ -1487,6 +1505,12 @@ private fun SettingsScreen(
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("REPRODUCCIÓN", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 SettingsInfoRow("Motor de reproducción", "ExoPlayer")
+                Text("FORMATO DE STREAM", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Automático", "HLS", "MPEG-TS").forEach { option ->
+                        FilterChip(selected = streamFormat == option, onClick = { onStreamFormatChange(option) }, label = { Text(option) })
+                    }
+                }
                 SettingsInfoRow("Pantalla completa", "Desde el reproductor")
                 SettingsInfoRow("Guía de programación", "XMLTV")
                 Text("FORMATO DE HORA", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
