@@ -646,6 +646,7 @@ fun AndaluciaTV() {
                         "AJUSTES" -> SettingsScreen(
                             deviceId = deviceId,
                             deviceKey = deviceKey,
+                            onManagePlaylists = { currentSection = "CAMBIAR LISTA" },
                             sortChannels = sortChannels,
                             autoplay = autoplay,
                             hideLiveCategories = hideLiveCategories,
@@ -1308,6 +1309,7 @@ private fun PlaylistScreen(
 private fun SettingsScreen(
     deviceId: String,
     deviceKey: String,
+    onManagePlaylists: () -> Unit,
     sortChannels: Boolean,
     autoplay: Boolean,
     hideLiveCategories: Boolean,
@@ -1325,7 +1327,7 @@ private fun SettingsScreen(
     message: String
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(12.dp),
+        modifier = Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("AJUSTES", color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -1414,6 +1416,19 @@ private fun SettingsScreen(
             shape = RoundedCornerShape(14.dp)
         ) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("GESTIÓN DE LISTAS", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                SettingsActionRow("Añadir lista", "Guardar una nueva URL M3U", onManagePlaylists)
+                Divider(color = Color.DarkGray)
+                SettingsActionRow("Cambiar lista", "Abrir una lista guardada", onManagePlaylists)
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Panel),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("REPRODUCCIÓN", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 SettingsInfoRow("Motor de reproducción", "ExoPlayer")
                 SettingsInfoRow("Pantalla completa", "Desde el reproductor")
@@ -1457,6 +1472,24 @@ private fun SettingsScreen(
         if (message.isNotBlank()) {
             Text(message, color = GreenLight, fontSize = 14.sp)
         }
+    }
+}
+
+@Composable
+private fun SettingsActionRow(
+    title: String,
+    description: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(description, color = Muted, fontSize = 12.sp)
+        }
+        Text("ABRIR  ›", color = GreenLight, fontWeight = FontWeight.Bold)
     }
 }
 
