@@ -165,6 +165,10 @@ fun AndaluciaTV() {
     var deviceKey by rememberSaveable {
         mutableStateOf(preferences.getString("device_key", "") ?: "")
     }
+    var pairingCode by rememberSaveable {
+        mutableStateOf(preferences.getString("pairing_code", null) ?: String.format(Locale.US, "%06d", SecureRandom().nextInt(1_000_000)))
+    }
+    LaunchedEffect(pairingCode) { preferences.edit().putString("pairing_code", pairingCode).apply() }
     var playlistUrl by rememberSaveable {
         mutableStateOf(preferences.getString("playlist_url", "") ?: "")
     }
@@ -561,6 +565,11 @@ fun AndaluciaTV() {
                     syncDevice(deviceId, deviceKey, androidDeviceId, pairingCode)
                 }
 
+                if (result.pairingPending) {
+                    message = "Código de vinculación: $pairingCode. Introdúcelo en el portal web y pulsa RECARGAR PORTAL."
+                    loading = false
+                    return@launch
+                }
                 deviceId = result.deviceId
                 deviceKey = result.deviceKey
                 playlistProtected = result.pinProtected
