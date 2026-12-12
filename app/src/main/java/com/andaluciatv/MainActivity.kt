@@ -406,13 +406,13 @@ fun AndaluciaTV() {
         message = "Lista eliminada."
     }
 
-    fun loadPlaylist(url: String) {
+    fun loadPlaylist(url: String, forceRefresh: Boolean = false) {
         scope.launch {
             loading = true
             message = "Cargando lista..."
 
             try {
-                val cached = playlistCache[url]
+                val cached = if (forceRefresh) null else playlistCache[url]
                 val result = cached ?: withContext(Dispatchers.IO) {
                     downloadM3U(url)
                 }.also { playlistCache[url] = it }
@@ -509,7 +509,7 @@ fun AndaluciaTV() {
                 playlistUrl = result.second
                 epgUrl = result.third
                 saveSettings()
-                loadPlaylist(result.second)
+                loadPlaylist(result.second, forceRefresh = true)
             } catch (e: Exception) {
                 message = "Error de sincronización: ${e.message}"
                 loading = false
@@ -745,7 +745,7 @@ fun AndaluciaTV() {
                             onManagePlaylists = { currentSection = "CAMBIAR LISTA" },
                             onUpdateNow = {
                                 if (deviceId.matches(Regex("\\d{6}")) && deviceKey.matches(Regex("\\d{6}"))) syncPlaylist()
-                                else if (playlistUrl.isNotBlank()) loadPlaylist(playlistUrl)
+                                else if (playlistUrl.isNotBlank()) loadPlaylist(playlistUrl, forceRefresh = true)
                                 else { currentSection = "CAMBIAR LISTA"; message = "Configura tu portal para actualizar los contenidos." }
                             },
                             channelHistoryCount = channelHistory.size,
