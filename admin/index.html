@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ANDALUCÍA TV - Administración</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>body{padding:0;background:#0b0d12;color:#f5f6fa;font-family:Arial,sans-serif}header{background:#121722;border:0;border-bottom:1px solid #293142;border-radius:0;padding:18px 24px;display:flex;justify-content:space-between}header h1,h2{color:#ff5962}header p{color:#aab2c2}main{max-width:none;margin:0;padding:24px}#panel{display:grid;grid-template-columns:400px minmax(0,1fr);gap:30px;align-items:start}#panel>p,#panel>button{display:none}.admin-sidebar{background:#121722;border:1px solid #293142;border-radius:16px;padding:26px;position:sticky;top:18px}.admin-sidebar h3{color:#ff5962;font-size:19px}.admin-nav{display:flex;flex-direction:column;gap:14px}.admin-nav button{margin:0;text-align:left;background:transparent;color:#cbd2df;border:1px solid transparent;border-radius:14px;padding:30px 24px;font-size:22px;font-weight:700;min-height:92px}.admin-nav button.active,.admin-nav button:hover{background:#29202a;border-color:#87343d;color:white}.admin-nav .logout-button{background:#159447;color:white;border:0;text-align:center;margin-top:16px;font-size:22px;min-height:92px}.admin-nav .logout-button:hover{background:#20b65a}.admin-content{min-width:0}.admin-content section{background:#121722;border:1px solid #293142;border-radius:12px;padding:20px;margin:0 0 18px}.admin-content h2{margin-top:0}input,select{background:#0b0d12;color:white;border:1px solid #394355}button{background:#159447;color:white;border:0}button:hover{background:#20b65a}.item{background:#1b2432;border:1px solid #303b4d}.small{color:#aab5c7}.blocked{background:#702d38}#message{padding:12px 24px;color:#8ef0a9}.module-note{border:1px dashed #465166;border-radius:9px;padding:15px;color:#b9c3d3;background:#0e131d}.module-note strong{color:#ff727a}.hidden{display:none!important}@media(max-width:760px){#panel{grid-template-columns:1fr}.admin-sidebar{position:static}.admin-nav{display:grid;grid-template-columns:1fr 1fr}main{padding:14px}}</style>
+<style>body{padding:0;background:#0b0d12;color:#f5f6fa;font-family:Arial,sans-serif}header{background:#121722;border:0;border-bottom:1px solid #293142;border-radius:0;padding:18px 24px;display:flex;justify-content:space-between}header h1,h2{color:#ff5962}header p{color:#aab2c2}main{max-width:none;margin:0;padding:24px}#panel{display:grid;grid-template-columns:400px minmax(0,1fr);gap:30px;align-items:start}#panel>p,#panel>button{display:none}.admin-sidebar{background:#121722;border:1px solid #293142;border-radius:16px;padding:26px;position:sticky;top:18px}.admin-sidebar h3{color:#ff5962;font-size:19px}.admin-nav{display:flex;flex-direction:column;gap:14px}.admin-nav button{margin:0;text-align:left;background:transparent;color:#cbd2df;border:1px solid transparent;border-radius:14px;padding:30px 24px;font-size:22px;font-weight:700;min-height:92px}.admin-nav button.active,.admin-nav button:hover{background:#29202a;border-color:#87343d;color:white}.admin-nav .logout-button{background:#159447;color:white;border:0;text-align:center;margin-top:16px;font-size:22px;min-height:92px}.admin-nav .logout-button:hover{background:#20b65a}.admin-content{min-width:0}.admin-content section{background:#121722;border:1px solid #293142;border-radius:12px;padding:20px;margin:0 0 18px}.admin-content h2{margin-top:0}input,select{background:#0b0d12;color:white;border:1px solid #394355}button{background:#159447;color:white;border:0}button:hover{background:#20b65a}.item{background:#1b2432;border:1px solid #303b4d}table{width:100%;border-collapse:collapse;min-width:760px}th,td{padding:10px;border-bottom:1px solid #303b4d;text-align:left}th{color:#ff727a}td button{margin:3px;padding:8px 10px}.table-wrap{overflow-x:auto}.device-search{width:100%;padding:12px;margin:10px 0 16px;border-radius:8px}.small{color:#aab5c7}.blocked{background:#702d38}#message{padding:12px 24px;color:#8ef0a9}.module-note{border:1px dashed #465166;border-radius:9px;padding:15px;color:#b9c3d3;background:#0e131d}.module-note strong{color:#ff727a}.hidden{display:none!important}@media(max-width:760px){#panel{grid-template-columns:1fr}.admin-sidebar{position:static}.admin-nav{display:grid;grid-template-columns:1fr 1fr}main{padding:14px}}</style>
 </head>
 <body>
 <header><div><h1>ANDALUCÍA TV</h1><p>Panel privado de administración</p></div><span class="small">ADMINISTRACIÓN</span></header>
@@ -18,13 +18,13 @@
 <button onclick="login()">ENTRAR</button>
 </section>
 </div>
-<div id="panel" class="hidden"><aside class="admin-sidebar"><h3>MENÚ PRINCIPAL</h3><nav class="admin-nav" id="adminNav"><button class="active" data-page="devicesPage">MAC Users</button><button data-page="playlistsPage">Listas y PIN</button><button class="logout-button" onclick="logout()">Cerrar sesión</button></nav></aside><div class="admin-content"><div id="devicesPage"><section><h2>MAC Users / Dispositivos</h2><p class="small">Gestión de dispositivos registrados mediante DEVICE ID y DEVICE KEY.</p><section>
+<div id="panel" class="hidden"><aside class="admin-sidebar"><h3>MENÚ PRINCIPAL</h3><nav class="admin-nav" id="adminNav"><button class="active" data-page="devicesPage">MAC Users</button><button data-page="playlistsPage">Listas y PIN</button><button class="logout-button" onclick="logout()">Cerrar sesión</button></nav></aside><div class="admin-content"><div id="devicesPage"><section><h2>Dispositivos</h2><p class="small">Gestión de dispositivos registrados mediante DEVICE ID y DEVICE KEY.</p><section>
 <h2>Registrar dispositivo</h2>
-<input id="deviceName" placeholder="Nombre del dispositivo">
+<input id="deviceEditId" type="hidden"><input id="deviceName" placeholder="Título / nombre del dispositivo">\n<input id="deviceUsername" placeholder="Username (opcional)">\n<input id="deviceDns" placeholder="DNS / servidor (opcional)">
 <input id="deviceIdInput" inputmode="numeric" maxlength="6" placeholder="DEVICE ID de la app (4-6 números)">
 <input id="deviceKeyInput" inputmode="numeric" maxlength="6" placeholder="DEVICE KEY de la app (4-6 números)">
 <p class="small">Copia el ID y la KEY desde Ajustes en la app y pégalos aquí.</p>
-<button onclick="addDevice()">REGISTRAR DISPOSITIVO</button>
+<button id="saveDeviceButton" onclick="addDevice()">REGISTRAR DISPOSITIVO</button> <button id="cancelDeviceEdit" class="blocked hidden" onclick="cancelDeviceEdit()">CANCELAR</button>
 <div id="newDevice"></div>
 </section></div><div id="playlistsPage" class="hidden"><section><h2>Playlists</h2><p class="small">Asigna listas M3U o credenciales Xtream a cada dispositivo.</p><section>
 <h2>Asignar lista M3U o Xtream Codes</h2>
@@ -116,45 +116,67 @@ function generateDeviceKey(){
  return String(100000+(random[0]%900000));
 }
 /* DISPOSITIVOS */
+let cachedDevices=[];
 async function loadDevices(){
  const {data,error}=await db.from("devices")
-  .select("id,device_id,device_name,active,created_at")
+  .select("id,device_id,device_name,username,dns,is_trial,active,created_at")
   .order("created_at",{ascending:false});
- if(error){
-  msg("Error al cargar dispositivos: "+error.message);
-  return;
- }
+ if(error){msg("Error al cargar dispositivos: "+error.message);return;}
+ cachedDevices=data||[];
+ const {data:protectedLists}=await db.from("playlists").select("device_id,pin_hash").not("pin_hash","is",null);
+ const protectedIds=new Set((protectedLists||[]).filter(p=>p.pin_hash).map(p=>p.device_id));
  const container=document.getElementById("devices");
  const select=document.getElementById("deviceSelect");
  container.replaceChildren();
  select.replaceChildren(new Option("Selecciona un dispositivo",""));
- (data||[]).forEach(d=>{
-  const item=document.createElement("div");
-  item.className="item";
-  const title=document.createElement("p");
-  title.textContent=(d.device_name||"Dispositivo")+" — ID: "+d.device_id;
-  const status=document.createElement("p");
-  status.className="status";
-  status.textContent=d.active?"ESTADO: ACTIVO":"ESTADO: BLOQUEADO";
-  const button=document.createElement("button");
-  button.textContent=d.active?"BLOQUEAR DISPOSITIVO":"ACTIVAR DISPOSITIVO";
-  if(!d.active) button.classList.add("blocked");
-  button.addEventListener("click",()=>{
-   toggleDevice(d.id,d.active,button);
-  });
-  const remove=document.createElement("button");
-  remove.textContent="BORRAR CUENTA";
-  remove.className="blocked";
-  remove.addEventListener("click",()=>deleteDevice(d.id,d.device_name||d.device_id));
-  item.append(title,status,button,remove);
-  container.appendChild(item);
-  if(d.active){
-   select.add(new Option(d.device_name||d.device_id,d.id));
-  }
+ const table=document.createElement("table");
+ const head=document.createElement("thead");
+ const hr=document.createElement("tr");
+ ["Title","DEVICE ID","Username","Protect This","DNS","Estado","Acciones"].forEach(t=>{const th=document.createElement("th");th.textContent=t;hr.appendChild(th);});
+ head.appendChild(hr);table.appendChild(head);
+ const body=document.createElement("tbody");
+ cachedDevices.forEach(d=>{
+  const tr=document.createElement("tr");
+  const values=[d.device_name||"Dispositivo",d.device_id,d.username||"—",protectedIds.has(d.id)?"YES":"NO",d.dns||"—",d.active?"ACTIVO":"BLOQUEADO"+(d.is_trial?" · TRIAL PERMANENTE":"")];
+  values.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===5&&d.is_trial)td.textContent=(d.active?"ACTIVO":"BLOQUEADO")+" · TRIAL PERMANENTE";tr.appendChild(td);});
+  const actions=document.createElement("td");
+  const edit=document.createElement("button");edit.textContent="EDIT";edit.onclick=()=>editDevice(d);
+  const trial=document.createElement("button");trial.textContent=d.is_trial?"TRIAL ✓":"TRIAL";trial.disabled=!!d.is_trial;trial.onclick=()=>setDeviceTrial(d.id);
+  const toggle=document.createElement("button");toggle.textContent=d.active?"BLOQUEAR":"ACTIVAR";toggle.onclick=()=>toggleDevice(d.id,d.active,toggle);
+  const remove=document.createElement("button");remove.textContent="DELETE";remove.className="blocked";remove.onclick=()=>deleteDevice(d.id,d.device_name||d.device_id);
+  actions.append(edit,trial,toggle,remove);tr.appendChild(actions);body.appendChild(tr);
+  if(d.active)select.add(new Option(d.device_name||d.device_id,d.id));
  });
- if(!data||!data.length){
-  container.textContent="Todavía no hay dispositivos.";
- }
+ table.appendChild(body);container.appendChild(table);
+ if(!cachedDevices.length)container.textContent="Todavía no hay dispositivos.";
+ filterDevices();
+}
+function filterDevices(){
+ const q=(document.getElementById("deviceSearch")?.value||"").trim().toLowerCase();
+ document.querySelectorAll("#devices tbody tr").forEach(tr=>tr.classList.toggle("hidden",!tr.textContent.toLowerCase().includes(q)));
+}
+function editDevice(d){
+ document.getElementById("deviceEditId").value=d.id;
+ document.getElementById("deviceName").value=d.device_name||"";
+ document.getElementById("deviceUsername").value=d.username||"";
+ document.getElementById("deviceDns").value=d.dns||"";
+ document.getElementById("deviceIdInput").value=d.device_id||"";
+ document.getElementById("deviceKeyInput").value="";
+ document.getElementById("deviceKeyInput").placeholder="Nueva DEVICE KEY (opcional)";
+ document.getElementById("saveDeviceButton").textContent="GUARDAR CAMBIOS";
+ document.getElementById("cancelDeviceEdit").classList.remove("hidden");
+ document.getElementById("devicesPage").scrollIntoView({behavior:"smooth"});
+}
+function cancelDeviceEdit(){
+ ["deviceEditId","deviceName","deviceUsername","deviceDns","deviceIdInput","deviceKeyInput"].forEach(id=>document.getElementById(id).value="");
+ document.getElementById("deviceKeyInput").placeholder="DEVICE KEY de la app (4-6 números)";
+ document.getElementById("saveDeviceButton").textContent="REGISTRAR DISPOSITIVO";
+ document.getElementById("cancelDeviceEdit").classList.add("hidden");
+}
+async function setDeviceTrial(id){
+ const {data,error}=await db.from("devices").update({is_trial:true}).eq("id",id).eq("owner_id",currentUser.id).select("id");
+ if(error||!data||data.length!==1){msg("No se pudo activar Trial: "+(error?.message||"sin permisos"));return;}
+ await loadDevices();msg("Trial activado de forma permanente, sin fecha de caducidad.");
 }
 async function deleteDevice(id,name){
  if(!confirm("¿Borrar definitivamente la cuenta "+name+" y todas sus listas?"))return;
@@ -191,69 +213,44 @@ async function toggleDevice(id,currentActive,button){
  await refresh();
 }
 async function addDevice(){
+ const editId=document.getElementById("deviceEditId").value;
  const name=document.getElementById("deviceName").value.trim();
- if(!name){
-  msg("Escribe un nombre para el dispositivo.");
-  return;
- }
- msg("Generando ID y KEY...");
+ const username=document.getElementById("deviceUsername").value.trim();
+ const dns=document.getElementById("deviceDns").value.trim();
+ const deviceId=document.getElementById("deviceIdInput").value.trim();
+ const deviceKey=document.getElementById("deviceKeyInput").value.trim();
+ if(!name){msg("Escribe un título para el dispositivo.");return;}
+ if(!/^\\d{4,6}$/.test(deviceId)){msg("El DEVICE ID debe tener entre 4 y 6 números.");return;}
+ if(!editId&&!/^\\d{4,6}$/.test(deviceKey)){msg("La DEVICE KEY debe tener entre 4 y 6 números.");return;}
+ if(editId&&deviceKey&&!/^\\d{4,6}$/.test(deviceKey)){msg("La nueva DEVICE KEY debe tener entre 4 y 6 números.");return;}
+ msg(editId?"Guardando cambios...":"Registrando dispositivo...");
  try{
-  const deviceId=document.getElementById("deviceIdInput").value.trim();
-  const deviceKey=document.getElementById("deviceKeyInput").value.trim();
-  if(!/^\d{4,6}$/.test(deviceId)||!/^\d{4,6}$/.test(deviceKey)){msg("El ID y la KEY deben tener entre 4 y 6 números.");return;}
-  const {data:existing,error:checkError}=await db.from("devices").select("id").eq("device_id",deviceId).limit(1);
-  if(checkError)throw new Error("No se pudo comprobar el ID: "+checkError.message);
+  const {data:existing,error:checkError}=await db.from("devices").select("id").eq("device_id",deviceId).neq("id",editId||"00000000-0000-0000-0000-000000000000").limit(1);
+  if(checkError)throw new Error(checkError.message);
   if(existing&&existing.length){msg("Ese DEVICE ID ya está registrado.");return;}
-  const hashBuffer=await crypto.subtle.digest(
-   "SHA-256",
-   new TextEncoder().encode(deviceKey)
-  );
-  const keyHash=Array.from(new Uint8Array(hashBuffer))
-   .map(b=>b.toString(16).padStart(2,"0"))
-   .join("");
-  const {error}=await db.from("devices").insert({
-   owner_id:currentUser.id,
-   device_id:deviceId,
-   device_key_hash:keyHash,
-   device_name:name,
-   active:true
-  });
-  if(error){
-   msg("No se pudo registrar: "+error.message);
-   return;
+  const values={device_name:name,device_id:deviceId,username,dns};
+  if(deviceKey){
+   const hashBuffer=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(deviceKey));
+   values.device_key_hash=Array.from(new Uint8Array(hashBuffer)).map(b=>b.toString(16).padStart(2,"0")).join("");
   }
-  const box=document.getElementById("newDevice");
-  box.replaceChildren();
-  const title=document.createElement("p");
-  title.textContent="¡DISPOSITIVO REGISTRADO! Guarda estos datos:";
-  const id=document.createElement("p");
-  id.textContent="DEVICE ID: "+deviceId;
-  const key=document.createElement("p");
-  key.textContent="DEVICE KEY: "+deviceKey;
-  const warning=document.createElement("p");
-  warning.className="small";
-  warning.textContent="Guarda ambos códigos. La KEY solo se muestra ahora.";
-  const copy=document.createElement("button");
-  copy.textContent="COPIAR ID Y KEY";
-  copy.onclick=async()=>{
-   try{
-    await navigator.clipboard.writeText(
-     "DEVICE ID: "+deviceId+"\nDEVICE KEY: "+deviceKey
-    );
-    msg("ID y KEY copiados.");
-   }catch(e){
-    msg("No se pudieron copiar. Anótalos manualmente.");
-   }
-  };
-  box.append(title,id,key,warning,copy);
-  document.getElementById("deviceName").value="";
-  document.getElementById("deviceIdInput").value="";
-  document.getElementById("deviceKeyInput").value="";
-  await refresh();
-  msg("Dispositivo registrado correctamente.");
- }catch(error){
-  msg(error.message||"Error al registrar el dispositivo.");
- }
+  let error;
+  if(editId){
+   ({error}=await db.from("devices").update(values).eq("id",editId).eq("owner_id",currentUser.id));
+   if(error)throw new Error(error.message);
+   cancelDeviceEdit();await refresh();msg("Dispositivo actualizado.");
+  }else{
+   values.owner_id=currentUser.id;values.active=true;values.is_trial=false;
+   ({error}=await db.from("devices").insert(values));
+   if(error)throw new Error(error.message);
+   const box=document.getElementById("newDevice");box.replaceChildren();
+   const info=document.createElement("p");info.textContent="Dispositivo registrado. Guarda estos datos:";
+   const id=document.createElement("p");id.textContent="DEVICE ID: "+deviceId;
+   const key=document.createElement("p");key.textContent="DEVICE KEY: "+deviceKey;
+   const copy=document.createElement("button");copy.textContent="COPIAR ID Y KEY";
+   copy.onclick=async()=>{try{await navigator.clipboard.writeText("DEVICE ID: "+deviceId+"\\nDEVICE KEY: "+deviceKey);msg("ID y KEY copiados.");}catch(e){msg("Anota los códigos manualmente.");}};
+   box.append(info,id,key,copy);cancelDeviceEdit();await refresh();msg("Dispositivo registrado correctamente.");
+  }
+ }catch(error){msg("Error: "+(error.message||"no se pudo guardar."));}
 }
 /* LISTAS M3U */
 function updatePlaylistFields(){
