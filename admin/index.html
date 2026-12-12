@@ -41,7 +41,7 @@ th,td{border-bottom-color:#dddddd!important;color:#111111!important}
 <div id="homePage"><section class="welcome-panel"><p class="small">PORTAL DE ADMINISTRACIÓN</p><h2>Bienvenido a ANDALUCÍA TV</h2><p>Gestiona tus dispositivos y listas desde un solo lugar.</p><div class="home-actions"><button onclick="openAdminPage('playlistsPage')">MIS LISTAS</button><button onclick="openAdminPage('devicesPage')">GESTIONAR LISTAS</button><button onclick="openAdminPage('connectPage')">CONECTAR DISPOSITIVO</button></div></section><section><h2>Tu portal</h2><div class="home-grid"><article><strong>Listas</strong><p>Administra enlaces M3U y conexiones Xtream, cambia nombres y configura el PIN informativo.</p><button onclick="openAdminPage('playlistsPage')">Ver mis listas</button></article><article><strong>Dispositivos</strong><p>Consulta los equipos registrados, sus claves, estado y listas asignadas.</p><button onclick="openAdminPage('devicesPage')">Gestionar dispositivos</button></article><article><strong>Conectar</strong><p>Comprueba las listas asociadas introduciendo el DEVICE ID y la DEVICE KEY.</p><button onclick="openAdminPage('connectPage')">Conectar dispositivo</button></article></div></section></div>
 <div id="downloadsPage" class="hidden"><section><h2>Descargas</h2><p>Instala la aplicación ANDALUCÍA TV en tu dispositivo Android.</p><p><a class="download-link" href="https://github.com/ceballos1984/ANDALUCIA-TV/releases/download/v1.0/app-debug.apk" target="_blank" rel="noopener">DESCARGAR ANDALUCÍA TV (APK)</a></p><p class="small">Descarga la APK y ábrela en tu dispositivo para instalarla.</p></section></div>
 <div id="connectPage" class="hidden"><section><h2>Conecta tu dispositivo</h2><p>Introduce los datos que aparecen en Ajustes de ANDALUCÍA TV para consultar las listas asignadas a ese dispositivo.</p><label for="connectDeviceId">DEVICE ID</label><input id="connectDeviceId" inputmode="numeric" maxlength="6" placeholder="DEVICE ID"><label for="connectDeviceKey">DEVICE KEY</label><input id="connectDeviceKey" inputmode="numeric" maxlength="6" type="password" placeholder="DEVICE KEY"><button id="connectDeviceButton" onclick="connectDevice()">ACCEDER A MIS LISTAS</button><div id="connectResults" class="connect-results"></div></section></div>
-<div id="devicesPage" class="hidden"><section><h2>Dispositivos</h2><p class="small">Pulsa el nombre de un dispositivo para abrir su ficha y ver sus datos y acciones.</p><section>
+<div id="devicesPage" class="hidden"><section><h2>Dispositivos</h2><p class="small">Pulsa el nombre de un dispositivo para abrir su ficha y ver sus datos y acciones.</p><section id="deviceForm">
 <h2>Registrar dispositivo</h2>
 <input id="deviceEditId" type="hidden"><input id="deviceName" placeholder="Título / nombre del dispositivo">
 <input id="deviceIdInput" inputmode="numeric" maxlength="6" placeholder="DEVICE ID de la app (4-6 números)">
@@ -201,7 +201,7 @@ function editDevice(d){
  document.getElementById("deviceKeyInput").placeholder="Nueva DEVICE KEY (opcional)";
  document.getElementById("saveDeviceButton").textContent="GUARDAR CAMBIOS";
  document.getElementById("cancelDeviceEdit").classList.remove("hidden");
- document.getElementById("devicesPage").scrollIntoView({behavior:"smooth"});
+ document.getElementById("deviceForm").scrollIntoView({behavior:"smooth",block:"start"});\n document.getElementById("deviceName").focus({preventScroll:true});
 }
 function cancelDeviceEdit(){
  ["deviceEditId","deviceName","deviceIdInput","deviceKeyInput"].forEach(id=>document.getElementById(id).value="");
