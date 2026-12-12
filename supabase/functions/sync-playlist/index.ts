@@ -25,6 +25,6 @@ Deno.serve(async(req:Request)=>{
    if(await sha256(playlistPin)!==primary.pin_hash)return response({error:"PIN incorrecto",pin_required:true},403);
   }
   const normalized=playlists.map(p=>({id:p.id,name:p.playlist_name,type:p.playlist_type||"m3u",url:p.id===primary.id?(p.playlist_url||""):"",server:p.id===primary.id?(p.xtream_server||""):"",username:p.id===primary.id?(p.xtream_username||""):"",password:p.id===primary.id?(p.xtream_password||""):"",is_default:Boolean(p.is_default),pin_protected:Boolean(p.pin_hash)}));
-  return response({pin_required:false,playlists:normalized,playlist_name:primary.playlist_name,playlist_url:primary.playlist_url||"",playlist_type:primary.playlist_type||"m3u",xtream_server:primary.xtream_server||"",xtream_username:primary.xtream_username||"",xtream_password:primary.xtream_password||"",epg_url:settings?.epg_url??""});
+  return response({pin_required:false,pin_protected:protectedByPin,playlists:normalized,playlist_name:primary.playlist_name,playlist_url:primary.playlist_url||"",playlist_type:primary.playlist_type||"m3u",xtream_server:primary.xtream_server||"",xtream_username:primary.xtream_username||"",xtream_password:primary.xtream_password||"",epg_url:settings?.epg_url??""});
  }catch(error){console.error("Error interno:",error);return response({error:"Error interno del servidor"},500);}
 });
