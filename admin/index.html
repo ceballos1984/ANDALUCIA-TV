@@ -62,6 +62,9 @@ Fuente recomendada: Teleonline EPG. Actualización diaria.
 <section>
 <h2>Registrar dispositivo</h2>
 <input id="deviceName" placeholder="Nombre del dispositivo">
+<input id="deviceIdInput" inputmode="numeric" maxlength="6" placeholder="DEVICE ID de la app (4-6 números)">
+<input id="deviceKeyInput" inputmode="numeric" maxlength="6" placeholder="DEVICE KEY de la app (4-6 números)">
+<p class="small">Copia el ID y la KEY desde Ajustes en la app y pégalos aquí.</p>
 <button onclick="addDevice()">REGISTRAR DISPOSITIVO</button>
 <div id="newDevice"></div>
 </section>
@@ -231,7 +234,11 @@ async function loadDevices(){
   button.addEventListener("click",()=>{
    toggleDevice(d.id,d.active,button);
   });
-  item.append(title,status,button);
+  const remove=document.createElement("button");
+  remove.textContent="BORRAR CUENTA";
+  remove.className="blocked";
+  remove.addEventListener("click",()=>deleteDevice(d.id,d.device_name||d.device_id));
+  item.append(title,status,button,remove);
   container.appendChild(item);
   if(d.active){
    select.add(new Option(d.device_name||d.device_id,d.id));
@@ -240,6 +247,16 @@ async function loadDevices(){
  if(!data||!data.length){
   container.textContent="Todavía no hay dispositivos.";
  }
+}
+async function deleteDevice(id,name){
+ if(!confirm("¿Borrar definitivamente la cuenta "+name+" y todas sus listas?"))return;
+ msg("Borrando cuenta y listas...");
+ const {error:pe}=await db.from("playlists").delete().eq("device_id",id).eq("owner_id",currentUser.id);
+ if(pe){msg("No se pudieron borrar las listas: "+pe.message);return;}
+ const {data,error}=await db.from("devices").delete().eq("id",id).eq("owner_id",currentUser.id).select("id");
+ if(error){msg("No se pudo borrar la cuenta: "+error.message);return;}
+ if(!data||data.length!==1){msg("No se pudo borrar la cuenta. Comprueba los permisos RLS.");return;}
+ await refresh();msg("Cuenta eliminada correctamente.");
 }
 async function toggleDevice(id,currentActive,button){
  button.disabled=true;
@@ -273,8 +290,12 @@ async function addDevice(){
  }
  msg("Generando ID y KEY...");
  try{
-  const deviceId=await generateDeviceId();
-  const deviceKey=generateDeviceKey();
+  const deviceId=document.getElementById("deviceIdInput").value.trim();
+  const deviceKey=document.getElementById("deviceKeyInput").value.trim();
+  if(!/^\d{4,6}$/.test(deviceId)||!/^\d{4,6}$/.test(deviceKey)){msg("El ID y la KEY deben tener entre 4 y 6 números.");return;}
+  const {data:existing,error:checkError}=await db.from("devices").select("id").eq("device_id",deviceId).limit(1);
+  if(checkError)throw new Error("No se pudo comprobar el ID: "+checkError.message);
+  if(existing&&existing.length){msg("Ese DEVICE ID ya está registrado.");return;}
   const hashBuffer=await crypto.subtle.digest(
    "SHA-256",
    new TextEncoder().encode(deviceKey)
@@ -318,6 +339,8 @@ async function addDevice(){
   };
   box.append(title,id,key,warning,copy);
   document.getElementById("deviceName").value="";
+  document.getElementById("deviceIdInput").value="";
+  document.getElementById("deviceKeyInput").value="";
   await refresh();
   msg("Dispositivo registrado correctamente.");
  }catch(error){
