@@ -390,7 +390,7 @@ async function deletePlaylist(id,name){
 }
 async function loadPlaylists(){
  const {data,error}=await db.from("playlists")
-  .select("id,playlist_name,device_id,active,created_at,is_default,playlist_type,pin_hash,playlist_url,xtream_server,xtream_username,xtream_password")
+  .select("id,playlist_name,device_id,active,created_at,is_default,playlist_type,playlist_url,xtream_server,xtream_username,xtream_password")
   .order("created_at",{ascending:false});
  if(error){
   msg("Error al cargar listas: "+error.message);
@@ -408,10 +408,10 @@ async function loadPlaylists(){
   const item=document.createElement("div");
   item.className="item";
   const title=document.createElement("p");
-  title.textContent=p.playlist_name+" ("+(p.playlist_type||"m3u").toUpperCase()+") — "+(names[p.device_id]||"Desconocido")+" — "+(p.active?"Activa":"Inactiva")+(p.is_default?" — PRINCIPAL":"")+(p.pin_hash?" — 🔒 PROTEGIDA CON PIN":" — SIN PIN");
+  title.textContent=p.playlist_name+" ("+(p.playlist_type||"m3u").toUpperCase()+") — "+(names[p.device_id]||"Desconocido")+" — "+(p.active?"Activa":"Inactiva")+(p.is_default?" — PRINCIPAL":"");
   const actions=document.createElement("div");
   const edit=document.createElement("button");
-  edit.textContent="EDITAR LISTA / PIN";
+  edit.textContent="EDITAR LISTA";
   edit.onclick=()=>editPlaylist(p);
   const primary=document.createElement("button");
   primary.textContent=p.is_default?"LISTA PRINCIPAL":"HACER PRINCIPAL";
@@ -452,7 +452,7 @@ async function connectDevice(){
   const heading=document.createElement("h3");heading.textContent="Tus listas";
   const note=document.createElement("p");note.className="small";note.textContent="Dispositivo conectado. Las listas están disponibles en la aplicación.";
   const list=document.createElement("div");list.className="connected-list";
-  (result.playlists||[]).forEach(item=>{const row=document.createElement("div");row.className="connected-list-item";const name=document.createElement("strong");name.textContent=item.name||"Lista sin nombre";const detail=document.createElement("span");detail.textContent=(item.is_default?"Lista principal":"Lista adicional")+(item.pin_protected?" · 🔒 Protegida":"");row.append(name,detail);list.append(row);});
+  (result.playlists||[]).forEach(item=>{const row=document.createElement("div");row.className="connected-list-item";const name=document.createElement("strong");name.textContent=item.name||"Lista sin nombre";const detail=document.createElement("span");detail.textContent=(item.is_default?"Lista principal":"Lista adicional");row.append(name,detail);list.append(row);});
   output.append(heading,note,list);
  }catch(error){output.textContent="No se pudo conectar. Comprueba tu conexión e inténtalo otra vez.";}
  finally{button.disabled=false;button.textContent="ACCEDER A MIS LISTAS";}
