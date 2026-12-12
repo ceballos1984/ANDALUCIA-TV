@@ -1795,12 +1795,12 @@ private suspend fun syncDevice(
     deviceKey: String
 ): Triple<String, String, String> {
     return withContext(Dispatchers.IO) {
-        require(deviceId.matches(Regex("""\d{6}"""))) {
-            "Device ID debe tener exactamente 6 dígitos"
+        require(deviceId.matches(Regex("""\d{4,6}"""))) {
+            "Device ID debe tener entre 4 y 6 dígitos"
         }
 
-        require(deviceKey.matches(Regex("""\d{6}"""))) {
-            "Device KEY debe tener exactamente 6 dígitos"
+        require(deviceKey.matches(Regex("""\d{4,6}"""))) {
+            "Device KEY debe tener entre 4 y 6 dígitos"
         }
 
         val connection = URL(SYNC_URL).openConnection() as HttpURLConnection
