@@ -33,7 +33,18 @@ Deno.serve(async(req:Request)=>{
   }
   let device:any=null;
 
-  if(/^\d{4,6}$/.test(deviceId)&&/^\d{4,6}$/.test(deviceKey)){
+  // La identidad Android vinculada tiene prioridad sobre los códigos antiguos
+  // que puedan seguir guardados localmente después del emparejamiento.
+  const {data:linkedDevices,error:linkedError}=await supabase.from("devices").select("id,owner_id,active,device_id,android_id_hash").eq("android_id_hash",androidHash).limit(2);
+  if(linkedError)return response({error:"No se pudo comprobar la vinculación del dispositivo"},500);
+  if(linkedDevices&&linkedDevices.length>1)return response({error:"Identidad Android duplicada. Contacta con soporte."},409);
+
+  if(linkedDevices&&linkedDevices.length===1){
+   device=linkedDevices[0];
+   if(!device.active)return response({error:"Dispositivo desactivado"},403);
+   const {error:keyError}=await supabase.from("devices").update({device_key_hash:await sha256(stableKey)}).eq("id",device.id);
+   if(keyError)return response({error:"No se pudo recuperar la clave del dispositivo"},500);
+  }else if(/^\\d{4,6}$/.test(deviceId)&&/^\\d{4,6}$/.test(deviceKey)){
    const {data:matches,error:lookupError}=await supabase.from("devices").select("id,owner_id,device_key_hash,active,device_id,android_id_hash").eq("device_id",deviceId).limit(2);
    if(lookupError||!matches||matches.length!==1||!matches[0].active)return response({error:"Dispositivo no válido o desactivado"},403);
    device=matches[0];
@@ -42,12 +53,7 @@ Deno.serve(async(req:Request)=>{
    const {error:bindError}=await supabase.from("devices").update({android_id_hash:androidHash,device_key_hash:await sha256(stableKey)}).eq("id",device.id);
    if(bindError){console.error("Error vinculando dispositivo:",bindError);return response({error:"No se pudo guardar la identidad permanente"},500);}
   }else{
-   const {data:matches,error:lookupError}=await supabase.from("devices").select("id,owner_id,active,device_id,android_id_hash").eq("android_id_hash",androidHash).limit(2);
-   if(lookupError||!matches||matches.length!==1)return response({error:"Este dispositivo aún no está vinculado. Introduce el código de vinculación de CUENTA en el portal web y vuelve a RECARGAR PORTAL."},403);
-   device=matches[0];
-   if(!device.active)return response({error:"Dispositivo desactivado"},403);
-   const {error:keyError}=await supabase.from("devices").update({device_key_hash:await sha256(stableKey)}).eq("id",device.id);
-   if(keyError)return response({error:"No se pudo recuperar la clave del dispositivo"},500);
+   return response({error:"Este dispositivo aún no está vinculado. Introduce el código de vinculación de CUENTA en el portal web y vuelve a RECARGAR PORTAL."},403);
   }
 
   const {data:playlists,error:playlistError}=await supabase.from("playlists").select("id, playlist_name, playlist_url, playlist_type, xtream_server, xtream_username, xtream_password, is_default, pin_hash").eq("device_id",device.id).eq("active",true).order("is_default",{ascending:false}).order("created_at",{ascending:true});
