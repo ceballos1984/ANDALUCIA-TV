@@ -12,6 +12,8 @@ import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,6 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.SecureRandom
@@ -458,6 +461,35 @@ fun AndaluciaTV() {
         }
     }
 
+    val importM3uLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                loading = true
+                message = "Importando archivo M3U..."
+                try {
+                    val text = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                            ?: error("No se pudo leer el archivo")
+                    }
+                    val parsed = parseM3U(text)
+                    if (parsed.isEmpty()) error("El archivo no contiene canales M3U válidos")
+                    val localFile = withContext(Dispatchers.IO) {
+                        File(context.filesDir, "playlist_${System.currentTimeMillis()}.m3u").apply { writeText(text) }
+                    }
+                    playlistName = localFile.nameWithoutExtension
+                    playlistUrl = localFile.toURI().toString()
+                    addSavedPlaylist()
+                    saveSettings()
+                    loadPlaylist(playlistUrl)
+                } catch (e: Exception) {
+                    message = "Error al importar M3U: ${e.message}"
+                } finally {
+                    loading = false
+                }
+            }
+        }
+    }
+
     fun syncPlaylist() {
         scope.launch {
             loading = true
@@ -636,6 +668,7 @@ fun AndaluciaTV() {
                             onNameChange = { playlistName = it },
                             onUrlChange = { playlistUrl = it },
                             onAdd = { addSavedPlaylist() },
+                            onImportFile = { importM3uLauncher.launch(arrayOf("audio/x-mpegurl", "application/vnd.apple.mpegurl", "text/plain", "*/*")) },
                             onSelectSaved = { item ->
                                 playlistName = item.name
                                 playlistUrl = item.url
@@ -1343,6 +1376,7 @@ private fun PlaylistScreen(
     onNameChange: (String) -> Unit,
     onUrlChange: (String) -> Unit,
     onAdd: () -> Unit,
+    onImportFile: () -> Unit,
     onSelectSaved: (SavedPlaylist) -> Unit,
     onDeleteSaved: (SavedPlaylist) -> Unit,
     onLoad: () -> Unit,
@@ -1387,6 +1421,14 @@ private fun PlaylistScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = Green)) {
                 Text("SINCRONIZAR", color = White)
             }
+        }
+
+        OutlinedButton(
+            onClick = onImportFile,
+            enabled = !loading,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("IMPORTAR ARCHIVO M3U DEL DISPOSITIVO", color = GreenLight)
         }
 
         Divider(color = Color.DarkGray)
@@ -1727,6 +1769,10 @@ private fun VPNScreen(
 
 private suspend fun downloadM3U(url: String): List<TVChannel> {
     return withContext(Dispatchers.IO) {
+        if (url.startsWith("file:")) {
+            val file = File(java.net.URI(url))
+            return@withContext parseM3U(file.readText())
+        }
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 15000
         connection.readTimeout = 20000
