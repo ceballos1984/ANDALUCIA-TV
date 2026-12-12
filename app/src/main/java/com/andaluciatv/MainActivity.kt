@@ -97,11 +97,11 @@ private const val SYNC_URL =
 private const val SURFSHARK_PACKAGE =
     "com.surfshark.vpnclient.android"
 
-private val Blue = Color(0xFF2196F3)
-private val BlueLight = Color(0xFF64B5F6)
+private val Blue = Color(0xFF1976D2)
+private val BlueLight = Color(0xFF42A5F5)
 private val Dark = Color(0xFF080808)
 private val Panel = Color(0xFF191919)
-private val PanelSelected = Color(0xFF16283A)
+private val PanelSelected = Color(0xFF1B2633)
 private val White = Color.White
 private val Muted = Color(0xFFBDBDBD)
 
@@ -1126,12 +1126,12 @@ private fun HomeTile(
         modifier = modifier
             .fillMaxWidth()
             .background(
-                if (selected) Color(0xFF40A9FF) else Color(0xFF2196F3),
+                if (selected) Color(0xFF1976D2) else Color(0xFF1976D2),
                 RoundedCornerShape(13.dp)
             )
             .border(
                 width = if (selected) 3.dp else 1.dp,
-                color = if (selected) White else Color(0xFF1565C0),
+                color = if (selected) White else Color(0xFF0D47A1),
                 shape = RoundedCornerShape(13.dp)
             )
             .onFocusChanged { if (it.isFocused) onSelected() }
