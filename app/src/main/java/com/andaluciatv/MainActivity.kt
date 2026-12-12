@@ -176,12 +176,16 @@ fun AndaluciaTV() {
         List(stored.length()) { index -> stored.optString(index) }.filter { it.isNotBlank() }
     }.getOrDefault(emptyList())
 
-    var channelHistory by remember { mutableStateOf(readHistory("channel_history")) }
-    var movieHistory by remember { mutableStateOf(readHistory("movie_history")) }
-    var seriesHistory by remember { mutableStateOf(readHistory("series_history")) }
+    fun playlistScope(url: String = playlistUrl) = url.hashCode().toString()
+    fun historyKey(kind: String, url: String = playlistUrl) = "${kind}_history_${playlistScope(url)}"
+    var channelHistory by remember { mutableStateOf(readHistory(historyKey("channel"))) }
+    var movieHistory by remember { mutableStateOf(readHistory(historyKey("movie"))) }
+    var seriesHistory by remember { mutableStateOf(readHistory(historyKey("series"))) }
     var selectedChannel by remember {
         mutableStateOf<TVChannel?>(null)
     }
+    val epgCache = remember { mutableMapOf<String, Map<String, EpgSchedule>>() }
+    fun epgCacheKey(url: String = playlistUrl, guide: String = epgUrl) = "${playlistScope(url)}_${guide.hashCode()}"
     var epgPrograms by remember {
         mutableStateOf<Map<String, EpgSchedule>>(emptyMap())
     }
@@ -329,27 +333,36 @@ fun AndaluciaTV() {
         preferences.edit().putString("device_id", deviceId).putString("device_key", deviceKey).apply()
     }
 
+    LaunchedEffect(playlistUrl) {
+        channelHistory = readHistory(historyKey("channel"))
+        movieHistory = readHistory(historyKey("movie"))
+        seriesHistory = readHistory(historyKey("series"))
+        epgPrograms = epgCache[epgCacheKey()].orEmpty()
+    }
+
     fun recordChannelHistory(channel: TVChannel) {
         channelHistory = (listOf(channel.name) + channelHistory.filterNot { it == channel.name }).take(50)
-        preferences.edit().putString("channel_history", org.json.JSONArray(channelHistory).toString()).apply()
+        preferences.edit().putString(historyKey("channel"), org.json.JSONArray(channelHistory).toString()).apply()
     }
 
     fun clearChannelHistory() {
         channelHistory = emptyList()
-        preferences.edit().remove("channel_history").apply()
-        message = "Historial de canales borrado."
+        preferences.edit().remove(historyKey("channel")).apply()
+        message = "Historial de canales de esta lista borrado."
     }
 
     fun recordContentHistory(channel: TVChannel, key: String, update: (List<String>) -> Unit, current: List<String>) {
         val next = (listOf(channel.name) + current.filterNot { it == channel.name }).take(50)
         update(next)
-        preferences.edit().putString(key, org.json.JSONArray(next).toString()).apply()
+        val kind = if (key.contains("movie")) "movie" else "series"
+        preferences.edit().putString(historyKey(kind), org.json.JSONArray(next).toString()).apply()
     }
 
     fun clearContentHistory(key: String, update: (List<String>) -> Unit, label: String) {
         update(emptyList())
-        preferences.edit().remove(key).apply()
-        message = "Historial de $label borrado."
+        val kind = if (key.contains("movie")) "movie" else "series"
+        preferences.edit().remove(historyKey(kind)).apply()
+        message = "Historial de $label de esta lista borrado."
     }
 
     fun saveSettings() {
@@ -421,7 +434,7 @@ fun AndaluciaTV() {
                 selectedChannel = null
                 fullscreen = false
                 playlistUrl = url
-                epgPrograms = emptyMap()
+                epgPrograms = epgCache[epgCacheKey(url)] ?: emptyMap()
                 saveSettings()
 
                 message = if (result.isEmpty()) {
@@ -440,6 +453,7 @@ fun AndaluciaTV() {
                         }
 
                         epgPrograms = guide
+                        epgCache[epgCacheKey(url)] = guide
 
                         epgMessage = if (guide.isEmpty()) {
                             "Guía descargada, pero no se encontraron coincidencias con los canales."
