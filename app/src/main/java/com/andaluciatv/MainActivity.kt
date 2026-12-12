@@ -374,7 +374,7 @@ fun AndaluciaTV() {
                     verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.ic_launcher),
+                        painter = painterResource(android.R.drawable.ic_menu_view),
                         contentDescription = "Logo ANDALUCÍA TV",
                         modifier = Modifier
                             .fillMaxWidth()
@@ -844,7 +844,7 @@ private fun HomeScreen(
                 verticalArrangement = Arrangement.Center
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ic_launcher),
+                    painter = painterResource(android.R.drawable.ic_menu_view),
                     contentDescription = "Logo ANDALUCÍA TV",
                     modifier = Modifier
                         .fillMaxWidth()
