@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -580,37 +581,41 @@ if (showPlaylistPinDialog) {
             modifier = Modifier.fillMaxSize(),
             color = Dark
         ) {
-            Row(Modifier.fillMaxSize()) {
-                Column(
+            Column(Modifier.fillMaxSize()) {
+                Row(
                     modifier = Modifier
-                        .width(when (deviceType) { "Móvil" -> 150.dp; "TV" -> 230.dp; else -> 190.dp })
-                        .fillMaxHeight()
+                        .fillMaxWidth()
                         .background(Panel)
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         "ANDALUCÍA TV",
                         color = White,
-                        fontSize = 21.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(vertical = 18.dp)
+                        modifier = Modifier.padding(end = 14.dp)
                     )
-
-                    listOfNotNull(
-                        "INICIO",
-                        if (hideLiveCategories) null else "TV EN DIRECTO",
-                        if (hideVodCategories) null else "PELÍCULAS",
-                        if (hideSeriesCategories) null else "SERIES",
-                        "DEPORTES", "FAVORITOS", "CAMBIAR LISTA", "VPN", "CUENTA", "AJUSTES"
-                    ).forEach { section ->
-                        SidebarNavigationItem(
-                            text = section,
-                            selected = currentSection == section,
-                            onClick = {
-                                currentSection = section
-                            }
-                        )
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOfNotNull(
+                            "INICIO",
+                            if (hideLiveCategories) null else "TV EN DIRECTO",
+                            if (hideVodCategories) null else "PELÍCULAS",
+                            if (hideSeriesCategories) null else "SERIES",
+                            "DEPORTES", "FAVORITOS", "CAMBIAR LISTA", "VPN", "CUENTA", "AJUSTES"
+                        ).forEach { section ->
+                            SidebarNavigationItem(
+                                text = section,
+                                selected = currentSection == section,
+                                onClick = { currentSection = section }
+                            )
+                        }
                     }
                 }
 
