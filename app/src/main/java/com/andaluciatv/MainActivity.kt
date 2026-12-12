@@ -49,6 +49,7 @@ import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.SecureRandom
 import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -76,6 +77,8 @@ data class EpgSchedule(
     val current: EpgProgram?,
     val next: EpgProgram?
 )
+
+private fun generateNumericCode(): String = (100000 + SecureRandom().nextInt(900000)).toString()
 
 private const val SYNC_URL =
     "https://tutpauxzvhwykcqxpnqt.supabase.co/functions/v1/sync-playlist"
@@ -112,10 +115,10 @@ fun AndaluciaTV() {
     }
 
     var deviceId by rememberSaveable {
-        mutableStateOf(preferences.getString("device_id", "") ?: "")
+        mutableStateOf((preferences.getString("device_id", "") ?: "").ifBlank { generateNumericCode() })
     }
     var deviceKey by rememberSaveable {
-        mutableStateOf(preferences.getString("device_key", "") ?: "")
+        mutableStateOf((preferences.getString("device_key", "") ?: "").ifBlank { generateNumericCode() })
     }
     var playlistUrl by rememberSaveable {
         mutableStateOf(preferences.getString("playlist_url", "") ?: "")
@@ -253,6 +256,10 @@ fun AndaluciaTV() {
         } else {
             onDispose { }
         }
+    }
+
+    LaunchedEffect(deviceId, deviceKey) {
+        preferences.edit().putString("device_id", deviceId).putString("device_key", deviceKey).apply()
     }
 
     fun saveSettings() {
@@ -1241,7 +1248,7 @@ private fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text("CUENTA Y DISPOSITIVO", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text("Vincula la aplicación con tu cuenta mediante los códigos de seis dígitos.", color = Muted, fontSize = 13.sp)
+                Text("La app genera automáticamente tu ID y KEY. Introduce ambos en la web para registrar este dispositivo.", color = Muted, fontSize = 13.sp)
 
                 CompositionLocalProvider(
                     LocalTextStyle provides TextStyle(color = Color.White, fontSize = 16.sp)
@@ -1251,8 +1258,8 @@ private fun SettingsScreen(
                         onValueChange = onDeviceIdChange,
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
-                        label = { Text("Device ID (6 dígitos)", color = Color.White) },
-                        supportingText = { Text("Introduce exactamente 6 números", color = Muted) },
+                        label = { Text("DEVICE ID", color = Color.White) },
+                        supportingText = { Text("Código numérico de 4 a 6 cifras", color = Muted) },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = Color.White,
@@ -1270,8 +1277,8 @@ private fun SettingsScreen(
                         onValueChange = onDeviceKeyChange,
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
-                        label = { Text("Device KEY (6 dígitos)", color = Color.White) },
-                        supportingText = { Text("Introduce exactamente 6 números", color = Muted) },
+                        label = { Text("DEVICE KEY", color = Color.White) },
+                        supportingText = { Text("Código numérico de 4 a 6 cifras", color = Muted) },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = Color.White,
