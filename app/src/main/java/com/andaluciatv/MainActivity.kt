@@ -2046,20 +2046,41 @@ private fun VPNScreen(
 
 private suspend fun downloadM3U(url: String): List<TVChannel> {
     return withContext(Dispatchers.IO) {
-        if (url.startsWith("file:")) {
+        if (url.startsWith("file:", ignoreCase = true)) {
             val file = File(java.net.URI(url))
-            return@withContext parseM3U(file.readText())
+            require(file.exists() && file.isFile) { "El archivo M3U local no existe" }
+            val parsed = parseM3U(file.readText(Charsets.UTF_8))
+            require(parsed.isNotEmpty()) { "El archivo local no contiene entradas M3U válidas" }
+            return@withContext parsed
         }
-        val connection = URL(url).openConnection() as HttpURLConnection
-        connection.connectTimeout = 15000
-        connection.readTimeout = 20000
+        val parsedUrl = URL(url)
+        require(parsedUrl.protocol.equals("http", true) || parsedUrl.protocol.equals("https", true)) {
+            "La dirección de la lista debe usar HTTP o HTTPS"
+        }
+        val connection = parsedUrl.openConnection() as HttpURLConnection
+        connection.connectTimeout = 20000
+        connection.readTimeout = 30000
         connection.requestMethod = "GET"
-
+        connection.instanceFollowRedirects = true
+        connection.setRequestProperty("Accept", "audio/x-mpegurl, application/vnd.apple.mpegurl, text/plain, */*")
+        connection.setRequestProperty("Accept-Encoding", "gzip")
+        connection.setRequestProperty("User-Agent", "ANDALUCIA-TV/1.0 Android")
         try {
-            val text = connection.inputStream.bufferedReader().use {
-                it.readText()
+            val status = connection.responseCode
+            if (status !in 200..299) {
+                val detail = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    ?.take(180)?.replace(Regex("\\s+"), " ").orEmpty()
+                error("El servidor de la lista respondió HTTP $status${if (detail.isNotBlank()) ": $detail" else ""}")
             }
-            parseM3U(text)
+            val stream = connection.inputStream
+            val decoded = if (connection.contentEncoding.equals("gzip", ignoreCase = true)) GZIPInputStream(stream) else stream
+            val text = decoded.bufferedReader(Charsets.UTF_8).use { it.readText() }.removePrefix("\uFEFF")
+            require(text.isNotBlank()) { "El servidor devolvió una lista vacía" }
+            val parsed = parseM3U(text)
+            require(parsed.isNotEmpty()) {
+                "Se descargó el archivo, pero no contiene entradas M3U válidas (canales #EXTINF seguidos de una URL)"
+            }
+            parsed
         } finally {
             connection.disconnect()
         }
@@ -2078,7 +2099,7 @@ private fun parseM3U(content: String): List<TVChannel> {
 
         when {
             line.startsWith("#EXTINF", ignoreCase = true) -> {
-                name = line.substringAfterLast(",").trim()
+                name = line.substringAfter(",", missingDelimiterValue = "").trim()
 
                 logo = Regex("tvg-logo=\"([^\"]*)\"")
                     .find(line)?.groupValues?.getOrNull(1) ?: ""
