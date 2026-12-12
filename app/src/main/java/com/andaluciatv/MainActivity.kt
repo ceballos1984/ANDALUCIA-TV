@@ -102,7 +102,7 @@ private val Red = Color(0xFF8B1E2D)
 private val RedLight = Color(0xFFC56A75)
 private val Dark = Color(0xFF080808)
 private val Panel = Color(0xFF191919)
-private val PanelSelected = Color(0xFF3A2025)
+private val PanelSelected = Color(0xFF202020)
 private val White = Color.White
 private val Muted = Color(0xFFBDBDBD)
 
