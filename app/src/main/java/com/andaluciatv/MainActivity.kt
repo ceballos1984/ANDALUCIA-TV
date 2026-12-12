@@ -779,12 +779,6 @@ fun AndaluciaTV() {
                             onDeviceKeyChange = { value ->
                                 if (value.length <= 6 && value.all { it.isDigit() }) deviceKey = value
                             },
-                            onGenerateCodes = {
-                                deviceId = generateNumericCode()
-                                deviceKey = generateNumericCode()
-                                saveSettings()
-                                message = "Nuevos códigos generados. Regístralos en la web."
-                            },
                             onSave = {
                                 if (!deviceId.matches(Regex("""\d{4,6}"""))) {
                                     message = "Device ID debe tener entre 4 y 6 dígitos"
@@ -865,12 +859,6 @@ fun AndaluciaTV() {
                                 ) {
                                     deviceKey = value
                                 }
-                            },
-                            onGenerateCodes = {
-                                deviceId = generateNumericCode()
-                                deviceKey = generateNumericCode()
-                                saveSettings()
-                                message = "Nuevos códigos generados. Regístralos en la web."
                             },
                             onSave = {
                                 if (!deviceId.matches(Regex("""\d{4,6}"""))) {
@@ -1769,7 +1757,6 @@ private fun AccountScreen(
     deviceKey: String,
     onDeviceIdChange: (String) -> Unit,
     onDeviceKeyChange: (String) -> Unit,
-    onGenerateCodes: () -> Unit,
     onSave: () -> Unit,
     message: String
 ) {
@@ -1851,14 +1838,6 @@ private fun AccountScreen(
             Text("GUARDAR ID Y KEY", color = White, fontWeight = FontWeight.Bold)
         }
 
-        OutlinedButton(
-            onClick = onGenerateCodes,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = RedLight)
-        ) {
-            Text("GENERAR NUEVOS CÓDIGOS")
-        }
-
         if (message.isNotBlank()) {
             Text(message, color = RedLight, fontSize = 14.sp)
         }
@@ -1903,7 +1882,6 @@ private fun SettingsScreen(
     onAutoplayChange: (Boolean) -> Unit,
     onDeviceIdChange: (String) -> Unit,
     onDeviceKeyChange: (String) -> Unit,
-    onGenerateCodes: () -> Unit,
     onSave: () -> Unit,
     message: String
 ) {
