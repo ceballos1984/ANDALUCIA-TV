@@ -8,7 +8,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return response({error:"Método no permitido"},405);
  try{
   const body=await req.json(); const deviceId=body.device_id; const deviceKey=body.device_key;
-  if(typeof deviceId!=="string"||!/^\\d{6}$/.test(deviceId)||typeof deviceKey!=="string"||!/^\\d{6}$/.test(deviceKey))return response({error:"Device ID y Device KEY deben tener exactamente 6 dígitos"},400);
+  if(typeof deviceId!=="string"||!/^\d{4,6}$/.test(deviceId)||typeof deviceKey!=="string"||!/^\d{4,6}$/.test(deviceKey))return response({error:"Device ID y Device KEY deben tener entre 4 y 6 dígitos"},400);
   const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const {data:devices,error:deviceError}=await supabase.from("devices").select("id, owner_id, device_key_hash, active").eq("device_id",deviceId).limit(2);
   if(deviceError||!devices||devices.length!==1||!devices[0].active)return response({error:"Dispositivo no válido o desactivado"},403);
