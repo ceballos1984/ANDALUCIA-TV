@@ -70,7 +70,7 @@ import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 
 data class SavedPlaylist(val name: String, val url: String)
-data class DeviceSyncResult(val name: String, val url: String, val epg: String, val pinRequired: Boolean, val pinProtected: Boolean = false)
+data class DeviceSyncResult(val name: String, val url: String, val epg: String, val pinProtected: Boolean = false)
 
 data class TVChannel(
     val name: String,
@@ -259,9 +259,6 @@ fun AndaluciaTV() {
     var showExitButton by rememberSaveable {
         mutableStateOf(true)
     }
-
-    var showPlaylistPinDialog by rememberSaveable { mutableStateOf(false) }
-    var playlistPin by rememberSaveable { mutableStateOf("") }
 
     // Nuevo: controla la ventana de confirmación de salida.
     var showExitDialog by rememberSaveable {
@@ -559,18 +556,9 @@ fun AndaluciaTV() {
 
             try {
                 val result = withContext(Dispatchers.IO) {
-                    syncDevice(deviceId, deviceKey, if (showPlaylistPinDialog) playlistPin else "")
+                    syncDevice(deviceId, deviceKey)
                 }
 
-                if (result.pinRequired) {
-                    playlistProtected = true
-                    showPlaylistPinDialog = true
-                    loading = false
-                    message = "Esta lista está protegida. Introduce el PIN para continuar."
-                    return@launch
-                }
-                showPlaylistPinDialog = false
-                playlistPin = ""
                 playlistProtected = result.pinProtected
                 playlistName = result.name
                 playlistUrl = result.url
@@ -583,23 +571,6 @@ fun AndaluciaTV() {
             }
         }
     }
-
-if (showPlaylistPinDialog) {
-            AlertDialog(
-                onDismissRequest = { },
-                containerColor = Panel,
-                title = { Text("🔒 LISTA PROTEGIDA", color = RedLight, fontWeight = FontWeight.Bold) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Esta lista está protegida con PIN. Introdúcelo para acceder.", color = White)
-                        OutlinedTextField(value = playlistPin, onValueChange = { playlistPin = it.filter(Char::isDigit).take(8) }, label = { Text("PIN de 4 a 8 números") }, singleLine = true)
-                        if (message.startsWith("Error de sincronización")) Text(message, color = Color(0xFFFF8A80))
-                    }
-                },
-                confirmButton = { TextButton(onClick = { syncPlaylist() }, enabled = playlistPin.length in 4..8) { Text("DESBLOQUEAR", color = RedLight) } },
-                dismissButton = { TextButton(onClick = { showPlaylistPinDialog = false; playlistPin = ""; message = "Lista protegida con PIN." }) { Text("CANCELAR", color = Muted) } }
-            )
-        }
 
             val orderedChannels = if (sortChannels) channels.sortedBy { it.name.lowercase(Locale.ROOT) } else channels
     val liveChannels = orderedChannels.filter { it.category == "TV EN DIRECTO" }
@@ -2545,8 +2516,7 @@ private fun parseXmltvDate(value: String): Long {
 
 private suspend fun syncDevice(
     deviceId: String,
-    deviceKey: String,
-    playlistPin: String = ""
+    deviceKey: String
 ): DeviceSyncResult {
     return withContext(Dispatchers.IO) {
         require(deviceId.matches(Regex("""\d{4,6}"""))) {
@@ -2568,7 +2538,6 @@ private suspend fun syncDevice(
             val body = JSONObject()
                 .put("device_id", deviceId)
                 .put("device_key", deviceKey)
-                .put("playlist_pin", playlistPin)
                 .toString()
 
             connection.outputStream.use {
@@ -2594,7 +2563,6 @@ private suspend fun syncDevice(
             }
 
             val json = JSONObject(response)
-            if (json.optBoolean("pin_required", false)) return@withContext DeviceSyncResult(json.optString("playlist_name"), "", "", true, true)
             val name = json.optString("playlist_name")
             val playlist = json.optString("playlist_url")
             val epg = json.optString("epg_url")
@@ -2603,7 +2571,7 @@ private suspend fun syncDevice(
                 "No hay una lista asignada"
             }
 
-            DeviceSyncResult(name, playlist, epg, false, json.optBoolean("pin_protected", false))
+            DeviceSyncResult(name, playlist, epg, json.optBoolean("pin_protected", false))
         } finally {
             connection.disconnect()
         }
