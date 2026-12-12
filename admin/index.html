@@ -44,11 +44,18 @@ th,td{border-bottom-color:#dddddd!important;color:#111111!important}
 <div id="devicesPage" class="hidden"><section><h2>Dispositivos</h2><p class="small">Pulsa el nombre de un dispositivo para abrir su ficha y ver sus datos y acciones.</p><section id="deviceForm">
 <h2>Registrar dispositivo</h2>
 <input id="deviceEditId" type="hidden"><input id="deviceName" placeholder="Título / nombre del dispositivo">
-<input id="deviceIdInput" inputmode="numeric" maxlength="6" placeholder="DEVICE ID de la app (4-6 números)">
-<input id="deviceKeyInput" inputmode="numeric" maxlength="6" placeholder="DEVICE KEY de la app (4-6 números)">
-<p class="small">Copia el ID y la KEY desde Ajustes en la app y pégalos aquí.</p>
+<input id="deviceIdInput" inputmode="numeric" maxlength="6" placeholder="DEVICE ID (generado por la web)" readonly>
+<input id="deviceKeyInput" inputmode="numeric" maxlength="6" placeholder="DEVICE KEY (generada por la web)" readonly>
+<p class="small">El portal genera automáticamente el DEVICE ID y la DEVICE KEY. La aplicación solo mostrará un código temporal de vinculación.</p>
 <button id="saveDeviceButton" onclick="addDevice()">REGISTRAR DISPOSITIVO</button> <button id="cancelDeviceEdit" class="blocked hidden" onclick="cancelDeviceEdit()">CANCELAR</button>
 <div id="newDevice"></div>
+</section>
+<section>
+<h2>Vincular aplicación</h2>
+<p class="small">Abre CUENTA en la aplicación, copia el código de vinculación y escríbelo aquí.</p>
+<select id="devicePairSelect"><option value="">Selecciona un dispositivo</option></select>
+<input id="pairingCodeInput" inputmode="numeric" maxlength="6" placeholder="Código de vinculación de 6 números">
+<button onclick="pairDeviceFromPortal()">VINCULAR DISPOSITIVO</button>
 </section></div><div id="playlistsPage" class="hidden"><section><h2>Playlists</h2><p class="small">Asigna listas M3U o credenciales Xtream a cada dispositivo.</p><section>
 <h2>Asignar lista M3U o Xtream Codes</h2>
 <input id="playlistEditId" type="hidden"><input id="playlistName" placeholder="Nombre de la lista">
@@ -169,6 +176,7 @@ async function loadDevices(){
  select.replaceChildren(new Option("Selecciona un dispositivo",""));
  cachedDevices.forEach(d=>{
   if(d.active)select.add(new Option(d.device_name||d.device_id,d.id));
+  if(pairSelect&&d.active)pairSelect.add(new Option(d.device_name||d.device_id,d.id));
   const card=document.createElement("details");
   card.className="device-card";
   const summary=document.createElement("summary");
@@ -251,11 +259,17 @@ async function toggleDevice(id,currentActive,button){
 async function addDevice(){
  const editId=document.getElementById("deviceEditId").value;
  const name=document.getElementById("deviceName").value.trim();
- const deviceId=document.getElementById("deviceIdInput").value.trim();
- const deviceKey=document.getElementById("deviceKeyInput").value.trim();
+ let deviceId=document.getElementById("deviceIdInput").value.trim();
+ let deviceKey=document.getElementById("deviceKeyInput").value.trim();
  if(!name){msg("Escribe un título para el dispositivo.");return;}
- if(!/^\d{4,6}$/.test(deviceId)){msg("El DEVICE ID debe tener entre 4 y 6 números.");return;}
- if(!editId&&!/^\d{4,6}$/.test(deviceKey)){msg("La DEVICE KEY debe tener entre 4 y 6 números.");return;}
+ if(!editId){
+  try{deviceId=await generateDeviceId();deviceKey=generateDeviceKey();}
+  catch(error){msg(error.message||"No se pudieron generar los códigos.");return;}
+  document.getElementById("deviceIdInput").value=deviceId;
+  document.getElementById("deviceKeyInput").value=deviceKey;
+ }
+ if(!/^\d{4,6}$/.test(deviceId)){msg("No se pudo generar un DEVICE ID válido.");return;}
+ if(!editId&&!/^\d{4,6}$/.test(deviceKey)){msg("No se pudo generar una DEVICE KEY válida.");return;}
  if(editId&&deviceKey&&!/^\d{4,6}$/.test(deviceKey)){msg("La nueva DEVICE KEY debe tener entre 4 y 6 números.");return;}
  msg(editId?"Guardando cambios...":"Registrando dispositivo...");
  try{
@@ -408,6 +422,17 @@ async function loadPlaylists(){
  if(!data||!data.length){
   container.textContent="Todavía no hay listas.";
  }
+}
+async function pairDeviceFromPortal(){
+ const device_row_id=document.getElementById("devicePairSelect").value;
+ const pairing_code=document.getElementById("pairingCodeInput").value.trim();
+ if(!device_row_id||!/^\d{6}$/.test(pairing_code)){msg("Selecciona el dispositivo e introduce el código de 6 números.");return;}
+ msg("Vinculando dispositivo...");
+ const {data,error}=await db.functions.invoke("pair-device",{body:{device_row_id,pairing_code}});
+ if(error){msg("No se pudo vincular: "+(error.message||"comprueba el código."));return;}
+ document.getElementById("pairingCodeInput").value="";
+ msg(data?.message||"Dispositivo vinculado. Pulsa RECARGAR PORTAL en la aplicación.");
+ await refresh();
 }
 async function connectDevice(){
  const deviceId=document.getElementById("connectDeviceId").value.trim();
