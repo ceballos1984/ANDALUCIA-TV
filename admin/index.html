@@ -24,7 +24,7 @@
 <div id="connectPage" class="hidden"><section><h2>Conecta tu dispositivo</h2><p>Introduce los datos que aparecen en Ajustes de ANDALUCÍA TV para consultar las listas asignadas a ese dispositivo.</p><label for="connectDeviceId">DEVICE ID</label><input id="connectDeviceId" inputmode="numeric" maxlength="6" placeholder="DEVICE ID"><label for="connectDeviceKey">DEVICE KEY</label><input id="connectDeviceKey" inputmode="numeric" maxlength="6" type="password" placeholder="DEVICE KEY"><button id="connectDeviceButton" onclick="connectDevice()">ACCEDER A MIS LISTAS</button><div id="connectResults" class="connect-results"></div></section></div>
 <div id="devicesPage" class="hidden"><section><h2>Dispositivos</h2><p class="small">Pulsa el nombre de un dispositivo para abrir su ficha y ver sus datos y acciones.</p><section>
 <h2>Registrar dispositivo</h2>
-<input id="deviceEditId" type="hidden"><input id="deviceName" placeholder="Título / nombre del dispositivo">\n<input id="deviceUsername" placeholder="Username (opcional)">\n<input id="deviceDns" placeholder="DNS / servidor (opcional)">
+<input id="deviceEditId" type="hidden"><input id="deviceName" placeholder="Título / nombre del dispositivo">
 <input id="deviceIdInput" inputmode="numeric" maxlength="6" placeholder="DEVICE ID de la app (4-6 números)">
 <input id="deviceKeyInput" inputmode="numeric" maxlength="6" placeholder="DEVICE KEY de la app (4-6 números)">
 <p class="small">Copia el ID y la KEY desde Ajustes en la app y pégalos aquí.</p>
@@ -138,7 +138,7 @@ function generateDeviceKey(){
 let cachedDevices=[];
 async function loadDevices(){
  const {data,error}=await db.from("devices")
-  .select("id,device_id,device_name,username,dns,is_trial,active,created_at")
+  .select("id,device_id,device_name,is_trial,active,created_at")
   .order("created_at",{ascending:false});
  if(error){msg("Error al cargar dispositivos: "+error.message);return;}
  cachedDevices=data||[];
@@ -158,7 +158,7 @@ async function loadDevices(){
   summary.append(title,status);
   const details=document.createElement("div");details.className="device-details";
   const info=document.createElement("div");info.className="device-info";
-  [["DEVICE ID",d.device_id||"—"],["Username",d.username||"—"],["Protect This",protectedIds.has(d.id)?"YES":"NO"],["DNS",d.dns||"—"],["Estado",d.active?"ACTIVO":"BLOQUEADO"],["Trial",d.is_trial?"PERMANENTE":"NO"]].forEach(([label,value])=>{
+  [["DEVICE ID",d.device_id||"—"],["Protect This",protectedIds.has(d.id)?"YES":"NO"],["Estado",d.active?"ACTIVO":"BLOQUEADO"],["Trial",d.is_trial?"PERMANENTE":"NO"]].forEach(([label,value])=>{
    const cell=document.createElement("div");
    const heading=document.createElement("strong");heading.textContent=label;
    const content=document.createElement("span");content.textContent=value;
@@ -177,8 +177,6 @@ async function loadDevices(){
 function editDevice(d){
  document.getElementById("deviceEditId").value=d.id;
  document.getElementById("deviceName").value=d.device_name||"";
- document.getElementById("deviceUsername").value=d.username||"";
- document.getElementById("deviceDns").value=d.dns||"";
  document.getElementById("deviceIdInput").value=d.device_id||"";
  document.getElementById("deviceKeyInput").value="";
  document.getElementById("deviceKeyInput").placeholder="Nueva DEVICE KEY (opcional)";
@@ -187,7 +185,7 @@ function editDevice(d){
  document.getElementById("devicesPage").scrollIntoView({behavior:"smooth"});
 }
 function cancelDeviceEdit(){
- ["deviceEditId","deviceName","deviceUsername","deviceDns","deviceIdInput","deviceKeyInput"].forEach(id=>document.getElementById(id).value="");
+ ["deviceEditId","deviceName","deviceIdInput","deviceKeyInput"].forEach(id=>document.getElementById(id).value="");
  document.getElementById("deviceKeyInput").placeholder="DEVICE KEY de la app (4-6 números)";
  document.getElementById("saveDeviceButton").textContent="REGISTRAR DISPOSITIVO";
  document.getElementById("cancelDeviceEdit").classList.add("hidden");
@@ -234,8 +232,6 @@ async function toggleDevice(id,currentActive,button){
 async function addDevice(){
  const editId=document.getElementById("deviceEditId").value;
  const name=document.getElementById("deviceName").value.trim();
- const username=document.getElementById("deviceUsername").value.trim();
- const dns=document.getElementById("deviceDns").value.trim();
  const deviceId=document.getElementById("deviceIdInput").value.trim();
  const deviceKey=document.getElementById("deviceKeyInput").value.trim();
  if(!name){msg("Escribe un título para el dispositivo.");return;}
@@ -247,7 +243,7 @@ async function addDevice(){
   const {data:existing,error:checkError}=await db.from("devices").select("id").eq("device_id",deviceId).neq("id",editId||"00000000-0000-0000-0000-000000000000").limit(1);
   if(checkError)throw new Error(checkError.message);
   if(existing&&existing.length){msg("Ese DEVICE ID ya está registrado.");return;}
-  const values={device_name:name,device_id:deviceId,username,dns};
+  const values={device_name:name,device_id:deviceId};
   if(deviceKey){
    const hashBuffer=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(deviceKey));
    values.device_key_hash=Array.from(new Uint8Array(hashBuffer)).map(b=>b.toString(16).padStart(2,"0")).join("");
