@@ -1376,19 +1376,43 @@ private fun describePlayerTracks(tracks: Tracks): List<PlayerTrackLine> {
 
 @Composable
 private fun PlayerTrackInfoPanel(exoPlayer: ExoPlayer) {
-    var trackLines by remember(exoPlayer) {
-        mutableStateOf(describePlayerTracks(exoPlayer.currentTracks))
-    }
+    var tracks by remember(exoPlayer) { mutableStateOf(exoPlayer.currentTracks) }
+    var expandedAudio by rememberSaveable { mutableStateOf(false) }
 
     DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
-            override fun onTracksChanged(tracks: Tracks) {
-                trackLines = describePlayerTracks(tracks)
+            override fun onTracksChanged(tracksNow: Tracks) {
+                tracks = tracksNow
             }
         }
         exoPlayer.addListener(listener)
-        trackLines = describePlayerTracks(exoPlayer.currentTracks)
+        tracks = exoPlayer.currentTracks
         onDispose { exoPlayer.removeListener(listener) }
+    }
+
+    val audioGroups = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+    val audioOptions = audioGroups.flatMap { group ->
+        (0 until group.length)
+            .filter { group.isTrackSupported(it) }
+            .map { index ->
+                val format = group.getTrackFormat(index)
+                val language = format.label?.takeIf { it.isNotBlank() }
+                    ?: format.language?.takeIf { it.isNotBlank() && it != "und" }
+                    ?: "Audio"
+                val details = listOfNotNull(
+                    when (format.channelCount) {
+                        1 -> "Mono"
+                        2 -> "Estéreo"
+                        in 3..Int.MAX_VALUE -> "${format.channelCount} canales"
+                        else -> null
+                    },
+                    format.codecs ?: format.sampleMimeType
+                ).joinToString(" · ")
+                Triple(group, index, if (details.isBlank()) language else "$language · $details")
+            }
+    }
+    val selectedAudio = audioGroups.any { group ->
+        (0 until group.length).any { group.isTrackSelected(it) }
     }
 
     Column(
@@ -1397,7 +1421,7 @@ private fun PlayerTrackInfoPanel(exoPlayer: ExoPlayer) {
             .padding(top = 10.dp)
             .background(Panel, RoundedCornerShape(10.dp))
             .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Text(
             "INFORMACIÓN DE AUDIO Y VÍDEO",
@@ -1405,26 +1429,95 @@ private fun PlayerTrackInfoPanel(exoPlayer: ExoPlayer) {
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold
         )
-        if (trackLines.isEmpty()) {
+
+        val videoLines = describePlayerTracks(tracks).filter { it.title == "VÍDEO" }
+        videoLines.forEach { line ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(line.title, color = White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(line.detail, color = Muted, fontSize = 11.sp, maxLines = 2)
+            }
+        }
+
+        if (audioOptions.isEmpty()) {
             Text(
-                "Las pistas aparecerán cuando el canal las facilite.",
+                "El canal no ofrece pistas de audio seleccionables.",
                 color = Muted,
                 fontSize = 11.sp
             )
         } else {
-            trackLines.forEach { line ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expandedAudio = !expandedAudio }
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("AUDIO", color = White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        line.title,
-                        color = White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        line.detail,
+                        if (selectedAudio) {
+                            audioOptions.firstOrNull { it.first.isTrackSelected(it.second) }?.third
+                                ?: "Pista seleccionada"
+                        } else "Automático · selección del reproductor",
                         color = Muted,
                         fontSize = 11.sp,
                         maxLines = 2
+                    )
+                }
+                Text(
+                    if (expandedAudio) "CERRAR  ▲" else "CAMBIAR  ▼",
+                    color = RedLight,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            if (expandedAudio) {
+                Text(
+                    "SELECCIONA UNA PISTA",
+                    color = RedLight,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Automático",
+                    color = White,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            exoPlayer.trackSelectionParameters =
+                                exoPlayer.trackSelectionParameters.buildUpon()
+                                    .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+                                    .build()
+                            expandedAudio = false
+                        }
+                        .padding(vertical = 8.dp),
+                    fontSize = 12.sp
+                )
+                audioOptions.forEach { option ->
+                    val (group, index, label) = option
+                    val isSelected = group.isTrackSelected(index)
+                    Text(
+                        text = (if (isSelected) "✓  " else "   ") + label,
+                        color = if (isSelected) RedLight else White,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                exoPlayer.trackSelectionParameters =
+                                    exoPlayer.trackSelectionParameters.buildUpon()
+                                        .setOverrideForType(
+                                            androidx.media3.common.TrackSelectionOverride(
+                                                group.mediaTrackGroup,
+                                                listOf(index)
+                                            )
+                                        )
+                                        .build()
+                                expandedAudio = false
+                            }
+                            .padding(vertical = 8.dp),
+                        fontSize = 12.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                     )
                 }
             }
