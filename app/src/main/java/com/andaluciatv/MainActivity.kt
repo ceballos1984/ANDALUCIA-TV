@@ -195,7 +195,10 @@ fun AndaluciaTV() {
         mutableStateOf(false)
     }
     var favorites by rememberSaveable {
-        mutableStateOf(setOf<String>())
+        mutableStateOf(runCatching {
+            val stored = org.json.JSONArray(preferences.getString("favorites_" + playlistUrl.hashCode(), "[]") ?: "[]")
+            List(stored.length()) { stored.optString(it) }.toSet()
+        }.getOrDefault(emptySet()))
     }
     var vpnActive by remember {
         mutableStateOf(isVpnActive(context))
@@ -363,6 +366,11 @@ fun AndaluciaTV() {
             .putBoolean("external_player_enabled", externalPlayerEnabled)
             .putBoolean("subtitles_enabled", subtitlesEnabled)
             .apply()
+    }
+
+    fun toggleFavorite(channel: TVChannel) {
+        favorites = if (favorites.contains(channel.address)) favorites - channel.address else favorites + channel.address
+        preferences.edit().putString("favorites_" + playlistUrl.hashCode(), org.json.JSONArray(favorites.toList()).toString()).apply()
     }
 
     fun persistSavedPlaylists() {
@@ -563,14 +571,7 @@ fun AndaluciaTV() {
                                 fullscreen = true
                             },
                             onSelect = { channel -> selectedChannel = channel; recordChannelHistory(channel) },
-                            onFavorite = { channel ->
-                                favorites =
-                                    if (favorites.contains(channel.address)) {
-                                        favorites - channel.address
-                                    } else {
-                                        favorites + channel.address
-                                    }
-                            }
+                            onFavorite = { channel -> toggleFavorite(channel) }
                         )
 
                         "PELÍCULAS" -> ChannelScreen(
@@ -591,14 +592,7 @@ fun AndaluciaTV() {
                                 selectedChannel = channel
                                 recordContentHistory(channel, "movie_history", { movieHistory = it }, movieHistory)
                             },
-                            onFavorite = { channel ->
-                                favorites =
-                                    if (favorites.contains(channel.address)) {
-                                        favorites - channel.address
-                                    } else {
-                                        favorites + channel.address
-                                    }
-                            }
+                            onFavorite = { channel -> toggleFavorite(channel) }
                         )
 
                         "SERIES" -> ChannelScreen(
@@ -616,14 +610,7 @@ fun AndaluciaTV() {
                                 selectedChannel = channel
                                 recordContentHistory(channel, "series_history", { seriesHistory = it }, seriesHistory)
                             },
-                            onFavorite = { channel ->
-                                favorites =
-                                    if (favorites.contains(channel.address)) {
-                                        favorites - channel.address
-                                    } else {
-                                        favorites + channel.address
-                                    }
-                            }
+                            onFavorite = { channel -> toggleFavorite(channel) }
                         )
 
                         "DEPORTES" -> ChannelScreen(
@@ -639,14 +626,7 @@ fun AndaluciaTV() {
                                 fullscreen = true
                             },
                             onSelect = { selectedChannel = it },
-                            onFavorite = { channel ->
-                                favorites =
-                                    if (favorites.contains(channel.address)) {
-                                        favorites - channel.address
-                                    } else {
-                                        favorites + channel.address
-                                    }
-                            }
+                            onFavorite = { channel -> toggleFavorite(channel) }
                         )
 
                         "CAMBIAR LISTA" -> PlaylistScreen(
@@ -659,6 +639,10 @@ fun AndaluciaTV() {
                             onSelectSaved = { item ->
                                 playlistName = item.name
                                 playlistUrl = item.url
+                                favorites = runCatching {
+                                    val stored = org.json.JSONArray(preferences.getString("favorites_" + item.url.hashCode(), "[]") ?: "[]")
+                                    List(stored.length()) { stored.optString(it) }.toSet()
+                                }.getOrDefault(emptySet())
                                 saveSettings()
                                 loadPlaylist(item.url)
                             },
@@ -686,9 +670,7 @@ fun AndaluciaTV() {
                                 fullscreen = true
                             },
                             onSelect = { selectedChannel = it },
-                            onFavorite = { channel ->
-                                favorites = favorites - channel.address
-                            }
+                            onFavorite = { channel -> toggleFavorite(channel) }
                         )
 
                         "VPN" -> VPNScreen(
