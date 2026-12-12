@@ -742,6 +742,7 @@ if (showPlaylistPinDialog) {
                             channels = channels.filter {
                                 favorites.contains(it.address)
                             },
+                            showFolders = true,
                             selectedChannel = selectedChannel,
                             favorites = favorites,
                             exoPlayer = exoPlayer,
