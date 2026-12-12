@@ -12,9 +12,9 @@
 <main>
 <div id="login">
 <section>
-<h2>Acceso administrador</h2>
-<input id="email" type="email" placeholder="Correo electrónico">
-<input id="password" type="password" placeholder="Contraseña">
+<h2>Acceso a ANDALUCÍA TV</h2>
+<input id="portalUsername" type="text" autocomplete="username" placeholder="Usuario">
+<input id="password" type="password" autocomplete="current-password" placeholder="Contraseña">
 <button onclick="login()">ENTRAR</button>
 </section>
 </div>
@@ -68,18 +68,33 @@ function showPanel(show){
  document.getElementById("panel").classList.toggle("hidden",!show);
 }
 async function login(){
- const email=document.getElementById("email").value.trim();
+ const username=document.getElementById("portalUsername").value.trim();
  const password=document.getElementById("password").value;
+ if(!username||!password){msg("Escribe tu usuario y contraseña.");return;}
  msg("Comprobando acceso...");
- const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){
-  msg("Error: "+error.message);
-  return;
+ try{
+  const response=await fetch(SUPABASE_URL+"/functions/v1/portal-login",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},
+   body:JSON.stringify({username,password})
+  });
+  const result=await response.json();
+  if(!response.ok||!result.token_hash){
+   msg(result.error||"No se pudo iniciar sesión.");
+   return;
+  }
+  const {data,error}=await db.auth.verifyOtp({token_hash:result.token_hash,type:"magiclink"});
+  if(error||!data.user){
+   msg("No se pudo completar el acceso. Inténtalo otra vez.");
+   return;
+  }
+  currentUser=data.user;
+  showPanel(true);
+  await refresh();
+  msg("Bienvenido al panel ANDALUCÍA TV.");
+ }catch(error){
+  msg("No se pudo conectar con el servidor. Inténtalo más tarde.");
  }
- currentUser=data.user;
- showPanel(true);
- await refresh();
- msg("Bienvenido al panel ANDALUCÍA TV.");
 }
 async function logout(){
  await db.auth.signOut();
