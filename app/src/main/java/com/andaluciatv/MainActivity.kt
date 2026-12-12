@@ -2426,6 +2426,7 @@ private suspend fun syncDevice(
                 .put("device_id", deviceId)
                 .put("device_key", deviceKey)
                 .put("android_id", androidId)
+                .put("pairing_code", pairingCode)
                 .toString()
 
             connection.outputStream.use {
@@ -2442,6 +2443,7 @@ private suspend fun syncDevice(
             }
 
             val json = JSONObject(response)
+            if (json.optBoolean("pairing_pending", false)) return@withContext DeviceSyncResult("", "", "", pairingPending = true)
             val name = json.optString("playlist_name")
             val playlist = json.optString("playlist_url")
             val epg = json.optString("epg_url")
