@@ -165,12 +165,14 @@ fun AndaluciaTV() {
     var channels by remember {
         mutableStateOf<List<TVChannel>>(emptyList())
     }
-    var channelHistory by remember {
-        mutableStateOf(runCatching {
-            val stored = org.json.JSONArray(preferences.getString("channel_history", "[]") ?: "[]")
-            List(stored.length()) { index -> stored.optString(index) }.filter { it.isNotBlank() }
-        }.getOrDefault(emptyList()))
-    }
+    fun readHistory(key: String) = runCatching {
+        val stored = org.json.JSONArray(preferences.getString(key, "[]") ?: "[]")
+        List(stored.length()) { index -> stored.optString(index) }.filter { it.isNotBlank() }
+    }.getOrDefault(emptyList())
+
+    var channelHistory by remember { mutableStateOf(readHistory("channel_history")) }
+    var movieHistory by remember { mutableStateOf(readHistory("movie_history")) }
+    var seriesHistory by remember { mutableStateOf(readHistory("series_history")) }
     var selectedChannel by remember {
         mutableStateOf<TVChannel?>(null)
     }
@@ -327,6 +329,18 @@ fun AndaluciaTV() {
         channelHistory = emptyList()
         preferences.edit().remove("channel_history").apply()
         message = "Historial de canales borrado."
+    }
+
+    fun recordContentHistory(channel: TVChannel, key: String, update: (List<String>) -> Unit, current: List<String>) {
+        val next = (listOf(channel.name) + current.filterNot { it == channel.name }).take(50)
+        update(next)
+        preferences.edit().putString(key, org.json.JSONArray(next).toString()).apply()
+    }
+
+    fun clearContentHistory(key: String, update: (List<String>) -> Unit, label: String) {
+        update(emptyList())
+        preferences.edit().remove(key).apply()
+        message = "Historial de $label borrado."
     }
 
     fun saveSettings() {
@@ -573,7 +587,10 @@ fun AndaluciaTV() {
                                 showExitButton = true
                                 fullscreen = true
                             },
-                            onSelect = { selectedChannel = it },
+                            onSelect = { channel ->
+                                selectedChannel = channel
+                                recordContentHistory(channel, "movie_history", { movieHistory = it }, movieHistory)
+                            },
                             onFavorite = { channel ->
                                 favorites =
                                     if (favorites.contains(channel.address)) {
@@ -595,7 +612,10 @@ fun AndaluciaTV() {
                                 showExitButton = true
                                 fullscreen = true
                             },
-                            onSelect = { selectedChannel = it },
+                            onSelect = { channel ->
+                                selectedChannel = channel
+                                recordContentHistory(channel, "series_history", { seriesHistory = it }, seriesHistory)
+                            },
                             onFavorite = { channel ->
                                 favorites =
                                     if (favorites.contains(channel.address)) {
@@ -704,7 +724,11 @@ fun AndaluciaTV() {
                             deviceKey = deviceKey,
                             onManagePlaylists = { currentSection = "CAMBIAR LISTA" },
                             channelHistoryCount = channelHistory.size,
+                            movieHistoryCount = movieHistory.size,
+                            seriesHistoryCount = seriesHistory.size,
                             onClearChannelHistory = { clearChannelHistory() },
+                            onClearMovieHistory = { clearContentHistory("movie_history", { movieHistory = it }, "películas") },
+                            onClearSeriesHistory = { clearContentHistory("series_history", { seriesHistory = it }, "series") },
                             channelLayout = channelLayout,
                             timeFormat = timeFormat,
                             streamFormat = streamFormat,
@@ -1410,7 +1434,11 @@ private fun SettingsScreen(
     deviceKey: String,
     onManagePlaylists: () -> Unit,
     channelHistoryCount: Int,
+    movieHistoryCount: Int,
+    seriesHistoryCount: Int,
     onClearChannelHistory: () -> Unit,
+    onClearMovieHistory: () -> Unit,
+    onClearSeriesHistory: () -> Unit,
     channelLayout: String,
     timeFormat: String,
     streamFormat: String,
@@ -1545,6 +1573,10 @@ private fun SettingsScreen(
                 Text("HISTORIAL", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 SettingsInfoRow("Canales vistos", channelHistoryCount.toString())
                 SettingsActionRow("Borrar historial de canales", "Eliminar los últimos canales reproducidos", onClearChannelHistory)
+                SettingsInfoRow("Películas vistas", movieHistoryCount.toString())
+                SettingsActionRow("Borrar historial de películas", "Eliminar las últimas películas reproducidas", onClearMovieHistory)
+                SettingsInfoRow("Series vistas", seriesHistoryCount.toString())
+                SettingsActionRow("Borrar historial de series", "Eliminar las últimas series reproducidas", onClearSeriesHistory)
             }
         }
 
