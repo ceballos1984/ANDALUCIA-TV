@@ -568,7 +568,7 @@ fun AndaluciaTV() {
                         if (hideLiveCategories) null else "TV EN DIRECTO",
                         if (hideVodCategories) null else "PELÍCULAS",
                         if (hideSeriesCategories) null else "SERIES",
-                        "DEPORTES", "FAVORITOS", "CAMBIAR LISTA", "VPN", "AJUSTES"
+                        "DEPORTES", "FAVORITOS", "CAMBIAR LISTA", "VPN", "CUENTA", "AJUSTES"
                     ).forEach { section ->
                         SidebarNavigationItem(
                             text = section,
@@ -748,6 +748,34 @@ fun AndaluciaTV() {
                                     }
                                 } else {
                                     message = "Surfshark no está instalada"
+                                }
+                            },
+                            message = message
+                        )
+
+                        "CUENTA" -> AccountScreen(
+                            deviceId = deviceId,
+                            deviceKey = deviceKey,
+                            onDeviceIdChange = { value ->
+                                if (value.length <= 6 && value.all { it.isDigit() }) deviceId = value
+                            },
+                            onDeviceKeyChange = { value ->
+                                if (value.length <= 6 && value.all { it.isDigit() }) deviceKey = value
+                            },
+                            onGenerateCodes = {
+                                deviceId = generateNumericCode()
+                                deviceKey = generateNumericCode()
+                                saveSettings()
+                                message = "Nuevos códigos generados. Regístralos en la web."
+                            },
+                            onSave = {
+                                if (!deviceId.matches(Regex("""\d{4,6}"""))) {
+                                    message = "Device ID debe tener entre 4 y 6 dígitos"
+                                } else if (!deviceKey.matches(Regex("""\d{4,6}"""))) {
+                                    message = "Device KEY debe tener entre 4 y 6 dígitos"
+                                } else {
+                                    saveSettings()
+                                    message = "Device ID y KEY guardados correctamente"
                                 }
                             },
                             message = message
@@ -1479,6 +1507,108 @@ private fun PlaylistScreen(
 }
 
 @Composable
+private fun AccountScreen(
+    deviceId: String,
+    deviceKey: String,
+    onDeviceIdChange: (String) -> Unit,
+    onDeviceKeyChange: (String) -> Unit,
+    onGenerateCodes: () -> Unit,
+    onSave: () -> Unit,
+    message: String
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("CUENTA", color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text("Identificadores de tu dispositivo", color = Muted, fontSize = 14.sp)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Card(
+                modifier = Modifier.weight(1f),
+                colors = CardDefaults.cardColors(containerColor = Green),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("ID", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = deviceId,
+                        onValueChange = onDeviceIdChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("DEVICE ID", color = White) },
+                        textStyle = TextStyle(color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = White,
+                            unfocusedTextColor = White,
+                            focusedBorderColor = White,
+                            unfocusedBorderColor = White.copy(alpha = 0.75f),
+                            focusedLabelColor = White,
+                            unfocusedLabelColor = White
+                        )
+                    )
+                }
+            }
+
+            Card(
+                modifier = Modifier.weight(1f),
+                colors = CardDefaults.cardColors(containerColor = Green),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("KEY", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = deviceKey,
+                        onValueChange = onDeviceKeyChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("DEVICE KEY", color = White) },
+                        textStyle = TextStyle(color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = White,
+                            unfocusedTextColor = White,
+                            focusedBorderColor = White,
+                            unfocusedBorderColor = White.copy(alpha = 0.75f),
+                            focusedLabelColor = White,
+                            unfocusedLabelColor = White
+                        )
+                    )
+                }
+            }
+        }
+
+        Button(
+            onClick = onSave,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Green)
+        ) {
+            Text("GUARDAR ID Y KEY", color = White, fontWeight = FontWeight.Bold)
+        }
+
+        OutlinedButton(
+            onClick = onGenerateCodes,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = GreenLight)
+        ) {
+            Text("GENERAR NUEVOS CÓDIGOS")
+        }
+
+        if (message.isNotBlank()) {
+            Text(message, color = GreenLight, fontSize = 14.sp)
+        }
+    }
+}
+
+@Composable
 private fun SettingsScreen(
     deviceId: String,
     deviceKey: String,
@@ -1540,7 +1670,7 @@ private fun SettingsScreen(
                     pair.forEach { item ->
                         Card(
                             Modifier.weight(1f).clickable { selectedSettingsSection = item.first },
-                            colors = CardDefaults.cardColors(containerColor = Panel),
+                            colors = CardDefaults.cardColors(containerColor = Green),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Column(
@@ -1549,7 +1679,7 @@ private fun SettingsScreen(
                             ) {
                                 Text("▦", color = GreenLight, fontSize = 26.sp)
                                 Text(item.first, color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                Text(item.second, color = Muted, fontSize = 12.sp)
+                                Text(item.second, color = White.copy(alpha = 0.88f), fontSize = 12.sp)
                                 Text("ABRIR  ›", color = GreenLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
