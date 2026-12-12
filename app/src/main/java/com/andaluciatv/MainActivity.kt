@@ -585,7 +585,11 @@ fun AndaluciaTV() {
         }
     }
 
-            val orderedChannels = if (sortChannels) channels.sortedBy { it.name.lowercase(Locale.ROOT) } else channels
+            LaunchedEffect(currentSection, deviceId) {
+        if (currentSection == "CUENTA" && deviceId.isBlank()) syncPlaylist()
+    }
+
+    val orderedChannels = if (sortChannels) channels.sortedBy { it.name.lowercase(Locale.ROOT) } else channels
     val liveChannels = orderedChannels.filter { it.category == "TV EN DIRECTO" }
     val movies = orderedChannels.filter { it.category == "PELÍCULAS" }
     val series = orderedChannels.filter { it.category == "SERIES" }
