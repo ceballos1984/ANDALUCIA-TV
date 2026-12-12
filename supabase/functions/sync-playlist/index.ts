@@ -7,7 +7,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
  if(req.method!=="POST")return response({error:"Método no permitido"},405);
  try{
-  const body=await req.json(); const deviceId=body.device_id; const deviceKey=body.device_key; const playlistPin=typeof body.playlist_pin==="string"?body.playlist_pin:"";
+  const body=await req.json(); const deviceId=body.device_id; const deviceKey=body.device_key;
   if(typeof deviceId!=="string"||!/^\d{4,6}$/.test(deviceId)||typeof deviceKey!=="string"||!/^\d{4,6}$/.test(deviceKey))return response({error:"Device ID y Device KEY deben tener entre 4 y 6 dígitos"},400);
   const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const {data:devices,error:deviceError}=await supabase.from("devices").select("id, owner_id, device_key_hash, active").eq("device_id",deviceId).limit(2);
@@ -21,7 +21,7 @@ Deno.serve(async(req:Request)=>{
   const primary=playlists.find(p=>p.is_default)||playlists[0];
   // El PIN se conserva como indicador informativo; no bloquea la carga en la app.
   const protectedByPin=Boolean(primary.pin_hash);
-  const normalized=playlists.map(p=>({id:p.id,name:p.playlist_name,type:p.playlist_type||"m3u",url:p.playlist_url||"",server:p.xtream_server||"",username:p.xtream_username||"",password:p.xtream_password||"",is_default:Boolean(p.is_default),pin_protected:Boolean(p.pin_hash)}));
+  const normalized=playlists.map(p=>({id:p.id,name:p.playlist_name,type:p.playlist_type||"m3u",url:p.id===primary.id?(p.playlist_url||""):"",server:p.id===primary.id?(p.xtream_server||""):"",username:p.id===primary.id?(p.xtream_username||""):"",password:p.id===primary.id?(p.xtream_password||""):"",is_default:Boolean(p.is_default),pin_protected:Boolean(p.pin_hash)}));
   return response({pin_required:false,pin_protected:protectedByPin,playlists:normalized,playlist_name:primary.playlist_name,playlist_url:primary.playlist_url||"",playlist_type:primary.playlist_type||"m3u",xtream_server:primary.xtream_server||"",xtream_username:primary.xtream_username||"",xtream_password:primary.xtream_password||"",epg_url:settings?.epg_url??""});
  }catch(error){console.error("Error interno:",error);return response({error:"Error interno del servidor"},500);}
 });
