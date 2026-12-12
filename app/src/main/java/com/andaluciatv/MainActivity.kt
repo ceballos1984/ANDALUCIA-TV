@@ -723,6 +723,11 @@ fun AndaluciaTV() {
                             deviceId = deviceId,
                             deviceKey = deviceKey,
                             onManagePlaylists = { currentSection = "CAMBIAR LISTA" },
+                            onUpdateNow = {
+                                if (deviceId.matches(Regex("\\d{6}")) && deviceKey.matches(Regex("\\d{6}"))) syncPlaylist()
+                                else if (playlistUrl.isNotBlank()) loadPlaylist(playlistUrl)
+                                else { currentSection = "CAMBIAR LISTA"; message = "Configura tu portal para actualizar los contenidos." }
+                            },
                             channelHistoryCount = channelHistory.size,
                             movieHistoryCount = movieHistory.size,
                             seriesHistoryCount = seriesHistory.size,
@@ -1433,6 +1438,7 @@ private fun SettingsScreen(
     deviceId: String,
     deviceKey: String,
     onManagePlaylists: () -> Unit,
+    onUpdateNow: () -> Unit,
     channelHistoryCount: Int,
     movieHistoryCount: Int,
     seriesHistoryCount: Int,
@@ -1644,7 +1650,7 @@ private fun SettingsScreen(
                 Text("CONEXIÓN Y AYUDA", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 SettingsInfoRow("Listas IPTV", "Gestionar desde CAMBIAR LISTA")
                 SettingsInfoRow("VPN", "Gestionar desde el apartado VPN")
-                SettingsInfoRow("Actualizar contenidos", "Usa RECARGAR PORTAL en INICIO")
+                SettingsActionRow("Actualizar ahora", "Descargar los últimos canales y contenidos del portal", onUpdateNow)
             }
         }
 
