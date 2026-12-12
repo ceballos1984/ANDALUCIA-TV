@@ -254,9 +254,9 @@ async function addDevice(){
  const deviceId=document.getElementById("deviceIdInput").value.trim();
  const deviceKey=document.getElementById("deviceKeyInput").value.trim();
  if(!name){msg("Escribe un título para el dispositivo.");return;}
- if(!/^\\d{4,6}$/.test(deviceId)){msg("El DEVICE ID debe tener entre 4 y 6 números.");return;}
- if(!editId&&!/^\\d{4,6}$/.test(deviceKey)){msg("La DEVICE KEY debe tener entre 4 y 6 números.");return;}
- if(editId&&deviceKey&&!/^\\d{4,6}$/.test(deviceKey)){msg("La nueva DEVICE KEY debe tener entre 4 y 6 números.");return;}
+ if(!/^\d{4,6}$/.test(deviceId)){msg("El DEVICE ID debe tener entre 4 y 6 números.");return;}
+ if(!editId&&!/^\d{4,6}$/.test(deviceKey)){msg("La DEVICE KEY debe tener entre 4 y 6 números.");return;}
+ if(editId&&deviceKey&&!/^\d{4,6}$/.test(deviceKey)){msg("La nueva DEVICE KEY debe tener entre 4 y 6 números.");return;}
  msg(editId?"Guardando cambios...":"Registrando dispositivo...");
  try{
   const {data:existing,error:checkError}=await db.from("devices").select("id").eq("device_id",deviceId).neq("id",editId||"00000000-0000-0000-0000-000000000000").limit(1);
@@ -415,7 +415,7 @@ async function connectDevice(){
  const output=document.getElementById("connectResults");
  const button=document.getElementById("connectDeviceButton");
  output.replaceChildren();
- if(!/^\\d{4,6}$/.test(deviceId)||!/^\\d{4,6}$/.test(deviceKey)){output.textContent="Comprueba que el DEVICE ID y la DEVICE KEY tengan entre 4 y 6 números.";return;}
+ if(!/^\d{4,6}$/.test(deviceId)||!/^\d{4,6}$/.test(deviceKey)){output.textContent="Comprueba que el DEVICE ID y la DEVICE KEY tengan entre 4 y 6 números.";return;}
  button.disabled=true;button.textContent="CONECTANDO...";
  try{
   const response=await fetch(SUPABASE_URL+"/functions/v1/sync-playlist",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},body:JSON.stringify({device_id:deviceId,device_key:deviceKey})});
