@@ -599,8 +599,6 @@ fun AndaluciaTV() {
                             exoPlayer = exoPlayer,
                             fullscreen = fullscreen,
                             channelLayout = channelLayout,
-                            deviceType = deviceType,
-                            onDeviceTypeChange = { deviceType = it; saveSettings() },
                             timeFormat = timeFormat,
                             epgPrograms = epgPrograms,
                             epgLoading = epgLoading,
