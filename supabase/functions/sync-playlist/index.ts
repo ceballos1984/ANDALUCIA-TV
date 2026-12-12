@@ -17,11 +17,20 @@ Deno.serve(async(req:Request)=>{
   const deviceId=typeof body.device_id==="string"?body.device_id:"";
   const deviceKey=typeof body.device_key==="string"?body.device_key:"";
   const androidId=typeof body.android_id==="string"?body.android_id:"";
+  const pairingCode=typeof body.pairing_code==="string"?body.pairing_code:"";
   if(!/^[a-fA-F0-9]{16,64}$/.test(androidId))return response({error:"No se pudo identificar este dispositivo Android"},400);
   const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const supabase=createClient(Deno.env.get("SUPABASE_URL")!,serviceKey);
   const androidHash=await sha256(androidId.toLowerCase());
-  const stableKey=await recoveryKey(androidId.toLowerCase(),serviceKey);
+  const stableKey=await recoveryKey(androidHash,serviceKey);
+  if(/^\\d{6}$/.test(pairingCode)&&!(/^\\d{4,6}$/.test(deviceId)&&/^\\d{4,6}$/.test(deviceKey))){
+   const {data:linked}=await supabase.from("devices").select("id").eq("android_id_hash",androidHash).maybeSingle();
+   if(!linked){
+    const {error:pairError}=await supabase.from("device_pairing_requests").upsert({android_id_hash:androidHash,pairing_code_hash:await sha256(pairingCode),expires_at:new Date(Date.now()+15*60*1000).toISOString()},{onConflict:"android_id_hash"});
+    if(pairError){console.error("Error creando solicitud:",pairError);return response({error:"No se pudo crear el código de vinculación"},500);}
+    return response({pairing_pending:true,pairing_code:pairingCode,message:"Introduce este código en el portal web para vincular el dispositivo."});
+   }
+  }
   let device:any=null;
 
   if(/^\d{4,6}$/.test(deviceId)&&/^\d{4,6}$/.test(deviceKey)){
@@ -34,7 +43,7 @@ Deno.serve(async(req:Request)=>{
    if(bindError){console.error("Error vinculando dispositivo:",bindError);return response({error:"No se pudo guardar la identidad permanente"},500);}
   }else{
    const {data:matches,error:lookupError}=await supabase.from("devices").select("id,owner_id,active,device_id,android_id_hash").eq("android_id_hash",androidHash).limit(2);
-   if(lookupError||!matches||matches.length!==1)return response({error:"Este dispositivo aún no está vinculado. Introduce una vez el DEVICE ID y la DEVICE KEY actuales en CUENTA y vuelve a RECARGAR PORTAL."},403);
+   if(lookupError||!matches||matches.length!==1)return response({error:"Este dispositivo aún no está vinculado. Introduce el código de vinculación de CUENTA en el portal web y vuelve a RECARGAR PORTAL."},403);
    device=matches[0];
    if(!device.active)return response({error:"Dispositivo desactivado"},403);
    const {error:keyError}=await supabase.from("devices").update({device_key_hash:await sha256(stableKey)}).eq("id",device.id);
