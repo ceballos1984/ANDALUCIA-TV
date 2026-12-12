@@ -130,6 +130,16 @@ fun AndaluciaTV() {
         mutableStateOf(preferences.getString("epg_url", "") ?: "")
     }
 
+    var sortChannels by rememberSaveable {
+        mutableStateOf(preferences.getBoolean("sort_channels", false))
+    }
+    var showChannelNumbers by rememberSaveable {
+        mutableStateOf(preferences.getBoolean("show_channel_numbers", true))
+    }
+    var autoplay by rememberSaveable {
+        mutableStateOf(preferences.getBoolean("autoplay", true))
+    }
+
     var channels by remember {
         mutableStateOf<List<TVChannel>>(emptyList())
     }
@@ -216,7 +226,7 @@ fun AndaluciaTV() {
         if (channel != null) {
             exoPlayer.setMediaItem(MediaItem.fromUri(channel.address))
             exoPlayer.prepare()
-            exoPlayer.playWhenReady = true
+            exoPlayer.playWhenReady = autoplay
         } else {
             exoPlayer.stop()
             exoPlayer.clearMediaItems()
@@ -269,6 +279,9 @@ fun AndaluciaTV() {
             .putString("playlist_url", playlistUrl)
             .putString("playlist_name", playlistName)
             .putString("epg_url", epgUrl)
+            .putBoolean("sort_channels", sortChannels)
+            .putBoolean("show_channel_numbers", showChannelNumbers)
+            .putBoolean("autoplay", autoplay)
             .apply()
     }
 
@@ -593,6 +606,12 @@ fun AndaluciaTV() {
                         "AJUSTES" -> SettingsScreen(
                             deviceId = deviceId,
                             deviceKey = deviceKey,
+                            sortChannels = sortChannels,
+                            showChannelNumbers = showChannelNumbers,
+                            autoplay = autoplay,
+                            onSortChannelsChange = { sortChannels = it; saveSettings() },
+                            onShowChannelNumbersChange = { showChannelNumbers = it; saveSettings() },
+                            onAutoplayChange = { autoplay = it; saveSettings() },
                             onDeviceIdChange = { value ->
                                 if (
                                     value.length <= 6 &&
@@ -1228,6 +1247,12 @@ private fun PlaylistScreen(
 private fun SettingsScreen(
     deviceId: String,
     deviceKey: String,
+    sortChannels: Boolean,
+    showChannelNumbers: Boolean,
+    autoplay: Boolean,
+    onSortChannelsChange: (Boolean) -> Unit,
+    onShowChannelNumbersChange: (Boolean) -> Unit,
+    onAutoplayChange: (Boolean) -> Unit,
     onDeviceIdChange: (String) -> Unit,
     onDeviceKeyChange: (String) -> Unit,
     onGenerateCodes: () -> Unit,
@@ -1325,9 +1350,10 @@ private fun SettingsScreen(
         ) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("REPRODUCCIÓN", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                SettingsInfoRow("Reproductor", "ExoPlayer")
-                SettingsInfoRow("Pantalla completa", "Disponible desde el reproductor")
-                SettingsInfoRow("Guía de programación", "EPG compatible con XMLTV")
+                SettingsInfoRow("Motor de reproducción", "ExoPlayer")
+                SettingsInfoRow("Pantalla completa", "Desde el reproductor")
+                SettingsInfoRow("Guía de programación", "XMLTV")
+                SettingsSwitchRow("Reproducción automática", "Iniciar al seleccionar un canal", autoplay, onAutoplayChange)
             }
         }
 
@@ -1341,6 +1367,8 @@ private fun SettingsScreen(
                 SettingsInfoRow("Tema", "Rojo y negro")
                 SettingsInfoRow("Navegación", "Menú lateral")
                 SettingsInfoRow("Favoritos", "Guardados en este dispositivo")
+                SettingsSwitchRow("Orden alfabético", "Ordenar canales por nombre", sortChannels, onSortChannelsChange)
+                SettingsSwitchRow("Mostrar números", "Mostrar numeración en canales", showChannelNumbers, onShowChannelNumbersChange)
             }
         }
 
@@ -1360,6 +1388,25 @@ private fun SettingsScreen(
         if (message.isNotBlank()) {
             Text(message, color = GreenLight, fontSize = 14.sp)
         }
+    }
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(description, color = Muted, fontSize = 12.sp)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
