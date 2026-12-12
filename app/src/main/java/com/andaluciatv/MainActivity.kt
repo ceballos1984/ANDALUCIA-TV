@@ -215,6 +215,12 @@ fun AndaluciaTV() {
             List(stored.length()) { stored.optString(it) }.toSet()
         }.getOrDefault(emptySet()))
     }
+    var favoriteFolderNames by remember {
+        mutableStateOf(runCatching {
+            val stored = JSONObject(preferences.getString("favorite_folder_names_" + playlistUrl.hashCode(), "{}") ?: "{}")
+            stored.keys().asSequence().associateWith { stored.optString(it) }
+        }.getOrDefault(emptyMap()))
+    }
     var vpnActive by remember {
         mutableStateOf(isVpnActive(context))
     }
@@ -347,6 +353,10 @@ fun AndaluciaTV() {
         channelHistory = readHistory(historyKey("channel"))
         movieHistory = readHistory(historyKey("movie"))
         seriesHistory = readHistory(historyKey("series"))
+        favoriteFolderNames = runCatching {
+            val stored = JSONObject(preferences.getString("favorite_folder_names_" + playlistUrl.hashCode(), "{}") ?: "{}")
+            stored.keys().asSequence().associateWith { stored.optString(it) }
+        }.getOrDefault(emptyMap())
         epgPrograms = epgCache[epgCacheKey()].orEmpty()
     }
 
@@ -718,6 +728,13 @@ if (showPlaylistPinDialog) {
                             showFolders = true,
                             selectedChannel = selectedChannel,
                             favorites = favorites,
+                            folderNames = favoriteFolderNames,
+                            onRenameFolder = { original, renamed ->
+                                favoriteFolderNames = favoriteFolderNames + (original to renamed)
+                                val json = JSONObject()
+                                favoriteFolderNames.forEach { (key, value) -> json.put(key, value) }
+                                preferences.edit().putString("favorite_folder_names_" + playlistUrl.hashCode(), json.toString()).apply()
+                            },
                             exoPlayer = exoPlayer,
                             fullscreen = fullscreen,
                             onFullscreen = {
@@ -1145,6 +1162,8 @@ private fun ChannelScreen(
     fullscreen: Boolean,
     onFullscreen: () -> Unit,
     showFolders: Boolean = false,
+    folderNames: Map<String, String> = emptyMap(),
+    onRenameFolder: (String, String) -> Unit = { _, _ -> },
     onSelect: (TVChannel) -> Unit,
     onFavorite: (TVChannel) -> Unit,
     epgPrograms: Map<String, EpgSchedule> = emptyMap(),
@@ -1156,6 +1175,8 @@ private fun ChannelScreen(
     var selectedFolder by rememberSaveable(title) {
         mutableStateOf<String?>(null)
     }
+    var editingFolder by remember { mutableStateOf<String?>(null) }
+    var folderNameDraft by remember { mutableStateOf("") }
 
     val folders = remember(channels) {
         channels.groupBy {
@@ -1169,6 +1190,37 @@ private fun ChannelScreen(
         } else {
             channels
         }
+
+    if (editingFolder != null) {
+        AlertDialog(
+            onDismissRequest = { editingFolder = null },
+            containerColor = Panel,
+            title = { Text("RENOMBRAR CARPETA", color = White, fontWeight = FontWeight.Bold) },
+            text = {
+                OutlinedTextField(
+                    value = folderNameDraft,
+                    onValueChange = { folderNameDraft = it },
+                    label = { Text("Nuevo nombre") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val original = editingFolder
+                    val renamed = folderNameDraft.trim()
+                    if (original != null && renamed.isNotBlank()) onRenameFolder(original, renamed)
+                    editingFolder = null
+                }, enabled = folderNameDraft.isNotBlank()) {
+                    Text("GUARDAR", color = RedLight)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingFolder = null }) {
+                    Text("CANCELAR", color = Muted)
+                }
+            }
+        )
+    }
 
     Row(
         modifier = Modifier.fillMaxSize(),
@@ -1189,7 +1241,7 @@ private fun ChannelScreen(
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
-                Text(selectedFolder ?: "", color = Muted, fontSize = 13.sp)
+                Text(folderNames[selectedFolder] ?: selectedFolder.orEmpty(), color = Muted, fontSize = 13.sp)
             }
 
             Spacer(Modifier.height(12.dp))
@@ -1215,13 +1267,24 @@ private fun ChannelScreen(
                                 Text("📁", fontSize = 21.sp)
                                 Spacer(Modifier.width(10.dp))
                                 Text(
-                                    folder.first,
+                                    folderNames[folder.first] ?: folder.first,
                                     color = White,
                                     modifier = Modifier.weight(1f),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Text("${folder.second.size}", color = RedLight, fontSize = 13.sp)
+                                Text(
+                                    "✎",
+                                    color = RedLight,
+                                    modifier = Modifier
+                                        .clickable {
+                                            editingFolder = folder.first
+                                            folderNameDraft = folderNames[folder.first] ?: folder.first
+                                        }
+                                        .padding(start = 12.dp),
+                                    fontSize = 18.sp
+                                )
                             }
                         }
                     } else {
