@@ -1521,30 +1521,32 @@ private fun SettingsScreen(
     message: String
 ) {
     var selectedSettingsSection by remember { mutableStateOf<String?>(null) }
+    val settingsItems = listOf(
+        "GESTIÓN DE LISTAS" to "Añadir y cambiar listas",
+        "HISTORIAL" to "Canales, películas y series",
+        "REPRODUCCIÓN" to "Vídeo, audio y subtítulos",
+        "INTERFAZ" to "Diseño y apariencia",
+        "CONEXIÓN Y AYUDA" to "VPN y actualizaciones"
+    )
     Column(
         modifier = Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-
         if (selectedSettingsSection == null) {
             Text("AJUSTES", color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            Text("Elige una cate        if (selectedSettingsSection == "CUENTA Y DISPOSITIVO") {
-goría para abrir sus opciones.", color = Muted, fontSize = 14.sp)
-            val settingsItems = listOf(
-                "CUENTA Y DISPOSITIVO" to "ID, KEY y dispositivo",
-                "GESTIÓN DE LISTAS" to "Añadir y cambiar listas",
-                "HISTORIAL" to "Canales, películas y series",
-                "REPRODUCCIÓN" to "Vídeo, audio y subtítulos",
-                "INTERFAZ" to "Diseño y apariencia",
-                "CONEXIÓN Y AYUDA" to "VPN y actualizaciones"
-            )
+            Text("Elige una categoría para abrir sus opciones.", color = Muted, fontSize = 14.sp)
             settingsItems.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     pair.forEach { item ->
-                        Card(Modifier.weight(1f).clickable { selectedSettingsSection = item.first },
+                        Card(
+                            Modifier.weight(1f).clickable { selectedSettingsSection = item.first },
                             colors = CardDefaults.cardColors(containerColor = Panel),
-                            shape = RoundedCornerShape(14.dp)) {
-                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 Text("▦", color = GreenLight, fontSize = 26.sp)
                                 Text(item.first, color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Text(item.second, color = Muted, fontSize = 12.sp)
@@ -1552,6 +1554,7 @@ goría para abrir sus opciones.", color = Muted, fontSize = 14.sp)
                             }
                         }
                     }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         } else {
@@ -1561,202 +1564,99 @@ goría para abrir sus opciones.", color = Muted, fontSize = 14.sp)
             Text(selectedSettingsSection!!, color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Panel),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text("CUENTA Y DISPOSITIVO", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text("La app genera automáticamente tu ID y KEY. Introduce ambos en la web para registrar este dispositivo.", color = Muted, fontSize = 13.sp)
-
-                CompositionLocalProvider(
-                    LocalTextStyle provides TextStyle(color = Color.White, fontSize = 16.sp)
-                ) {
-                    OutlinedTextField(
-                        value = deviceId,
-                        onValueChange = onDeviceIdChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
-                        label = { Text("DEVICE ID", color = Color.White) },
-                        supportingText = { Text("Código numérico de 4 a 6 cifras", color = Muted) },
-                        singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            disabledTextColor = Color.White,
-                            cursorColor = GreenLight,
-                            focusedBorderColor = GreenLight,
-                            unfocusedBorderColor = Green,
-                            focusedLabelColor = GreenLight,
-                            unfocusedLabe
-        }
-lC        if (selectedSettingsSection == "GESTIÓN DE LISTAS") {
-olor = Muted
-                        )
-                    )
-                    OutlinedTextField(
-                        value = deviceKey,
-                        onValueChange = onDeviceKeyChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
-                        label = { Text("DEVICE KEY", color = Color.White) },
-                        supportingText = { Text("Código numérico de 4 a 6 cifras", color = Muted) },
-                        singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(
-          
-        }
-          if (selectedSettingsSection == "HISTORIAL") {
-                focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            disabledTextColor = Color.White,
-                            cursorColor = GreenLight,
-                            focusedBorderColor = GreenLight,
-                            unfocusedBorderColor = Green,
-                            focusedLabelColor = GreenLight,
-                            unfocusedLabelColor = Muted
-                        )
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = onGenerateCodes,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = White)
-                ) {
-                    Text("GENERAR ID Y KEY NUEVOS", fontWeight = FontWeight.Bold)
-                }
-
-                Button(
-                    onClick = onSave,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(container
-        }
-Co        if (selectedSettingsSection == "REPRODUCCIÓN") {
-lor = Green)
-                ) {
-                    Text("GUARDAR DATOS", color = White, fontWeight = FontWeight.Bold)
+        if (selectedSettingsSection == "GESTIÓN DE LISTAS") {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("GESTIÓN DE LISTAS", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    SettingsActionRow("Añadir lista", "Guardar una nueva URL M3U", onManagePlaylists)
+                    Divider(color = Color.DarkGray)
+                    SettingsActionRow("Cambiar lista", "Abrir una lista guardada", onManagePlaylists)
                 }
             }
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Panel),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("GESTIÓN DE LISTAS", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                SettingsActionRow("Añadir lista", "Guardar una nueva URL M3U", onManagePlaylists)
-                Divider(color = Color.DarkGray)
-                SettingsActionRow("Cambiar lista", "Abrir una lista guardada", onManagePlaylists)
+        if (selectedSettingsSection == "HISTORIAL") {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("HISTORIAL", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    SettingsInfoRow("Canales vistos", channelHistoryCount.toString())
+                    SettingsActionRow("Borrar historial de canales", "Eliminar los últimos canales reproducidos", onClearChannelHistory)
+                    SettingsInfoRow("Películas vistas", movieHistoryCount.toString())
+                    SettingsActionRow("Borrar historial de películas", "Eliminar las últimas películas reproducidas", onClearMovieHistory)
+                    SettingsInfoRow("Series vistas", seriesHistoryCount.toString())
+                    SettingsActionRow("Borrar historial de series", "Eliminar las últimas series reproducidas", onClearSeriesHistory)
+                }
             }
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Panel),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("HISTORIAL", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                SettingsInfoRow("Canales vistos", channelHistoryCount.toString())
-                SettingsActionRow("Borrar historial de canales", "Eliminar los últimos canales reproducidos", onClearChannelHistory)
-                SettingsInfoRow("Películas vistas", movieHistoryCount.toString())
-                SettingsActionRow("Borrar historial de películas", "Eliminar las últimas películas reproducidas", onClearMovieHistory)
-                SettingsInfoRow("Series vistas", seriesHistoryCount.toString())
-                SettingsActionRow("Borrar historial de series", "Eliminar las últimas series reproducidas", onClearSeriesHistory)
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Panel),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tex
-        }
-t(        if (selectedSettingsSection == "INTERFAZ") {
-"REPRODUCCIÓN", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                SettingsInfoRow("Motor de reproducción", "ExoPlayer")
-                SettingsSwitchRow("Usar reproductor externo", "Abrir los canales seleccionados con otra aplicación", externalPlayerEnabled, onExternalPlayerEnabledChange)
-                SettingsActionRow("Abrir ahora con reproductor externo", if (selectedChannelName.isBlank()) "Selecciona primero un canal" else "Abrir $selectedChannelName en otra aplicación", onOpenExternalPlayer)
-                SettingsSwitchRow("Subtítulos", "Mostrar subtítulos cuando el stream los incluya", subtitlesEnabled, onSubtitlesEnabledChange)
-                Divider(color = Color.DarkGray)
-                Text("FORMATO DE STREAM", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Automático", "HLS", "MPEG-TS").forEach { option ->
-                        FilterChip(selected = streamFormat == option, onClick = { onStreamFormatChange(option) }, label = { Text(option) })
+        if (selectedSettingsSection == "REPRODUCCIÓN") {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("REPRODUCCIÓN", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    SettingsInfoRow("Motor de reproducción", "ExoPlayer")
+                    SettingsSwitchRow("Usar reproductor externo", "Abrir los canales seleccionados con otra aplicación", externalPlayerEnabled, onExternalPlayerEnabledChange)
+                    SettingsActionRow("Abrir ahora con reproductor externo", if (selectedChannelName.isBlank()) "Selecciona primero un canal" else "Abrir $selectedChannelName en otra aplicación", onOpenExternalPlayer)
+                    SettingsSwitchRow("Subtítulos", "Mostrar subtítulos cuando el stream los incluya", subtitlesEnabled, onSubtitlesEnabledChange)
+                    Divider(color = Color.DarkGray)
+                    Text("FORMATO DE STREAM", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Automático", "HLS", "MPEG-TS").forEach { option ->
+                            FilterChip(selected = streamFormat == option, onClick = { onStreamFormatChange(option) }, label = { Text(option) })
+                        }
                     }
-                }
-                SettingsInfoRow("Pantalla completa", "Desde el reproductor")
-                SettingsInfoRow("Guía de programación", "XMLTV")
-                Text("FORMATO DE HORA", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("24 h", "12 h").forEach { option ->
-                        FilterChip(selected = timeFormat == option, onClick = { onTimeFormatChange(option) }, label = { Text(option) })
+                    SettingsInfoRow("Pantalla completa", "Desde el reproductor")
+                    SettingsInfoRow("Guía de programación", "XMLTV")
+                    Text("FORMATO DE HORA", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("24 h", "12 h").forEach { option ->
+                            FilterChip(selected = timeFormat == option, onClick = { onTimeFormatChange(option) }, label = { Text(option) })
+                        }
                     }
+                    SettingsSwitchRow("Reproducción automática", "Iniciar al seleccionar un canal", autoplay, onAutoplayChange)
                 }
-                SettingsSwitchRow("Reproducción automática", "Iniciar al seleccionar un canal", autoplay, onAutoplayChange)
             }
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Panel),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Column(Modifier.padding(18.dp), verticalA
-        }
-rr        if (selectedSettingsSection == "CONEXIÓN Y AYUDA") {
-angement = Arrangement.spacedBy(10.dp)) {
-                Text("INTERFAZ", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text("TIPO DE DISPOSITIVO", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Automático", "TV", "Móvil").forEach { option ->
-                        FilterChip(selected = deviceType == option, onClick = { onDeviceTypeChange(option) }, label = { Text(option) })
+        if (selectedSettingsSection == "INTERFAZ") {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("INTERFAZ", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("TIPO DE DISPOSITIVO", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Automático", "TV", "Móvil").forEach { option ->
+                            FilterChip(selected = deviceType == option, onClick = { onDeviceTypeChange(option) }, label = { Text(option) })
+                        }
                     }
-                }
-                Text("DISEÑO DE LISTAS", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-       
-        }
-         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Lista", "Compacta").forEach { option ->
-                        FilterChip(selected = channelLayout == option, onClick = { onChannelLayoutChange(option) }, label = { Text(option) })
+                    Text("DISEÑO DE LISTAS", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Lista", "Compacta").forEach { option ->
+                            FilterChip(selected = channelLayout == option, onClick = { onChannelLayoutChange(option) }, label = { Text(option) })
+                        }
                     }
+                    SettingsInfoRow("Tema", "Rojo y negro")
+                    SettingsInfoRow("Navegación", "Menú lateral")
+                    SettingsInfoRow("Favoritos", "Guardados en este dispositivo")
+                    SettingsSwitchRow("Orden alfabético", "Ordenar canales por nombre", sortChannels, onSortChannelsChange)
+                    Divider(color = Color.DarkGray)
+                    Text("OCULTAR SECCIONES", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    SettingsSwitchRow("TV en directo", "Ocultar del menú lateral", hideLiveCategories, onHideLiveCategoriesChange)
+                    SettingsSwitchRow("Películas", "Ocultar del menú lateral", hideVodCategories, onHideVodCategoriesChange)
+                    SettingsSwitchRow("Series", "Ocultar del menú lateral", hideSeriesCategories, onHideSeriesCategoriesChange)
                 }
-                SettingsInfoRow("Tema", "Rojo y negro")
-                SettingsInfoRow("Navegación", "Menú lateral")
-                SettingsInfoRow("Favoritos", "Guardados en este dispositivo")
-                SettingsSwitchRow("Orden alfabético", "Ordenar canales por nombre", sortChannels, onSortChannelsChange)
-                Divider(color = Color.DarkGray)
-                Text("OCULTAR SECCIONES", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                SettingsSwitchRow("TV en directo", "Ocultar del menú lateral", hideLiveCategories, onHideLiveCategoriesChange)
-                SettingsSwitchRow("Películas", "Ocultar del menú lateral", hideVodCategories, onHideVodCategoriesChange)
-                SettingsSwitchRow("Series", "Ocultar del menú lateral", hideSeriesCategories, onHideSeriesCategoriesChange)
             }
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Panel),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("CONEXIÓN Y AYUDA", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                SettingsInfoRow("Listas IPTV", "Gestionar desde CAMBIAR LISTA")
-                SettingsInfoRow("VPN", "Gestionar desde el apartado VPN")
-                SettingsActionRow("Actualizar ahora", "Descargar los últimos canales y contenidos del portal", onUpdateNow)
+        if (selectedSettingsSection == "CONEXIÓN Y AYUDA") {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("CONEXIÓN Y AYUDA", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    SettingsInfoRow("Listas IPTV", "Gestionar desde CAMBIAR LISTA")
+                    SettingsInfoRow("VPN", "Gestionar desde el apartado VPN")
+                    SettingsActionRow("Actualizar ahora", "Descargar los últimos canales y contenidos del portal", onUpdateNow)
+                }
             }
         }
-
-        if (message.isNotBlank()) {
-            Text(message, color = GreenLight, fontSize = 14.sp)
-        }
+        if (message.isNotBlank()) Text(message, color = GreenLight, fontSize = 14.sp)
     }
 }
 
