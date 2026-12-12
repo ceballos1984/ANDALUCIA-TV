@@ -1,6 +1,9 @@
 name: Publicar APK ANDALUCIA TV
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
