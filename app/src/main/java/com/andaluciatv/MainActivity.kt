@@ -2416,7 +2416,8 @@ private fun parseXmltvDate(value: String): Long {
 private suspend fun syncDevice(
     deviceId: String,
     deviceKey: String,
-    androidId: String
+    androidId: String,
+    pairingCode: String
 ): DeviceSyncResult {
     return withContext(Dispatchers.IO) {
         require(androidId.matches(Regex("""[a-fA-F0-9]{16,64}"""))) {
