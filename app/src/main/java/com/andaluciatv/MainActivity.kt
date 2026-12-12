@@ -1221,72 +1221,137 @@ private fun SettingsScreen(
     message: String
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(12.dp),
+        modifier = Modifier.fillMaxSize().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("AJUSTES", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("AJUSTES", color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "Configura tu dispositivo y consulta las opciones de ANDALUCÍA TV.",
+            color = Muted,
+            fontSize = 14.sp
+        )
 
-        CompositionLocalProvider(
-            LocalTextStyle provides TextStyle(color = Color.White, fontSize = 16.sp)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Panel),
+            shape = RoundedCornerShape(14.dp)
         ) {
-            OutlinedTextField(
-                value = deviceId,
-                onValueChange = onDeviceIdChange,
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
-                label = { Text("Device ID (6 dígitos)", color = Color.White) },
-                supportingText = {
-                    Text("Introduce exactamente 6 números", color = Muted)
-                },
-                singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    disabledTextColor = Color.White,
-                    cursorColor = GreenLight,
-                    focusedBorderColor = GreenLight,
-                    unfocusedBorderColor = Green,
-                    focusedLabelColor = GreenLight,
-                    unfocusedLabelColor = Muted
-                )
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("CUENTA Y DISPOSITIVO", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Vincula la aplicación con tu cuenta mediante los códigos de seis dígitos.", color = Muted, fontSize = 13.sp)
 
-            OutlinedTextField(
-                value = deviceKey,
-                onValueChange = onDeviceKeyChange,
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
-                label = { Text("Device KEY (6 dígitos)", color = Color.White) },
-                supportingText = {
-                    Text("Introduce exactamente 6 números", color = Muted)
-                },
-                singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    disabledTextColor = Color.White,
-                    cursorColor = GreenLight,
-                    focusedBorderColor = GreenLight,
-                    unfocusedBorderColor = Green,
-                    focusedLabelColor = GreenLight,
-                    unfocusedLabelColor = Muted
-                )
-            )
+                CompositionLocalProvider(
+                    LocalTextStyle provides TextStyle(color = Color.White, fontSize = 16.sp)
+                ) {
+                    OutlinedTextField(
+                        value = deviceId,
+                        onValueChange = onDeviceIdChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
+                        label = { Text("Device ID (6 dígitos)", color = Color.White) },
+                        supportingText = { Text("Introduce exactamente 6 números", color = Muted) },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            disabledTextColor = Color.White,
+                            cursorColor = GreenLight,
+                            focusedBorderColor = GreenLight,
+                            unfocusedBorderColor = Green,
+                            focusedLabelColor = GreenLight,
+                            unfocusedLabelColor = Muted
+                        )
+                    )
+                    OutlinedTextField(
+                        value = deviceKey,
+                        onValueChange = onDeviceKeyChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        textStyle = LocalTextStyle.current.copy(color = Color.White, fontSize = 16.sp),
+                        label = { Text("Device KEY (6 dígitos)", color = Color.White) },
+                        supportingText = { Text("Introduce exactamente 6 números", color = Muted) },
+                        singleLine = true,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            disabledTextColor = Color.White,
+                            cursorColor = GreenLight,
+                            focusedBorderColor = GreenLight,
+                            unfocusedBorderColor = Green,
+                            focusedLabelColor = GreenLight,
+                            unfocusedLabelColor = Muted
+                        )
+                    )
+                }
+
+                Button(
+                    onClick = onSave,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Green)
+                ) {
+                    Text("GUARDAR DATOS", color = White, fontWeight = FontWeight.Bold)
+                }
+            }
         }
 
-        Button(
-            onClick = onSave,
-            colors = ButtonDefaults.buttonColors(containerColor = Green)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Panel),
+            shape = RoundedCornerShape(14.dp)
         ) {
-            Text("GUARDAR", color = White)
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("REPRODUCCIÓN", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                SettingsInfoRow("Reproductor", "ExoPlayer")
+                SettingsInfoRow("Pantalla completa", "Disponible desde el reproductor")
+                SettingsInfoRow("Guía de programación", "EPG compatible con XMLTV")
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Panel),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("INTERFAZ", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                SettingsInfoRow("Tema", "Rojo y negro")
+                SettingsInfoRow("Navegación", "Menú lateral")
+                SettingsInfoRow("Favoritos", "Guardados en este dispositivo")
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Panel),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("CONEXIÓN Y AYUDA", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                SettingsInfoRow("Listas IPTV", "Gestionar desde CAMBIAR LISTA")
+                SettingsInfoRow("VPN", "Gestionar desde el apartado VPN")
+                SettingsInfoRow("Actualizar contenidos", "Usa RECARGAR PORTAL en INICIO")
+            }
         }
 
         if (message.isNotBlank()) {
-            Text(message, color = GreenLight)
+            Text(message, color = GreenLight, fontSize = 14.sp)
         }
     }
 }
 
+@Composable
+private fun SettingsInfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(value, color = Muted, fontSize = 13.sp)
+    }
+}
 @Composable
 private fun VPNScreen(
     vpnActive: Boolean,
