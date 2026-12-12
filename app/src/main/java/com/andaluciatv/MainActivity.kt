@@ -145,6 +145,7 @@ fun AndaluciaTV() {
     }
 
     var channelLayout by rememberSaveable { mutableStateOf(preferences.getString("channel_layout", "Lista") ?: "Lista") }
+    var timeFormat by rememberSaveable { mutableStateOf(preferences.getString("time_format", "24 h") ?: "24 h") }
     var sortChannels by rememberSaveable {
         mutableStateOf(preferences.getBoolean("sort_channels", false))
     }
@@ -312,6 +313,7 @@ fun AndaluciaTV() {
             .putString("playlist_name", playlistName)
             .putString("epg_url", epgUrl)
             .putString("channel_layout", channelLayout)
+            .putString("time_format", timeFormat)
             .putBoolean("sort_channels", sortChannels)
             .putBoolean("autoplay", autoplay)
             .putBoolean("hide_live_categories", hideLiveCategories)
@@ -509,6 +511,7 @@ fun AndaluciaTV() {
                             exoPlayer = exoPlayer,
                             fullscreen = fullscreen,
                             channelLayout = channelLayout,
+                            timeFormat = timeFormat,
                             epgPrograms = epgPrograms,
                             epgLoading = epgLoading,
                             epgMessage = epgMessage,
@@ -536,6 +539,7 @@ fun AndaluciaTV() {
                             exoPlayer = exoPlayer,
                             fullscreen = fullscreen,
                             channelLayout = channelLayout,
+                            timeFormat = timeFormat,
                             onFullscreen = {
                                 showExitButton = true
                                 fullscreen = true
@@ -673,6 +677,8 @@ fun AndaluciaTV() {
                             channelHistoryCount = channelHistory.size,
                             onClearChannelHistory = { clearChannelHistory() },
                             channelLayout = channelLayout,
+                            timeFormat = timeFormat,
+                            onTimeFormatChange = { timeFormat = it; saveSettings() },
                             onChannelLayoutChange = { channelLayout = it; saveSettings() },
                             sortChannels = sortChannels,
                             autoplay = autoplay,
@@ -995,7 +1001,8 @@ private fun ChannelScreen(
     epgPrograms: Map<String, EpgSchedule> = emptyMap(),
     epgLoading: Boolean = false,
     epgMessage: String = "",
-    channelLayout: String = "Lista"
+    channelLayout: String = "Lista",
+    timeFormat: String = "24 h"
 ) {
     var selectedFolder by rememberSaveable(title) {
         mutableStateOf<String?>(null)
@@ -1129,7 +1136,8 @@ private fun ChannelScreen(
                     channel = selectedChannel,
                     schedule = epgPrograms[epgLookupKey(selectedChannel)],
                     loading = epgLoading,
-                    message = epgMessage
+                    message = epgMessage,
+                    timeFormat = timeFormat
                 )
             }
         }
@@ -1141,7 +1149,8 @@ private fun EpgInfo(
     channel: TVChannel,
     schedule: EpgSchedule?,
     loading: Boolean,
-    message: String
+    message: String,
+    timeFormat: String = "24 h"
 ) {
     Column(
         modifier = Modifier
@@ -1177,7 +1186,7 @@ private fun EpgInfo(
                     Text("AHORA", color = GreenLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text(program.title, color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        "${formatProgramTime(program.start)} - ${formatProgramTime(program.stop)}",
+                        "${formatProgramTime(program.start, timeFormat)} - ${formatProgramTime(program.stop, timeFormat)}",
                         color = Muted,
                         fontSize = 12.sp
                     )
@@ -1201,8 +1210,9 @@ private fun EpgInfo(
     }
 }
 
-private fun formatProgramTime(timestamp: Long): String {
-    return SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestamp))
+private fun formatProgramTime(timestamp: Long, timeFormat: String = "24 h"): String {
+    val pattern = if (timeFormat == "12 h") "hh:mm a" else "HH:mm"
+    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(timestamp))
 }
 
 @Composable
@@ -1341,6 +1351,8 @@ private fun SettingsScreen(
     channelHistoryCount: Int,
     onClearChannelHistory: () -> Unit,
     channelLayout: String,
+    timeFormat: String,
+    onTimeFormatChange: (String) -> Unit,
     onChannelLayoutChange: (String) -> Unit,
     sortChannels: Boolean,
     autoplay: Boolean,
@@ -1477,6 +1489,12 @@ private fun SettingsScreen(
                 SettingsInfoRow("Motor de reproducción", "ExoPlayer")
                 SettingsInfoRow("Pantalla completa", "Desde el reproductor")
                 SettingsInfoRow("Guía de programación", "XMLTV")
+                Text("FORMATO DE HORA", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("24 h", "12 h").forEach { option ->
+                        FilterChip(selected = timeFormat == option, onClick = { onTimeFormatChange(option) }, label = { Text(option) })
+                    }
+                }
                 SettingsSwitchRow("Reproducción automática", "Iniciar al seleccionar un canal", autoplay, onAutoplayChange)
             }
         }
