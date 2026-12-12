@@ -1274,17 +1274,19 @@ private fun ChannelScreen(
                                     fontWeight = FontWeight.Medium
                                 )
                                 Text("${folder.second.size}", color = RedLight, fontSize = 13.sp)
-                                Text(
-                                    "✎",
-                                    color = RedLight,
-                                    modifier = Modifier
-                                        .clickable {
-                                            editingFolder = folder.first
-                                            folderNameDraft = folderNames[folder.first] ?: folder.first
-                                        }
-                                        .padding(start = 12.dp),
-                                    fontSize = 18.sp
-                                )
+                                if (title == "FAVORITOS") {
+                                    Text(
+                                        "✎",
+                                        color = RedLight,
+                                        modifier = Modifier
+                                            .clickable {
+                                                editingFolder = folder.first
+                                                folderNameDraft = folderNames[folder.first] ?: folder.first
+                                            }
+                                            .padding(start = 12.dp),
+                                        fontSize = 18.sp
+                                    )
+                                }
                             }
                         }
                     } else {
