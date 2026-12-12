@@ -179,9 +179,13 @@ fun AndaluciaTV() {
         showExitButton = true
     }
 
-    // Atrás en la aplicación: pregunta antes de salir.
+    // Atrás en la aplicación: vuelve a INICIO; solo allí pregunta antes de salir.
     BackHandler(enabled = !fullscreen) {
-        showExitDialog = true
+        if (currentSection != "INICIO") {
+            currentSection = "INICIO"
+        } else {
+            showExitDialog = true
+        }
     }
 
     DisposableEffect(lifecycleOwner, exoPlayer) {
