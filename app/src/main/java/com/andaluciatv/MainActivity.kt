@@ -605,13 +605,10 @@ fun AndaluciaTV() {
                             playlistProtected = playlistProtected,
                             channelCount = liveChannels.size,
                             onReload = {
-                                if (deviceId.matches(Regex("\\d{6}")) && deviceKey.matches(Regex("\\d{6}"))) {
+                                if ((deviceId.matches(Regex("\\d{4,6}")) && deviceKey.matches(Regex("\\d{4,6}"))) || playlistUrl.isBlank()) {
                                     syncPlaylist()
-                                } else if (playlistUrl.isNotBlank()) {
-                                    loadPlaylist(playlistUrl)
                                 } else {
-                                    currentSection = "CAMBIAR LISTA"
-                                    message = "Configura tu portal para poder recargarlo."
+                                    loadPlaylist(playlistUrl)
                                 }
                             },
                             onExit = { showExitDialog = true }
