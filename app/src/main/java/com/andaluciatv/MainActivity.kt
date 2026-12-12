@@ -1520,16 +1520,46 @@ private fun SettingsScreen(
     onSave: () -> Unit,
     message: String
 ) {
+    var selectedSettingsSection by remember { mutableStateOf<String?>(null) }
     Column(
         modifier = Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("AJUSTES", color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text(
-            "Configura tu dispositivo y consulta las opciones de ANDALUCÍA TV.",
-            color = Muted,
-            fontSize = 14.sp
-        )
+
+        if (selectedSettingsSection == null) {
+            Text("AJUSTES", color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Elige una cate        if (selectedSettingsSection == "CUENTA Y DISPOSITIVO") {
+goría para abrir sus opciones.", color = Muted, fontSize = 14.sp)
+            val settingsItems = listOf(
+                "CUENTA Y DISPOSITIVO" to "ID, KEY y dispositivo",
+                "GESTIÓN DE LISTAS" to "Añadir y cambiar listas",
+                "HISTORIAL" to "Canales, películas y series",
+                "REPRODUCCIÓN" to "Vídeo, audio y subtítulos",
+                "INTERFAZ" to "Diseño y apariencia",
+                "CONEXIÓN Y AYUDA" to "VPN y actualizaciones"
+            )
+            settingsItems.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { item ->
+                        Card(Modifier.weight(1f).clickable { selectedSettingsSection = item.first },
+                            colors = CardDefaults.cardColors(containerColor = Panel),
+                            shape = RoundedCornerShape(14.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("▦", color = GreenLight, fontSize = 26.sp)
+                                Text(item.first, color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                Text(item.second, color = Muted, fontSize = 12.sp)
+                                Text("ABRIR  ›", color = GreenLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            TextButton(onClick = { selectedSettingsSection = null }) {
+                Text("‹ VOLVER A AJUSTES", color = GreenLight, fontWeight = FontWeight.Bold)
+            }
+            Text(selectedSettingsSection!!, color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        }
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -1562,7 +1592,10 @@ private fun SettingsScreen(
                             focusedBorderColor = GreenLight,
                             unfocusedBorderColor = Green,
                             focusedLabelColor = GreenLight,
-                            unfocusedLabelColor = Muted
+                            unfocusedLabe
+        }
+lC        if (selectedSettingsSection == "GESTIÓN DE LISTAS") {
+olor = Muted
                         )
                     )
                     OutlinedTextField(
@@ -1574,7 +1607,10 @@ private fun SettingsScreen(
                         supportingText = { Text("Código numérico de 4 a 6 cifras", color = Muted) },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
+          
+        }
+          if (selectedSettingsSection == "HISTORIAL") {
+                focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White,
                             disabledTextColor = Color.White,
                             cursorColor = GreenLight,
@@ -1597,7 +1633,10 @@ private fun SettingsScreen(
                 Button(
                     onClick = onSave,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Green)
+                    colors = ButtonDefaults.buttonColors(container
+        }
+Co        if (selectedSettingsSection == "REPRODUCCIÓN") {
+lor = Green)
                 ) {
                     Text("GUARDAR DATOS", color = White, fontWeight = FontWeight.Bold)
                 }
@@ -1639,7 +1678,10 @@ private fun SettingsScreen(
             shape = RoundedCornerShape(14.dp)
         ) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("REPRODUCCIÓN", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Tex
+        }
+t(        if (selectedSettingsSection == "INTERFAZ") {
+"REPRODUCCIÓN", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 SettingsInfoRow("Motor de reproducción", "ExoPlayer")
                 SettingsSwitchRow("Usar reproductor externo", "Abrir los canales seleccionados con otra aplicación", externalPlayerEnabled, onExternalPlayerEnabledChange)
                 SettingsActionRow("Abrir ahora con reproductor externo", if (selectedChannelName.isBlank()) "Selecciona primero un canal" else "Abrir $selectedChannelName en otra aplicación", onOpenExternalPlayer)
@@ -1668,7 +1710,10 @@ private fun SettingsScreen(
             colors = CardDefaults.cardColors(containerColor = Panel),
             shape = RoundedCornerShape(14.dp)
         ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(18.dp), verticalA
+        }
+rr        if (selectedSettingsSection == "CONEXIÓN Y AYUDA") {
+angement = Arrangement.spacedBy(10.dp)) {
                 Text("INTERFAZ", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Text("TIPO DE DISPOSITIVO", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1677,7 +1722,9 @@ private fun SettingsScreen(
                     }
                 }
                 Text("DISEÑO DE LISTAS", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+       
+        }
+         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Lista", "Compacta").forEach { option ->
                         FilterChip(selected = channelLayout == option, onClick = { onChannelLayoutChange(option) }, label = { Text(option) })
                     }
