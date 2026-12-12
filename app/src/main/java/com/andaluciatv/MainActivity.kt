@@ -151,6 +151,7 @@ fun AndaluciaTV() {
     }
 
     var channelLayout by rememberSaveable { mutableStateOf(preferences.getString("channel_layout", "Lista") ?: "Lista") }
+    var deviceType by rememberSaveable { mutableStateOf(preferences.getString("device_type", "Automático") ?: "Automático") }
     var timeFormat by rememberSaveable { mutableStateOf(preferences.getString("time_format", "24 h") ?: "24 h") }
     var streamFormat by rememberSaveable { mutableStateOf(preferences.getString("stream_format", "Automático") ?: "Automático") }
     var externalPlayerEnabled by rememberSaveable { mutableStateOf(preferences.getBoolean("external_player_enabled", false)) }
@@ -357,6 +358,7 @@ fun AndaluciaTV() {
             .putString("playlist_name", playlistName)
             .putString("epg_url", epgUrl)
             .putString("channel_layout", channelLayout)
+            .putString("device_type", deviceType)
             .putString("time_format", timeFormat)
             .putString("stream_format", streamFormat)
             .putBoolean("external_player_enabled", externalPlayerEnabled)
@@ -530,7 +532,7 @@ fun AndaluciaTV() {
             Row(Modifier.fillMaxSize()) {
                 Column(
                     modifier = Modifier
-                        .width(210.dp)
+                        .width(when (deviceType) { "Móvil" -> 150.dp; "TV" -> 230.dp; else -> 190.dp })
                         .fillMaxHeight()
                         .background(Color(0xFF101712))
                         .padding(12.dp),
@@ -594,6 +596,8 @@ fun AndaluciaTV() {
                             exoPlayer = exoPlayer,
                             fullscreen = fullscreen,
                             channelLayout = channelLayout,
+                            deviceType = deviceType,
+                            onDeviceTypeChange = { deviceType = it; saveSettings() },
                             timeFormat = timeFormat,
                             epgPrograms = epgPrograms,
                             epgLoading = epgLoading,
@@ -1470,6 +1474,8 @@ private fun SettingsScreen(
     onClearMovieHistory: () -> Unit,
     onClearSeriesHistory: () -> Unit,
     channelLayout: String,
+    deviceType: String,
+    onDeviceTypeChange: (String) -> Unit,
     timeFormat: String,
     streamFormat: String,
     selectedChannelName: String,
@@ -1647,6 +1653,12 @@ private fun SettingsScreen(
         ) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("INTERFAZ", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("TIPO DE DISPOSITIVO", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Automático", "TV", "Móvil").forEach { option ->
+                        FilterChip(selected = deviceType == option, onClick = { onDeviceTypeChange(option) }, label = { Text(option) })
+                    }
+                }
                 Text("DISEÑO DE LISTAS", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Lista", "Compacta").forEach { option ->
