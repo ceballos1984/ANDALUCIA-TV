@@ -59,8 +59,6 @@ th,td{border-bottom-color:#dddddd!important;color:#111111!important}
 </section></div><div id="playlistsPage" class="hidden"><section><h2>Playlists</h2><p class="small">Asigna listas M3U o credenciales Xtream a cada dispositivo.</p><section>
 <h2>Asignar lista M3U o Xtream Codes</h2>
 <input id="playlistEditId" type="hidden"><input id="playlistName" placeholder="Nombre de la lista">
-<input id="playlistPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN de protección (4-8 números)">
-<p class="small">El PIN se configura únicamente desde la web. En la app solo aparecerá el candado como aviso; no solicitará el PIN.</p>
 <select id="playlistType" onchange="updatePlaylistFields()">
 <option value="m3u">Lista M3U</option><option value="xtream">Xtream Codes</option>
 </select>
@@ -317,15 +315,12 @@ async function addPlaylist(){
  const server=document.getElementById("xtreamServer").value.trim().replace(/\/$/,"");
  const username=document.getElementById("xtreamUsername").value.trim();
  const password=document.getElementById("xtreamPassword").value;
- const pin=document.getElementById("playlistPin").value.trim();
  const deviceId=document.getElementById("deviceSelect").value;
  if(!name||!deviceId){msg("Completa el nombre y selecciona un dispositivo.");return;}
- if(!/^\d{4,8}$/.test(pin)){msg("Debes introducir un PIN de 4 a 8 números para esta lista.");return;}
  if(type==="m3u"&&!/^https?:\/\//i.test(url)){msg("La URL M3U debe empezar por http:// o https://");return;}
  if(type==="xtream"&&(!/^https?:\/\//i.test(server)||!username||!password)){msg("Completa servidor, usuario y contraseña Xtream.");return;}
- const pinHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pin)))).map(b=>b.toString(16).padStart(2,"0")).join("");
  const values={
-  playlist_name:name,device_id:deviceId,pin_hash:pinHash,
+  playlist_name:name,device_id:deviceId,pin_hash:null,
   playlist_url:type==="m3u"?url:"",playlist_type:type,
   xtream_server:type==="xtream"?server:null,
   xtream_username:type==="xtream"?username:null,
@@ -346,7 +341,6 @@ async function addPlaylist(){
 function cancelEditPlaylist(){
  document.getElementById("playlistEditId").value="";
  document.getElementById("playlistName").value="";
- document.getElementById("playlistPin").value="";
  document.getElementById("playlistUrl").value="";
  document.getElementById("xtreamServer").value="";
  document.getElementById("xtreamUsername").value="";
@@ -361,7 +355,6 @@ function editPlaylist(p){
  document.getElementById("playlistEditId").value=p.id;
  document.getElementById("playlistName").value=p.playlist_name||"";
  document.getElementById("playlistPin").value="";
- document.getElementById("playlistPin").placeholder="Introduce el PIN (4-8 números)";
  
  document.getElementById("playlistType").value=p.playlist_type||"m3u";
  document.getElementById("playlistUrl").value=p.playlist_url||"";
@@ -373,7 +366,7 @@ function editPlaylist(p){
  document.getElementById("savePlaylistButton").textContent="GUARDAR CAMBIOS";
  document.getElementById("cancelPlaylistEdit").classList.remove("hidden");
  document.getElementById("playlistsPage").scrollIntoView({behavior:"smooth"});
- msg("Editando "+p.playlist_name+". Introduce el PIN que tendrá la lista.");
+ msg("Editando "+p.playlist_name+".");
 }
 async function setDefaultPlaylist(id,deviceId){
  const {error:clearError}=await db.from("playlists").update({is_default:false}).eq("device_id",deviceId).eq("owner_id",currentUser.id);
