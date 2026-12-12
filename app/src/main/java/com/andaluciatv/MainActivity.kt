@@ -1036,7 +1036,7 @@ private fun HomeScreen(
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     HomeTile("CUENTA", "", Modifier.weight(1f).fillMaxHeight(),
                         selectedTile == "CUENTA", { selectedTile = "CUENTA" }) {
-                        onSection("AJUSTES")
+                        onSection("CUENTA")
                     }
                     HomeTile("CAMBIAR SERVIDOR", "", Modifier.weight(1f).fillMaxHeight(),
                         selectedTile == "CAMBIAR SERVIDOR", { selectedTile = "CAMBIAR SERVIDOR" }) {
