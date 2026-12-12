@@ -3,6 +3,7 @@ package com.andaluciatv
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Bundle
@@ -682,6 +683,21 @@ fun AndaluciaTV() {
                             channelLayout = channelLayout,
                             timeFormat = timeFormat,
                             streamFormat = streamFormat,
+                            selectedChannelName = selectedChannel?.name ?: "",
+                            onOpenExternalPlayer = {
+                                selectedChannel?.let { channel ->
+                                    try {
+                                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                                            setDataAndType(android.net.Uri.parse(channel.address), "video/*")
+                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        }
+                                        context.startActivity(Intent.createChooser(intent, "Reproducir con"))
+                                        message = "Abriendo ${channel.name} en un reproductor externo."
+                                    } catch (_: Exception) {
+                                        message = "No hay un reproductor externo compatible instalado."
+                                    }
+                                } ?: run { message = "Selecciona primero un canal." }
+                            },
                             onStreamFormatChange = { streamFormat = it; saveSettings(); selectedChannel?.let { channel -> exoPlayer.setMediaItem(buildStreamMediaItem(channel, streamFormat)); exoPlayer.prepare(); exoPlayer.playWhenReady = autoplay } },
                             onTimeFormatChange = { timeFormat = it; saveSettings() },
                             onChannelLayoutChange = { channelLayout = it; saveSettings() },
@@ -1369,6 +1385,8 @@ private fun SettingsScreen(
     channelLayout: String,
     timeFormat: String,
     streamFormat: String,
+    selectedChannelName: String,
+    onOpenExternalPlayer: () -> Unit,
     onStreamFormatChange: (String) -> Unit,
     onTimeFormatChange: (String) -> Unit,
     onChannelLayoutChange: (String) -> Unit,
@@ -1505,6 +1523,8 @@ private fun SettingsScreen(
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("REPRODUCCIÓN", color = GreenLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 SettingsInfoRow("Motor de reproducción", "ExoPlayer")
+                SettingsActionRow("Reproductor externo", if (selectedChannelName.isBlank()) "Selecciona un canal y ábrelo con otra app" else "Abrir $selectedChannelName en otra aplicación", onOpenExternalPlayer)
+                Divider(color = Color.DarkGray)
                 Text("FORMATO DE STREAM", color = GreenLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Automático", "HLS", "MPEG-TS").forEach { option ->
