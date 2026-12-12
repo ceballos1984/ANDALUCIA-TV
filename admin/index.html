@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ANDALUCÍA TV - Administración</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>body{padding:0;background:#0b0d12;color:#f5f6fa;font-family:Arial,sans-serif}header{background:#121722;border:0;border-bottom:1px solid #293142;border-radius:0;padding:18px 24px;display:flex;justify-content:space-between}header h1,h2{color:#ff5962}header p{color:#aab2c2}main{max-width:none;margin:0;padding:24px}#panel{display:grid;grid-template-columns:400px minmax(0,1fr);gap:30px;align-items:start}#panel>p,#panel>button{display:none}.admin-sidebar{background:#121722;border:1px solid #293142;border-radius:16px;padding:26px;position:sticky;top:18px}.admin-sidebar h3{color:#ff5962;font-size:19px}.admin-nav{display:flex;flex-direction:column;gap:14px}.admin-nav button{margin:0;text-align:left;background:transparent;color:#cbd2df;border:1px solid transparent;border-radius:14px;padding:30px 24px;font-size:22px;font-weight:700;min-height:92px}.admin-nav button.active,.admin-nav button:hover{background:#29202a;border-color:#87343d;color:white}.admin-nav .logout-button{background:#159447;color:white;border:0;text-align:center;margin-top:16px;font-size:22px;min-height:92px}.admin-nav .logout-button:hover{background:#20b65a}.admin-content{min-width:0}.admin-content section{background:#121722;border:1px solid #293142;border-radius:12px;padding:20px;margin:0 0 18px}.admin-content h2{margin-top:0}input,select{background:#0b0d12;color:white;border:1px solid #394355}button{background:#159447;color:white;border:0}button:hover{background:#20b65a}.item{background:#1b2432;border:1px solid #303b4d}table{width:100%;border-collapse:collapse;min-width:760px}th,td{padding:10px;border-bottom:1px solid #303b4d;text-align:left}th{color:#ff727a}td button{margin:3px;padding:8px 10px}.table-wrap{overflow-x:auto}.device-search{width:100%;padding:12px;margin:10px 0 16px;border-radius:8px}.small{color:#aab5c7}.blocked{background:#702d38}#message{padding:12px 24px;color:#8ef0a9}.module-note{border:1px dashed #465166;border-radius:9px;padding:15px;color:#b9c3d3;background:#0e131d}.module-note strong{color:#ff727a}.hidden{display:none!important}@media(max-width:760px){#panel{grid-template-columns:1fr}.admin-sidebar{position:static}.admin-nav{display:grid;grid-template-columns:1fr 1fr}main{padding:14px}}</style>
+<style>body{padding:0;background:#0b0d12;color:#f5f6fa;font-family:Arial,sans-serif}header{background:#121722;border:0;border-bottom:1px solid #293142;border-radius:0;padding:18px 24px;display:flex;justify-content:space-between}header h1,h2{color:#ff5962}header p{color:#aab2c2}main{max-width:none;margin:0;padding:24px}#panel{display:grid;grid-template-columns:400px minmax(0,1fr);gap:30px;align-items:start}#panel>p,#panel>button{display:none}.admin-sidebar{background:#121722;border:1px solid #293142;border-radius:16px;padding:26px;position:sticky;top:18px}.admin-sidebar h3{color:#ff5962;font-size:19px}.admin-nav{display:flex;flex-direction:column;gap:14px}.admin-nav button{margin:0;text-align:left;background:transparent;color:#cbd2df;border:1px solid transparent;border-radius:14px;padding:30px 24px;font-size:22px;font-weight:700;min-height:92px}.admin-nav button.active,.admin-nav button:hover{background:#29202a;border-color:#87343d;color:white}.admin-nav .logout-button{background:#159447;color:white;border:0;text-align:center;margin-top:16px;font-size:22px;min-height:92px}.admin-nav .logout-button:hover{background:#20b65a}.admin-content{min-width:0}.admin-content section{background:#121722;border:1px solid #293142;border-radius:12px;padding:20px;margin:0 0 18px}.admin-content h2{margin-top:0}input,select{background:#0b0d12;color:white;border:1px solid #394355}button{background:#159447;color:white;border:0}button:hover{background:#20b65a}.item{background:#1b2432;border:1px solid #303b4d}table{width:100%;border-collapse:collapse;min-width:760px}th,td{padding:10px;border-bottom:1px solid #303b4d;text-align:left}th{color:#ff727a}td button{margin:3px;padding:8px 10px}.table-wrap{overflow-x:auto}.device-card{background:#1b2432;border:1px solid #394355;border-radius:12px;margin:12px 0;overflow:hidden}.device-card summary{list-style:none;cursor:pointer;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:700;font-size:17px}.device-card summary::-webkit-details-marker{display:none}.device-card summary:after{content:"＋";color:#ff727a;font-size:22px}.device-card[open] summary:after{content:"−"}.device-card[open] summary{border-bottom:1px solid #394355;background:#252331}.device-details{padding:16px 20px}.device-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.device-info div{background:#111824;border-radius:8px;padding:12px}.device-info strong{display:block;color:#ff727a;font-size:12px;margin-bottom:6px}.device-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.device-actions button{margin:0}.device-search{box-sizing:border-box}.device-search{width:100%;padding:12px;margin:10px 0 16px;border-radius:8px}.small{color:#aab5c7}.blocked{background:#702d38}#message{padding:12px 24px;color:#8ef0a9}.module-note{border:1px dashed #465166;border-radius:9px;padding:15px;color:#b9c3d3;background:#0e131d}.module-note strong{color:#ff727a}.hidden{display:none!important}@media(max-width:760px){#panel{grid-template-columns:1fr}.admin-sidebar{position:static}.admin-nav{display:grid;grid-template-columns:1fr 1fr}main{padding:14px}}</style>
 </head>
 <body>
 <header><div><h1>ANDALUCÍA TV</h1><p>Panel privado de administración</p></div><span class="small">ADMINISTRACIÓN</span></header>
@@ -18,7 +18,7 @@
 <button onclick="login()">ENTRAR</button>
 </section>
 </div>
-<div id="panel" class="hidden"><aside class="admin-sidebar"><h3>MENÚ PRINCIPAL</h3><nav class="admin-nav" id="adminNav"><button class="active" data-page="devicesPage">Dispositivos</button><button data-page="playlistsPage">Listas y PIN</button><button class="logout-button" onclick="logout()">Cerrar sesión</button></nav></aside><div class="admin-content"><div id="devicesPage"><section><h2>Dispositivos</h2><p class="small">Gestión de dispositivos registrados mediante DEVICE ID y DEVICE KEY.</p><section>
+<div id="panel" class="hidden"><aside class="admin-sidebar"><h3>MENÚ PRINCIPAL</h3><nav class="admin-nav" id="adminNav"><button class="active" data-page="devicesPage">Dispositivos</button><button data-page="playlistsPage">Listas y PIN</button><button class="logout-button" onclick="logout()">Cerrar sesión</button></nav></aside><div class="admin-content"><div id="devicesPage"><section><h2>Dispositivos</h2><p class="small">Pulsa el nombre de un dispositivo para abrir su ficha y ver sus datos y acciones.</p><input id="deviceSearch" class="device-search" placeholder="Buscar por nombre, DEVICE ID o username" oninput="filterDevices()"><section>
 <h2>Registrar dispositivo</h2>
 <input id="deviceEditId" type="hidden"><input id="deviceName" placeholder="Título / nombre del dispositivo">\n<input id="deviceUsername" placeholder="Username (opcional)">\n<input id="deviceDns" placeholder="DNS / servidor (opcional)">
 <input id="deviceIdInput" inputmode="numeric" maxlength="6" placeholder="DEVICE ID de la app (4-6 números)">
@@ -129,31 +129,36 @@ async function loadDevices(){
  const select=document.getElementById("deviceSelect");
  container.replaceChildren();
  select.replaceChildren(new Option("Selecciona un dispositivo",""));
- const table=document.createElement("table");
- const head=document.createElement("thead");
- const hr=document.createElement("tr");
- ["Title","DEVICE ID","Username","Protect This","DNS","Estado","Acciones"].forEach(t=>{const th=document.createElement("th");th.textContent=t;hr.appendChild(th);});
- head.appendChild(hr);table.appendChild(head);
- const body=document.createElement("tbody");
  cachedDevices.forEach(d=>{
-  const tr=document.createElement("tr");
-  const values=[d.device_name||"Dispositivo",d.device_id,d.username||"—",protectedIds.has(d.id)?"YES":"NO",d.dns||"—",d.active?"ACTIVO":"BLOQUEADO"+(d.is_trial?" · TRIAL PERMANENTE":"")];
-  values.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===5&&d.is_trial)td.textContent=(d.active?"ACTIVO":"BLOQUEADO")+" · TRIAL PERMANENTE";tr.appendChild(td);});
-  const actions=document.createElement("td");
+  if(d.active)select.add(new Option(d.device_name||d.device_id,d.id));
+  const card=document.createElement("details");
+  card.className="device-card";
+  card.dataset.search=[d.device_name,d.device_id,d.username,d.dns].join(" ").toLowerCase();
+  const summary=document.createElement("summary");
+  const title=document.createElement("span");title.textContent=d.device_name||"Dispositivo sin título";
+  const status=document.createElement("span");status.className="small";status.textContent=d.active?"ACTIVO":"BLOQUEADO";
+  summary.append(title,status);
+  const details=document.createElement("div");details.className="device-details";
+  const info=document.createElement("div");info.className="device-info";
+  [["DEVICE ID",d.device_id||"—"],["Username",d.username||"—"],["Protect This",protectedIds.has(d.id)?"YES":"NO"],["DNS",d.dns||"—"],["Estado",d.active?"ACTIVO":"BLOQUEADO"],["Trial",d.is_trial?"PERMANENTE":"NO"]].forEach(([label,value])=>{
+   const cell=document.createElement("div");
+   const heading=document.createElement("strong");heading.textContent=label;
+   const content=document.createElement("span");content.textContent=value;
+   cell.append(heading,content);info.appendChild(cell);
+  });
+  const actions=document.createElement("div");actions.className="device-actions";
   const edit=document.createElement("button");edit.textContent="EDIT";edit.onclick=()=>editDevice(d);
   const trial=document.createElement("button");trial.textContent=d.is_trial?"TRIAL ✓":"TRIAL";trial.disabled=!!d.is_trial;trial.onclick=()=>setDeviceTrial(d.id);
   const toggle=document.createElement("button");toggle.textContent=d.active?"BLOQUEAR":"ACTIVAR";toggle.onclick=()=>toggleDevice(d.id,d.active,toggle);
   const remove=document.createElement("button");remove.textContent="DELETE";remove.className="blocked";remove.onclick=()=>deleteDevice(d.id,d.device_name||d.device_id);
-  actions.append(edit,trial,toggle,remove);tr.appendChild(actions);body.appendChild(tr);
-  if(d.active)select.add(new Option(d.device_name||d.device_id,d.id));
+  actions.append(edit,trial,toggle,remove);details.append(info,actions);card.append(summary,details);container.appendChild(card);
  });
- table.appendChild(body);container.appendChild(table);
  if(!cachedDevices.length)container.textContent="Todavía no hay dispositivos.";
  filterDevices();
 }
 function filterDevices(){
  const q=(document.getElementById("deviceSearch")?.value||"").trim().toLowerCase();
- document.querySelectorAll("#devices tbody tr").forEach(tr=>tr.classList.toggle("hidden",!tr.textContent.toLowerCase().includes(q)));
+ document.querySelectorAll("#devices .device-card").forEach(card=>card.classList.toggle("hidden",!card.dataset.search.includes(q)));
 }
 function editDevice(d){
  document.getElementById("deviceEditId").value=d.id;
