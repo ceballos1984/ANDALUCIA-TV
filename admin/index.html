@@ -366,13 +366,6 @@ function editPlaylist(p){
  document.getElementById("playlistsPage").scrollIntoView({behavior:"smooth"});
  msg("Editando "+p.playlist_name+".");
 }
-async function setDefaultPlaylist(id,deviceId){
- const {error:clearError}=await db.from("playlists").update({is_default:false}).eq("device_id",deviceId).eq("owner_id",currentUser.id);
- if(clearError){msg("No se pudo cambiar la lista principal: "+clearError.message);return;}
- const {error}=await db.from("playlists").update({is_default:true}).eq("id",id).eq("owner_id",currentUser.id);
- if(error){msg("No se pudo marcar la lista principal: "+error.message);return;}
- await loadPlaylists();msg("Lista principal actualizada. La app la recibirá al sincronizar.");
-}
 async function deletePlaylist(id,name){
  if(!confirm("¿Borrar la lista "+name+"?"))return;
 
@@ -458,10 +451,6 @@ async function loadPlaylists(){
   const edit=document.createElement("button");
   edit.textContent="EDITAR LISTA";
   edit.onclick=()=>editPlaylist(p);
-  const primary=document.createElement("button");
-  primary.textContent=p.is_default?"LISTA PRINCIPAL":"HACER PRINCIPAL";
-  primary.disabled=!p.active||p.is_default;
-  primary.onclick=()=>setDefaultPlaylist(p.id,p.device_id);
   const remove=document.createElement("button");
   remove.textContent="BORRAR LISTA";remove.className="blocked";
   remove.onclick=()=>deletePlaylist(p.id,p.playlist_name);
