@@ -2048,18 +2048,37 @@ private suspend fun downloadM3U(url: String): List<TVChannel> {
     return withContext(Dispatchers.IO) {
         if (url.startsWith("file:")) {
             val file = File(java.net.URI(url))
-            return@withContext parseM3U(file.readText())
+            val parsed = parseM3U(file.readText())
+            if (parsed.isEmpty()) error("El archivo no contiene entradas M3U válidas")
+            return@withContext parsed
         }
+
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 15000
         connection.readTimeout = 20000
         connection.requestMethod = "GET"
+        connection.instanceFollowRedirects = true
+        connection.setRequestProperty("User-Agent", "AndaluciaTV/1.0")
+        connection.setRequestProperty("Accept", "audio/x-mpegurl, application/vnd.apple.mpegurl, text/plain, */*")
 
         try {
-            val text = connection.inputStream.bufferedReader().use {
-                it.readText()
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (status !in 200..299) {
+                val detail = responseText.lineSequence().firstOrNull { it.isNotBlank() }?.take(180)
+                error("El servidor de la lista respondió HTTP $status${detail?.let { \": $it\" } ?: \"\"}")
             }
-            parseM3U(text)
+            if (responseText.isBlank()) error("El servidor devolvió una lista vacía")
+            if (responseText.trimStart().startsWith("<")) {
+                error("El servidor devolvió una página web en lugar de una lista M3U")
+            }
+
+            val parsed = parseM3U(responseText)
+            if (parsed.isEmpty()) {
+                error("La respuesta no contiene entradas M3U válidas. Comprueba la URL y el formato de la lista.")
+            }
+            parsed
         } finally {
             connection.disconnect()
         }
