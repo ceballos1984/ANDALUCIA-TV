@@ -1047,6 +1047,7 @@ private fun HomeScreen(
             modifier = Modifier.fillMaxWidth().weight(1f),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Tile principal de TV en directo, como en IBOPlayerPro.
             HomeTile(
                 title = "TV EN DIRECTO",
                 subtitle = "Entrar a los canales  ·  $channelCount canales",
@@ -1055,6 +1056,7 @@ private fun HomeScreen(
                 onSelected = { selectedTile = "TV EN DIRECTO" }
             ) { onSection("TV EN DIRECTO") }
 
+            // Cuatro accesos principales en el bloque central.
             Column(
                 modifier = Modifier.weight(1.45f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -1070,17 +1072,18 @@ private fun HomeScreen(
                     }
                 }
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HomeTile("DEPORTES", "", Modifier.weight(1f).fillMaxHeight(),
-                        selectedTile == "DEPORTES", { selectedTile = "DEPORTES" }) {
-                        onSection("DEPORTES")
+                    HomeTile("CUENTA", "", Modifier.weight(1f).fillMaxHeight(),
+                        selectedTile == "CUENTA", { selectedTile = "CUENTA" }) {
+                        onSection("CUENTA")
                     }
                     HomeTile("CAMBIAR SERVIDOR", "", Modifier.weight(1f).fillMaxHeight(),
-                        selectedTile == "CAMBIAR SERVIDOR", { selectedTile = "CAMBIAR LISTA" }) {
+                        selectedTile == "CAMBIAR SERVIDOR", { selectedTile = "CAMBIAR SERVIDOR" }) {
                         onSection("CAMBIAR LISTA")
                     }
                 }
             }
 
+            // Ajustes y acciones secundarias en una columna más estrecha.
             Column(
                 modifier = Modifier.weight(0.78f).fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -1100,13 +1103,14 @@ private fun HomeScreen(
             }
         }
 
+        // Accesos secundarios compactos en la parte inferior.
         Row(
-            modifier = Modifier.fillMaxWidth().height(68.dp),
+            modifier = Modifier.fillMaxWidth().height(54.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            HomeTile("CUENTA", "", Modifier.weight(1f).fillMaxHeight(),
-                selectedTile == "CUENTA", { selectedTile = "CUENTA" }) {
-                onSection("CUENTA")
+            HomeTile("DEPORTES", "", Modifier.weight(1f).fillMaxHeight(),
+                selectedTile == "DEPORTES", { selectedTile = "DEPORTES" }) {
+                onSection("DEPORTES")
             }
             HomeTile("FAVORITOS", "", Modifier.weight(1f).fillMaxHeight(),
                 selectedTile == "FAVORITOS", { selectedTile = "FAVORITOS" }) {
