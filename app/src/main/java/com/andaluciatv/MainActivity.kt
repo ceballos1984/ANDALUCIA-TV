@@ -2177,29 +2177,41 @@ private fun parseM3U(content: String): List<TVChannel> {
     var group = ""
     var epgId = ""
 
-    content.lineSequence().forEach { rawLine ->
-        val line = rawLine.trim()
+    // Algunas listas antiguas incluyen BOM, atributos en distinto orden
+    // o comas dentro de atributos entrecomillados de EXTINF.
+    fun valueOfAttribute(line: String, attribute: String): String {
+        val pattern = Regex("""(?:^|\\s)$attribute\\s*=\\s*(?:"([^"]*)"|'([^']*)')""", RegexOption.IGNORE_CASE)
+        val match = pattern.find(line) ?: return ""
+        return match.groupValues.getOrNull(1)?.takeIf { it.isNotEmpty() }
+            ?: match.groupValues.getOrNull(2).orEmpty()
+    }
+
+    fun displayName(extinf: String): String {
+        var quoted = false
+        for (index in extinf.indices) {
+            when (extinf[index]) {
+                '"' -> quoted = !quoted
+                ',' -> if (!quoted) return extinf.substring(index + 1).trim()
+            }
+        }
+        return ""
+    }
+
+    content.removePrefix("\uFEFF").lineSequence().forEach { rawLine ->
+        val line = rawLine.trim().removePrefix("\uFEFF").trim()
 
         when {
             line.startsWith("#EXTINF", ignoreCase = true) -> {
-                name = line.substringAfterLast(",").trim()
-
-                logo = Regex("tvg-logo=\"([^\"]*)\"")
-                    .find(line)?.groupValues?.getOrNull(1) ?: ""
-
-                group = Regex("group-title=\"([^\"]*)\"")
-                    .find(line)?.groupValues?.getOrNull(1) ?: ""
-
-                epgId = Regex("tvg-id=\"([^\"]*)\"")
-                    .find(line)?.groupValues?.getOrNull(1) ?: ""
+                name = displayName(line)
+                logo = valueOfAttribute(line, "tvg-logo")
+                group = valueOfAttribute(line, "group-title")
+                epgId = valueOfAttribute(line, "tvg-id")
             }
 
             line.isNotBlank() &&
                 !line.startsWith("#") &&
-                (line.startsWith("http://") || line.startsWith("https://")) -> {
-
+                (line.startsWith("http://", true) || line.startsWith("https://", true)) -> {
                 val category = classifyContent(group, name, line)
-
                 result.add(
                     TVChannel(
                         name = name.ifBlank { "Contenido ${result.size + 1}" },
@@ -2210,7 +2222,6 @@ private fun parseM3U(content: String): List<TVChannel> {
                         epgId = epgId
                     )
                 )
-
                 name = ""
                 logo = ""
                 group = ""
