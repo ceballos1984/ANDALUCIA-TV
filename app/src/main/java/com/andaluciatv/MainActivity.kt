@@ -71,7 +71,7 @@ import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 
 data class SavedPlaylist(val name: String, val url: String)
-data class DeviceSyncResult(val name: String, val url: String, val epg: String, val deviceId: String = "", val deviceKey: String = "", val pairingPending: Boolean = false)
+data class DeviceSyncResult(val name: String, val url: String, val epg: String, val deviceId: String = "", val deviceKey: String = "", val pairingPending: Boolean = false, val playlists: List<SavedPlaylist> = emptyList())
 
 private class NoAssignedPlaylistException : Exception("No hay ninguna lista asignada a este dispositivo")
 
@@ -603,6 +603,11 @@ fun AndaluciaTV() {
                 }
                 deviceId = result.deviceId
                 deviceKey = result.deviceKey
+                if (result.playlists.isNotEmpty()) {
+                    val localOnly = savedPlaylists.filterNot { old -> result.playlists.any { it.url == old.url } }
+                    savedPlaylists = result.playlists + localOnly
+                    persistSavedPlaylists()
+                }
                 playlistName = result.name
                 playlistUrl = result.url
                 epgUrl = ""
@@ -2614,8 +2619,22 @@ private suspend fun syncDevice(
             val returnedId = json.optString("device_id")
             val returnedKey = json.optString("device_key")
             require(returnedId.isNotBlank() && returnedKey.isNotBlank()) { "El servidor no devolvió los códigos del dispositivo" }
-
-            DeviceSyncResult(name, playlist, epg, returnedId, returnedKey)
+            val remoteArray = json.optJSONArray("playlists")
+            val remoteLists = buildList {
+                if (remoteArray != null) for (index in 0 until remoteArray.length()) {
+                    val item = remoteArray.optJSONObject(index) ?: continue
+                    val itemName = item.optString("name").ifBlank { "Lista ${index + 1}" }
+                    val type = item.optString("type", "m3u").lowercase(Locale.ROOT)
+                    val itemUrl = if (type == "xtream") {
+                        val server = item.optString("server").trim().trimEnd('/')
+                        val user = java.net.URLEncoder.encode(item.optString("username"), "UTF-8")
+                        val pass = java.net.URLEncoder.encode(item.optString("password"), "UTF-8")
+                        if (server.isBlank() || user.isBlank() || pass.isBlank()) "" else "$server/get.php?username=$user&password=$pass&type=m3u_plus&output=ts"
+                    } else item.optString("url")
+                    if (itemUrl.isNotBlank()) add(SavedPlaylist(itemName, itemUrl))
+                }
+            }
+            DeviceSyncResult(name, playlist, epg, returnedId, returnedKey, playlists = remoteLists)
         } finally {
             connection.disconnect()
         }
