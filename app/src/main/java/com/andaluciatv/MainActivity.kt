@@ -632,8 +632,14 @@ fun AndaluciaTV() {
         }
     }
 
-    LaunchedEffect(currentSection, deviceId, pairingCode) {
-        if (currentSection == "CUENTA" && deviceId.isBlank()) syncPlaylist()
+    // Sincroniza automáticamente al abrir la aplicación si el dispositivo ya está vinculado.
+    // Si aún no está vinculado, conserva la carga de una lista local previamente configurada.
+    LaunchedEffect(Unit) {
+        if (deviceId.isNotBlank() && deviceKey.isNotBlank()) {
+            syncPlaylist()
+        } else if (playlistUrl.isNotBlank()) {
+            loadPlaylist(playlistUrl)
+        }
     }
 
     val orderedChannels = if (sortChannels) channels.sortedBy { it.name.lowercase(Locale.ROOT) } else channels
@@ -663,9 +669,6 @@ fun AndaluciaTV() {
                             onSection = { currentSection = it },
                             playlistName = playlistName,
                             channelCount = liveChannels.size,
-                            onReload = {
-                                syncPlaylist()
-                            },
                             onExit = { showExitDialog = true }
                         )
 
@@ -1017,7 +1020,6 @@ private fun HomeScreen(
     onSection: (String) -> Unit,
     playlistName: String,
     channelCount: Int,
-    onReload: () -> Unit,
     onExit: () -> Unit
 ) {
     var selectedTile by rememberSaveable { mutableStateOf("TV EN DIRECTO") }
@@ -1092,10 +1094,6 @@ private fun HomeScreen(
                 HomeTile("AJUSTES", "", Modifier.weight(1f).fillMaxWidth(),
                     selectedTile == "AJUSTES", { selectedTile = "AJUSTES" }) {
                     onSection("AJUSTES")
-                }
-                HomeTile("RECARGAR PORTAL", "", Modifier.weight(1f).fillMaxWidth(),
-                    selectedTile == "RECARGAR PORTAL", { selectedTile = "RECARGAR PORTAL" }) {
-                    onReload()
                 }
                 HomeTile("SALIR", "", Modifier.weight(1f).fillMaxWidth(),
                     selectedTile == "SALIR", { selectedTile = "SALIR" }) {
