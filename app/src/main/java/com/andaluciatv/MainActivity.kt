@@ -71,7 +71,7 @@ import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 
 data class SavedPlaylist(val name: String, val url: String)
-data class DeviceSyncResult(val name: String, val url: String, val epg: String, val deviceId: String = "", val deviceKey: String = "", val pairingPending: Boolean = false)
+data class DeviceSyncResult(val name: String, val url: String, val epg: String, val deviceId: String = "", val deviceKey: String = "", val pairingPending: Boolean = false, val playlists: List<SavedPlaylist> = emptyList())
 
 data class TVChannel(
     val name: String,
@@ -579,7 +579,11 @@ fun AndaluciaTV() {
                 deviceKey = result.deviceKey
                 playlistName = result.name
                 playlistUrl = result.url
-                epgUrl = ""
+                if (result.playlists.isNotEmpty()) {
+                    savedPlaylists = (savedPlaylists + result.playlists).distinctBy { it.url }
+                    persistSavedPlaylists()
+                }
+                epgUrl = result.epg
                 saveSettings()
                 loadPlaylist(result.url, forceRefresh = true)
             } catch (e: Exception) {
@@ -2563,12 +2567,23 @@ private suspend fun syncDevice(
             val name = json.optString("playlist_name")
             val playlist = json.optString("playlist_url")
             val epg = json.optString("epg_url")
-            require(playlist.isNotBlank()) { "No hay una lista asignada" }
+            val syncedPlaylists = buildList {
+                val array = json.optJSONArray("playlists")
+                if (array != null) {
+                    for (index in 0 until array.length()) {
+                        val item = array.optJSONObject(index) ?: continue
+                        val itemUrl = item.optString("url")
+                        if (itemUrl.isNotBlank()) add(SavedPlaylist(item.optString("name").ifBlank { "Lista ${index + 1}" }, itemUrl))
+                    }
+                }
+                if (isEmpty() && playlist.isNotBlank()) add(SavedPlaylist(name.ifBlank { "Lista principal" }, playlist))
+            }
+            require(playlist.isNotBlank()) { "No hay una lista principal asignada" }
             val returnedId = json.optString("device_id")
             val returnedKey = json.optString("device_key")
             require(returnedId.isNotBlank() && returnedKey.isNotBlank()) { "El servidor no devolvió los códigos del dispositivo" }
 
-            DeviceSyncResult(name, playlist, epg, returnedId, returnedKey)
+            DeviceSyncResult(name, playlist, epg, returnedId, returnedKey, playlists = syncedPlaylists)
         } finally {
             connection.disconnect()
         }
