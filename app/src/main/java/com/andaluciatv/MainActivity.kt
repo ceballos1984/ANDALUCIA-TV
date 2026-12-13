@@ -2056,9 +2056,28 @@ private suspend fun downloadM3U(url: String): List<TVChannel> {
             return@withContext parsed
         }
 
-        // Algunos proveedores IPTV filtran clientes por User-Agent. Reintentar
-        // con perfiles habituales mejora la compatibilidad sin alterar la URL
-        // ni sus parámetros de autenticación.
+        // Probar primero la dirección configurada y, si usa HTTP, intentar también
+        // HTTPS conservando íntegramente la ruta y los parámetros de la lista.
+        // Algunos CDN/proxies no aceptan conexiones HTTP desde todas las redes.
+        val candidateUrls = mutableListOf(requestedUrl)
+        if (requestedUrl.startsWith("http://", ignoreCase = true)) {
+            try {
+                val originalUri = java.net.URI(requestedUrl)
+                val secureUri = java.net.URI(
+                    "https",
+                    originalUri.userInfo,
+                    originalUri.host,
+                    -1,
+                    originalUri.path,
+                    originalUri.query,
+                    originalUri.fragment
+                )
+                candidateUrls.add(secureUri.toASCIIString())
+            } catch (_: Exception) {
+                // Si la URL no se puede convertir de forma segura, se conserva la original.
+            }
+        }
+
         val userAgents = listOf(
             "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
             "VLC/3.0.20 LibVLC/3.0.20",
@@ -2066,72 +2085,72 @@ private suspend fun downloadM3U(url: String): List<TVChannel> {
         )
         var lastFailure = "No se pudo descargar la lista M3U"
 
-        for (userAgent in userAgents) {
-            val connection = URL(requestedUrl).openConnection() as HttpURLConnection
-            connection.connectTimeout = 20000
-            connection.readTimeout = 30000
-            connection.requestMethod = "GET"
-            connection.instanceFollowRedirects = true
-            connection.setRequestProperty("User-Agent", userAgent)
-            connection.setRequestProperty(
-                "Accept",
-                "audio/x-mpegurl, application/vnd.apple.mpegurl, application/x-mpegURL, text/plain, */*"
-            )
-            connection.setRequestProperty("Accept-Encoding", "gzip, deflate")
-            connection.setRequestProperty("Connection", "keep-alive")
-            connection.setRequestProperty("Cache-Control", "no-cache")
+        for (candidateUrl in candidateUrls) {
+            for (userAgent in userAgents) {
+                val connection = URL(candidateUrl).openConnection() as HttpURLConnection
+                connection.connectTimeout = 12000
+                connection.readTimeout = 25000
+                connection.requestMethod = "GET"
+                connection.instanceFollowRedirects = true
+                connection.setRequestProperty("User-Agent", userAgent)
+                connection.setRequestProperty(
+                    "Accept",
+                    "audio/x-mpegurl, application/vnd.apple.mpegurl, application/x-mpegURL, text/plain, */*"
+                )
+                connection.setRequestProperty("Accept-Encoding", "gzip, deflate")
+                connection.setRequestProperty("Connection", "keep-alive")
+                connection.setRequestProperty("Cache-Control", "no-cache")
 
-            try {
-                val status = connection.responseCode
-                val rawStream = if (status in 200..299) connection.inputStream else connection.errorStream
+                try {
+                    val status = connection.responseCode
+                    val rawStream = if (status in 200..299) connection.inputStream else connection.errorStream
 
-                if (status !in 200..299) {
-                    val detail = rawStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                        ?.lineSequence()?.firstOrNull { it.isNotBlank() }?.take(160)
-                    lastFailure = "El servidor de la lista respondió HTTP $status" +
-                        if (detail.isNullOrBlank()) "" else ": $detail"
-                    // Algunos proveedores responden 403 a un perfil de cliente
-                    // pero aceptan otro. No detener aquí: probar todos los perfiles.
-                    continue
-                }
+                    if (status !in 200..299) {
+                        val detail = rawStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                            ?.lineSequence()?.firstOrNull { it.isNotBlank() }?.take(160)
+                        lastFailure = "El servidor de la lista respondió HTTP $status" +
+                            if (detail.isNullOrBlank()) "" else ": $detail"
+                        continue
+                    }
 
-                if (rawStream == null) {
-                    lastFailure = "El servidor devolvió una respuesta vacía (HTTP $status)"
-                    continue
-                }
+                    if (rawStream == null) {
+                        lastFailure = "El servidor devolvió una respuesta vacía (HTTP $status)"
+                        continue
+                    }
 
-                val responseStream = when (connection.contentEncoding?.lowercase(Locale.ROOT)) {
-                    "gzip" -> GZIPInputStream(rawStream)
-                    "deflate" -> java.util.zip.InflaterInputStream(rawStream)
-                    else -> rawStream
-                }
-                val responseText = responseStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    val responseStream = when (connection.contentEncoding?.lowercase(Locale.ROOT)) {
+                        "gzip" -> GZIPInputStream(rawStream)
+                        "deflate" -> java.util.zip.InflaterInputStream(rawStream)
+                        else -> rawStream
+                    }
+                    val responseText = responseStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
 
-                if (responseText.isBlank()) {
-                    lastFailure = "El servidor devolvió una lista vacía (HTTP $status)"
-                    continue
-                }
-                if (responseText.trimStart().startsWith("<")) {
-                    lastFailure = "El servidor devolvió una página web en lugar de una lista M3U (HTTP $status)"
-                    continue
-                }
+                    if (responseText.isBlank()) {
+                        lastFailure = "El servidor devolvió una lista vacía (HTTP $status)"
+                        continue
+                    }
+                    if (responseText.trimStart().startsWith("<")) {
+                        lastFailure = "El servidor devolvió una página web en lugar de una lista M3U (HTTP $status)"
+                        continue
+                    }
 
-                val parsed = parseM3U(responseText)
-                if (parsed.isNotEmpty()) return@withContext parsed
-                lastFailure = "La respuesta no contiene entradas M3U válidas (HTTP $status)"
-            } catch (e: Exception) {
-                lastFailure = e.message ?: "Error de conexión al descargar la lista"
-                if (lastFailure.contains("HTTP 400") || lastFailure.contains("HTTP 401") ||
-                    lastFailure.contains("HTTP 403") || lastFailure.contains("HTTP 404") ||
-                    lastFailure.contains("HTTP 410")) {
-                    throw e
+                    val parsed = parseM3U(responseText)
+                    if (parsed.isNotEmpty()) return@withContext parsed
+                    lastFailure = "La respuesta no contiene entradas M3U válidas (HTTP $status)"
+                } catch (e: Exception) {
+                    lastFailure = e.message ?: "Error de conexión al descargar la lista"
+                    if (lastFailure.contains("HTTP 400") || lastFailure.contains("HTTP 401") ||
+                        lastFailure.contains("HTTP 403") || lastFailure.contains("HTTP 404") ||
+                        lastFailure.contains("HTTP 410")) {
+                        throw e
+                    }
+                } finally {
+                    connection.disconnect()
                 }
-            } finally {
-                connection.disconnect()
             }
         }
 
-        error("$lastFailure. Se probaron varios perfiles de conexión; la URL M3U y sus parámetros se conservaron.")
+        error("$lastFailure. Se probaron HTTP/HTTPS cuando estaba disponible y varios perfiles de conexión; la URL M3U y sus parámetros se conservaron.")
     }
 }
 
