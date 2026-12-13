@@ -465,7 +465,7 @@ async function loadPlaylists(){
   const remove=document.createElement("button");
   remove.textContent="BORRAR LISTA";remove.className="blocked";
   remove.onclick=()=>deletePlaylist(p.id,p.playlist_name);
-  actions.append(edit,primary,remove);item.append(title,actions);container.appendChild(item);
+  actions.append(edit,remove);item.append(title,actions);container.appendChild(item);
  });
  if(!data||!data.length){
   container.textContent="Todavía no hay listas.";
