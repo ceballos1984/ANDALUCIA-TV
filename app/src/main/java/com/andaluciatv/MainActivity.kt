@@ -2613,12 +2613,7 @@ private suspend fun syncDevice(
             val json = JSONObject(response)
             if (json.optBoolean("pairing_pending", false)) return@withContext DeviceSyncResult("", "", "", pairingPending = true)
             val name = json.optString("playlist_name")
-            val playlist = json.optString("playlist_url")
             val epg = json.optString("epg_url")
-            require(playlist.isNotBlank()) { "No hay una lista asignada" }
-            val returnedId = json.optString("device_id")
-            val returnedKey = json.optString("device_key")
-            require(returnedId.isNotBlank() && returnedKey.isNotBlank()) { "El servidor no devolvió los códigos del dispositivo" }
             val remoteArray = json.optJSONArray("playlists")
             val remoteLists = buildList {
                 if (remoteArray != null) for (index in 0 until remoteArray.length()) {
@@ -2634,6 +2629,11 @@ private suspend fun syncDevice(
                     if (itemUrl.isNotBlank()) add(SavedPlaylist(itemName, itemUrl))
                 }
             }
+            val playlist = json.optString("playlist_url").ifBlank { remoteLists.firstOrNull()?.url.orEmpty() }
+            require(playlist.isNotBlank()) { "No hay una lista asignada" }
+            val returnedId = json.optString("device_id")
+            val returnedKey = json.optString("device_key")
+            require(returnedId.isNotBlank() && returnedKey.isNotBlank()) { "El servidor no devolvió los códigos del dispositivo" }
             DeviceSyncResult(name, playlist, epg, returnedId, returnedKey, playlists = remoteLists)
         } finally {
             connection.disconnect()
