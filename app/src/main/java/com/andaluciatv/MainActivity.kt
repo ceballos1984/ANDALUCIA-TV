@@ -930,20 +930,6 @@ fun AndaluciaTV() {
                     }
                 )
 
-                Text(
-                    "✕",
-                    color = White,
-                    fontSize = 25.sp,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(20.dp)
-                        .background(Panel, RoundedCornerShape(8.dp))
-                        .clickable {
-                            fullscreen = false
-                            showExitButton = true
-                        }
-                        .padding(horizontal = 13.dp, vertical = 7.dp)
-                )
             }
         }
 
@@ -1028,7 +1014,8 @@ private fun HomeScreen(
             Text(
                 if (playlistName.isBlank()) "PORTAL SIN CONFIGURAR" else playlistName,
                 color = Muted,
-                fontSize = 11.sp,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1
             )
         }
