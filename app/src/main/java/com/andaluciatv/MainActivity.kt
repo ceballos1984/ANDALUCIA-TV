@@ -2180,7 +2180,7 @@ private fun parseM3U(content: String): List<TVChannel> {
     // Algunas listas antiguas incluyen BOM, atributos en distinto orden
     // o comas dentro de atributos entrecomillados de EXTINF.
     fun valueOfAttribute(line: String, attribute: String): String {
-        val pattern = Regex("""(?:^|\\s)$attribute\\s*=\\s*(?:"([^"]*)"|'([^']*)')""", RegexOption.IGNORE_CASE)
+        val pattern = Regex("""(?:^|\s)$attribute\s*=\s*(?:"([^"]*)"|'([^']*)')""", RegexOption.IGNORE_CASE)
         val match = pattern.find(line) ?: return ""
         return match.groupValues.getOrNull(1)?.takeIf { it.isNotEmpty() }
             ?: match.groupValues.getOrNull(2).orEmpty()
