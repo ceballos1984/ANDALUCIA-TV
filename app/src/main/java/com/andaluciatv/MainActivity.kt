@@ -1222,7 +1222,8 @@ private fun ChannelScreen(
             confirmButton = {
                 TextButton(onClick = {
                     val original = editingFolder
-                    val renamed = folderNameDraft.trim()                    if (original != null && renamed.isNotBlank()) onRenameFolder(original, renamed)
+                    val renamed = folderNameDraft.trim()
+                    if (original != null && renamed.isNotBlank()) onRenameFolder(original, renamed)
                     editingFolder = null
                 }, enabled = folderNameDraft.isNotBlank()) {
                     Text("GUARDAR", color = RedLight)
@@ -1621,4 +1622,1009 @@ private fun EpgInfo(
             }
         }
     }
+}
+
+private fun buildStreamMediaItem(channel: TVChannel, streamFormat: String): MediaItem {
+    val mimeType = when (streamFormat) {
+        "HLS" -> MimeTypes.APPLICATION_M3U8
+        "MPEG-TS" -> MimeTypes.VIDEO_MP2T
+        else -> null
+    }
+    return MediaItem.Builder().setUri(channel.address).apply {
+        if (mimeType != null) setMimeType(mimeType)
+    }.build()
+}
+
+private fun formatProgramTime(timestamp: Long, timeFormat: String = "24 h"): String {
+    val pattern = if (timeFormat == "12 h") "hh:mm a" else "HH:mm"
+    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(timestamp))
+}
+
+@Composable
+private fun PlayerScreen(
+    channel: TVChannel?,
+    exoPlayer: ExoPlayer,
+    fullscreen: Boolean,
+    onFullscreen: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(16f / 9f)
+            .background(Color.Black)
+    ) {
+        if (!fullscreen) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { viewContext ->
+                    PlayerView(viewContext).apply {
+                        player = exoPlayer
+                        useController = true
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        setShutterBackgroundColor(android.graphics.Color.BLACK)
+                        setKeepContentOnPlayerReset(true)
+                    }
+                },
+                update = { playerView ->
+                    playerView.player = exoPlayer
+                    playerView.controllerShowTimeoutMs = 3000
+                    playerView.controllerAutoShow = true
+                    playerView.controllerHideOnTouch = true
+                    playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                }
+            )
+
+            if (channel != null) {
+                Text(
+                    "⛶",
+                    color = White,
+                    fontSize = 25.sp,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .background(Panel, RoundedCornerShape(8.dp))
+                        .clickable { onFullscreen() }
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistScreen(
+    playlistName: String,
+    playlistUrl: String,
+    savedPlaylists: List<SavedPlaylist>,
+    onNameChange: (String) -> Unit,
+    onUrlChange: (String) -> Unit,
+    onAdd: () -> Unit,
+    onImportFile: () -> Unit,
+    onSelectSaved: (SavedPlaylist) -> Unit,
+    onDeleteSaved: (SavedPlaylist) -> Unit,
+    onLoad: () -> Unit,
+    onSync: () -> Unit,
+    loading: Boolean,
+    message: String
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("CAMBIAR LISTA", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("AÑADIR LISTA M3U", color = RedLight, fontWeight = FontWeight.Bold)
+
+        CompositionLocalProvider(LocalTextStyle provides TextStyle(color = Color.White, fontSize = 16.sp)) {
+            OutlinedTextField(
+                value = playlistName,
+                onValueChange = onNameChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Nombre de la lista", color = White) },
+                singleLine = true
+            )
+            OutlinedTextField(
+                value = playlistUrl,
+                onValueChange = onUrlChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("URL M3U", color = White) },
+                singleLine = true
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = onAdd, enabled = !loading && playlistUrl.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = Red)) {
+                Text("GUARDAR LISTA", color = White)
+            }
+            Button(onClick = onLoad, enabled = !loading && playlistUrl.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = Red)) {
+                Text("CARGAR", color = White)
+            }
+            Button(onClick = onSync, enabled = !loading,
+                colors = ButtonDefaults.buttonColors(containerColor = Red)) {
+                Text("SINCRONIZAR", color = White)
+            }
+        }
+
+        OutlinedButton(
+            onClick = onImportFile,
+            enabled = !loading,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("IMPORTAR ARCHIVO M3U DEL DISPOSITIVO", color = RedLight)
+        }
+
+        Divider(color = Color.DarkGray)
+        Text("MIS LISTAS GUARDADAS", color = RedLight, fontWeight = FontWeight.Bold)
+        if (savedPlaylists.isEmpty()) {
+            Text("Todavía no has guardado ninguna lista.", color = Muted)
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 360.dp)) {
+                items(savedPlaylists, key = { it.url }) { item ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f).clickable { onSelectSaved(item) }) {
+                            Text(item.name, color = White, fontWeight = FontWeight.Bold)
+                            Text(item.url, color = Muted, fontSize = 11.sp, maxLines = 1)
+                        }
+                        TextButton(onClick = { onSelectSaved(item) }) { Text("ABRIR", color = RedLight) }
+                        TextButton(onClick = { onDeleteSaved(item) }) { Text("BORRAR", color = RedLight) }
+                    }
+                }
+            }
+        }
+        if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        if (message.isNotBlank()) Text(message, color = RedLight)
+    }
+}
+
+@Composable
+private fun AccountScreen(
+    pairingCode: String,
+    pairingReady: Boolean,
+    loading: Boolean,
+    linked: Boolean,
+    onGenerateCode: () -> Unit,
+    message: String
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("CUENTA", color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(if (linked) "Dispositivo vinculado al portal" else "Vincula este dispositivo desde la web", color = Muted, fontSize = 14.sp)
+        Text("CÓDIGO DE VINCULACIÓN", color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        if (pairingReady) {
+            Text(pairingCode, color = White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+            Text("Código válido durante 15 minutos. Introdúcelo en el portal web.", color = RedLight, fontSize = 14.sp)
+        } else {
+            Text("Pulsa el botón para solicitar un código válido.", color = Muted, fontSize = 14.sp)
+        }
+        Button(onClick = onGenerateCode, enabled = !loading && !linked, modifier = Modifier.fillMaxWidth()) {
+            Text(if (loading) "SOLICITANDO..." else "GENERAR CÓDIGO NUEVO")
+        }
+        Text("En el portal web, selecciona tu tablet y escribe el código. No introduzcas aquí DEVICE ID ni DEVICE KEY.", color = Muted, fontSize = 14.sp)
+        if (linked) Text("Este dispositivo ya está vinculado. Tras reinstalar, la identidad se recuperará en este mismo equipo.", color = RedLight, fontSize = 14.sp)
+        if (message.isNotBlank()) Text(message, color = RedLight, fontSize = 14.sp)
+    }
+}
+
+@Composable
+private fun SettingsScreen(
+    deviceId: String,
+    deviceKey: String,
+    onManagePlaylists: () -> Unit,
+    onUpdateNow: () -> Unit,
+    channelHistoryCount: Int,
+    movieHistoryCount: Int,
+    seriesHistoryCount: Int,
+    onClearChannelHistory: () -> Unit,
+    onClearMovieHistory: () -> Unit,
+    onClearSeriesHistory: () -> Unit,
+    channelLayout: String,
+    deviceType: String,
+    onDeviceTypeChange: (String) -> Unit,
+    timeFormat: String,
+    streamFormat: String,
+    selectedChannelName: String,
+    externalPlayerEnabled: Boolean,
+    subtitlesEnabled: Boolean,
+    onExternalPlayerEnabledChange: (Boolean) -> Unit,
+    onSubtitlesEnabledChange: (Boolean) -> Unit,
+    onOpenExternalPlayer: () -> Unit,
+    onStreamFormatChange: (String) -> Unit,
+    onTimeFormatChange: (String) -> Unit,
+    onChannelLayoutChange: (String) -> Unit,
+    sortChannels: Boolean,
+    autoplay: Boolean,
+    hideLiveCategories: Boolean,
+    hideVodCategories: Boolean,
+    hideSeriesCategories: Boolean,
+    onHideLiveCategoriesChange: (Boolean) -> Unit,
+    onHideVodCategoriesChange: (Boolean) -> Unit,
+    onHideSeriesCategoriesChange: (Boolean) -> Unit,
+    onSortChannelsChange: (Boolean) -> Unit,
+    onAutoplayChange: (Boolean) -> Unit,
+    onDeviceIdChange: (String) -> Unit,
+    onDeviceKeyChange: (String) -> Unit,
+    onSave: () -> Unit,
+    message: String
+) {
+    var selectedSettingsSection by remember { mutableStateOf<String?>(null) }
+    val settingsItems = listOf(
+        "GESTIÓN DE LISTAS" to "Añadir y cambiar listas",
+        "HISTORIAL" to "Canales, películas y series",
+        "REPRODUCCIÓN" to "Vídeo, audio y subtítulos",
+        "INTERFAZ" to "Diseño y apariencia",
+        "CONEXIÓN Y AYUDA" to "VPN y actualizaciones"
+    )
+    Column(
+        modifier = Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        if (selectedSettingsSection == null) {
+            Text("AJUSTES", color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Elige una categoría para abrir sus opciones.", color = Muted, fontSize = 14.sp)
+            settingsItems.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { item ->
+                        Card(
+                            Modifier.weight(1f).clickable { selectedSettingsSection = item.first },
+                            colors = CardDefaults.cardColors(containerColor = Red),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text("▦", color = RedLight, fontSize = 26.sp)
+                                Text(item.first, color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                Text(item.second, color = White.copy(alpha = 0.88f), fontSize = 12.sp)
+                                Text("ABRIR  ›", color = RedLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        } else {
+            TextButton(onClick = { selectedSettingsSection = null }) {
+                Text("‹ VOLVER A AJUSTES", color = RedLight, fontWeight = FontWeight.Bold)
+            }
+            Text(selectedSettingsSection!!, color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        }
+
+        if (selectedSettingsSection == "GESTIÓN DE LISTAS") {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("GESTIÓN DE LISTAS", color = RedLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    SettingsActionRow("Añadir lista", "Guardar una nueva URL M3U", onManagePlaylists)
+                    Divider(color = Color.DarkGray)
+                    SettingsActionRow("Cambiar lista", "Abrir una lista guardada", onManagePlaylists)
+                }
+            }
+        }
+
+        if (selectedSettingsSection == "HISTORIAL") {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("HISTORIAL", color = RedLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    SettingsInfoRow("Canales vistos", channelHistoryCount.toString())
+                    SettingsActionRow("Borrar historial de canales", "Eliminar los últimos canales reproducidos", onClearChannelHistory)
+                    SettingsInfoRow("Películas vistas", movieHistoryCount.toString())
+                    SettingsActionRow("Borrar historial de películas", "Eliminar las últimas películas reproducidas", onClearMovieHistory)
+                    SettingsInfoRow("Series vistas", seriesHistoryCount.toString())
+                    SettingsActionRow("Borrar historial de series", "Eliminar las últimas series reproducidas", onClearSeriesHistory)
+                }
+            }
+        }
+
+        if (selectedSettingsSection == "REPRODUCCIÓN") {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("REPRODUCCIÓN", color = RedLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    SettingsInfoRow("Motor de reproducción", "ExoPlayer")
+                    SettingsSwitchRow("Usar reproductor externo", "Abrir los canales seleccionados con otra aplicación", externalPlayerEnabled, onExternalPlayerEnabledChange)
+                    SettingsActionRow("Abrir ahora con reproductor externo", if (selectedChannelName.isBlank()) "Selecciona primero un canal" else "Abrir $selectedChannelName en otra aplicación", onOpenExternalPlayer)
+                    SettingsSwitchRow("Subtítulos", "Mostrar subtítulos cuando el stream los incluya", subtitlesEnabled, onSubtitlesEnabledChange)
+                    Divider(color = Color.DarkGray)
+                    Text("FORMATO DE STREAM", color = RedLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Automático", "HLS", "MPEG-TS").forEach { option ->
+                            FilterChip(selected = streamFormat == option, onClick = { onStreamFormatChange(option) }, label = { Text(option) })
+                        }
+                    }
+                    SettingsInfoRow("Pantalla completa", "Desde el reproductor")
+                    Text("FORMATO DE HORA", color = RedLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("24 h", "12 h").forEach { option ->
+                            FilterChip(selected = timeFormat == option, onClick = { onTimeFormatChange(option) }, label = { Text(option) })
+                        }
+                    }
+                    SettingsSwitchRow("Reproducción automática", "Iniciar al seleccionar un canal", autoplay, onAutoplayChange)
+                }
+            }
+        }
+
+        if (selectedSettingsSection == "INTERFAZ") {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("INTERFAZ", color = RedLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("TIPO DE DISPOSITIVO", color = RedLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Automático", "TV", "Móvil").forEach { option ->
+                            FilterChip(selected = deviceType == option, onClick = { onDeviceTypeChange(option) }, label = { Text(option) })
+                        }
+                    }
+                    Text("DISEÑO DE LISTAS", color = RedLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Lista", "Compacta").forEach { option ->
+                            FilterChip(selected = channelLayout == option, onClick = { onChannelLayoutChange(option) }, label = { Text(option) })
+                        }
+                    }
+                    SettingsInfoRow("Tema", "Negro y verde")
+                    SettingsInfoRow("Navegación", "Menú lateral")
+                    SettingsInfoRow("Favoritos", "Guardados en este dispositivo")
+                    SettingsSwitchRow("Orden alfabético", "Ordenar canales por nombre", sortChannels, onSortChannelsChange)
+                    Divider(color = Color.DarkGray)
+                    Text("OCULTAR SECCIONES", color = RedLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    SettingsSwitchRow("TV en directo", "Ocultar del menú lateral", hideLiveCategories, onHideLiveCategoriesChange)
+                    SettingsSwitchRow("Películas", "Ocultar del menú lateral", hideVodCategories, onHideVodCategoriesChange)
+                    SettingsSwitchRow("Series", "Ocultar del menú lateral", hideSeriesCategories, onHideSeriesCategoriesChange)
+                }
+            }
+        }
+
+        if (selectedSettingsSection == "CONEXIÓN Y AYUDA") {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("CONEXIÓN Y AYUDA", color = RedLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    SettingsInfoRow("Listas IPTV", "Gestionar desde CAMBIAR LISTA")
+                    SettingsInfoRow("VPN", "Gestionar desde el apartado VPN")
+                    SettingsActionRow("Actualizar ahora", "Descargar los últimos canales y contenidos del portal", onUpdateNow)
+                }
+            }
+        }
+        if (message.isNotBlank()) Text(message, color = RedLight, fontSize = 14.sp)
+    }
+}
+
+@Composable
+private fun SettingsActionRow(
+    title: String,
+    description: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(description, color = Muted, fontSize = 12.sp)
+        }
+        Text("ABRIR  ›", color = RedLight, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(description, color = Muted, fontSize = 12.sp)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun SettingsInfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(value, color = Muted, fontSize = 13.sp)
+    }
+}
+@Composable
+private fun VPNScreen(
+    vpnActive: Boolean,
+    onCheck: () -> Unit,
+    onOpenSurfshark: () -> Unit,
+    message: String
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
+        Text("VPN", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+
+        Text(
+            if (vpnActive) "VPN ACTIVA" else "VPN DESCONECTADA",
+            color = if (vpnActive) RedLight else Muted
+        )
+
+        Button(
+            onClick = onOpenSurfshark,
+            colors = ButtonDefaults.buttonColors(containerColor = Red)
+        ) {
+            Text("ABRIR SURFSHARK", color = White)
+        }
+
+        Button(
+            onClick = onCheck,
+            colors = ButtonDefaults.buttonColors(containerColor = Red)
+        ) {
+            Text("COMPROBAR VPN", color = White)
+        }
+
+        if (message.isNotBlank()) {
+            Text(message, color = RedLight)
+        }
+    }
+}
+
+private suspend fun downloadM3U(url: String): List<TVChannel> {
+    return withContext(Dispatchers.IO) {
+        if (url.startsWith("file:", ignoreCase = true)) {
+            val file = File(java.net.URI(url))
+            require(file.exists() && file.isFile) { "El archivo M3U local no existe" }
+            val parsed = parseM3U(file.readText(Charsets.UTF_8))
+            require(parsed.isNotEmpty()) { "El archivo local no contiene entradas M3U válidas" }
+            return@withContext parsed
+        }
+
+        val parsedUrl = URL(url)
+        require(parsedUrl.protocol.equals("http", true) || parsedUrl.protocol.equals("https", true)) {
+            "La dirección de la lista debe usar HTTP o HTTPS"
+        }
+
+        // Algunos servidores IPTV rechazan el identificador de una aplicación nueva.
+        // Probamos perfiles de cliente habituales sin cambiar la URL ni las credenciales.
+        val userAgents = listOf(
+            "ANDALUCIA-TV/1.0 Android",
+            "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+            "IBOPlayer",
+            "VLC/3.0.20 LibVLC/3.0.20"
+        )
+
+        fun readResponse(stream: java.io.InputStream?, encoding: String?): String {
+            if (stream == null) return ""
+            val bytes = stream.use { it.readBytes() }
+            return runCatching {
+                val source = java.io.ByteArrayInputStream(bytes)
+                val decoded = if (encoding?.contains("gzip", ignoreCase = true) == true) {
+                    GZIPInputStream(source)
+                } else {
+                    source
+                }
+                decoded.bufferedReader(Charsets.UTF_8).use { it.readText() }.removePrefix("\uFEFF")
+            }.getOrElse {
+                String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")
+            }
+        }
+
+        fun safeDetail(value: String): String {
+            return value
+                .filter { it.isLetterOrDigit() || it.isWhitespace() || it in ".,:;_-/()[]" }
+                .replace(Regex("\\s+"), " ")
+                .trim()
+                .take(180)
+        }
+
+        var lastForbiddenDetail = ""
+        var lastInvalidPlaylist = false
+
+        for (userAgent in userAgents) {
+            val connection = parsedUrl.openConnection() as HttpURLConnection
+            connection.connectTimeout = 20000
+            connection.readTimeout = 30000
+            connection.requestMethod = "GET"
+            connection.instanceFollowRedirects = true
+            connection.useCaches = false
+            connection.setRequestProperty("Accept", "audio/x-mpegurl, application/vnd.apple.mpegurl, text/plain, */*")
+            connection.setRequestProperty("Accept-Encoding", "identity")
+            connection.setRequestProperty("Cache-Control", "no-cache")
+            connection.setRequestProperty("Connection", "keep-alive")
+            connection.setRequestProperty("User-Agent", userAgent)
+
+            try {
+                val status = connection.responseCode
+                if (status !in 200..299) {
+                    val detail = safeDetail(readResponse(connection.errorStream, connection.contentEncoding))
+                    if (status == HttpURLConnection.HTTP_FORBIDDEN) {
+                        if (detail.isNotBlank()) lastForbiddenDetail = detail
+                        continue
+                    }
+                    error("El servidor de la lista respondió HTTP $status${if (detail.isNotBlank()) ": $detail" else ""}")
+                }
+
+                val body = readResponse(connection.inputStream, connection.contentEncoding)
+                if (body.isBlank()) {
+                    lastInvalidPlaylist = true
+                    continue
+                }
+
+                val parsed = parseM3U(body)
+                if (parsed.isNotEmpty()) return@withContext parsed
+                lastInvalidPlaylist = true
+            } finally {
+                connection.disconnect()
+            }
+        }
+
+        if (lastForbiddenDetail.isNotBlank()) {
+            error("El servidor de la lista respondió HTTP 403 tras probar varios tipos de conexión: $lastForbiddenDetail")
+        }
+        if (lastInvalidPlaylist) {
+            error("El servidor respondió, pero no entregó una lista M3U válida. Comprueba el formato de la lista con el proveedor.")
+        }
+        error("No se pudo descargar la lista del servidor.")
+    }
+}
+
+private fun parseM3U(content: String): List<TVChannel> {
+    val result = mutableListOf<TVChannel>()
+    var name = ""
+    var logo = ""
+    var group = ""
+    var epgId = ""
+
+    content.lineSequence().forEach { rawLine ->
+        val line = rawLine.trim()
+
+        when {
+            line.startsWith("#EXTINF", ignoreCase = true) -> {
+                name = line.substringAfter(",", missingDelimiterValue = "").trim()
+
+                logo = Regex("tvg-logo=\"([^\"]*)\"")
+                    .find(line)?.groupValues?.getOrNull(1) ?: ""
+
+                group = Regex("group-title=\"([^\"]*)\"")
+                    .find(line)?.groupValues?.getOrNull(1) ?: ""
+
+                epgId = Regex("tvg-id=\"([^\"]*)\"")
+                    .find(line)?.groupValues?.getOrNull(1) ?: ""
+            }
+
+            line.isNotBlank() &&
+                !line.startsWith("#") &&
+                (line.startsWith("http://") || line.startsWith("https://")) -> {
+
+                val category = classifyContent(group, name, line)
+
+                result.add(
+                    TVChannel(
+                        name = name.ifBlank { "Contenido ${result.size + 1}" },
+                        address = line,
+                        category = category,
+                        logo = logo,
+                        group = group,
+                        epgId = epgId
+                    )
+                )
+
+                name = ""
+                logo = ""
+                group = ""
+                epgId = ""
+            }
+        }
+    }
+
+    return result
+}
+
+private fun classifyContent(
+    group: String,
+    name: String,
+    address: String
+): String {
+    val text = "$group $name $address"
+        .lowercase(Locale.ROOT)
+        .replace("_", " ")
+        .replace("-", " ")
+
+    fun containsAny(vararg words: String): Boolean {
+        return words.any { text.contains(it) }
+    }
+
+    if (containsAny(
+            "series", "serie", "temporada", "season", "episodio",
+            "episode", "capitulo", "capítulo", "tv shows", "tvshow"
+        )
+    ) {
+        return "SERIES"
+    }
+
+    if (containsAny(
+            "peliculas", "películas", "movies", "movie", "vod",
+            "cine", "films", "film", "estrenos", "documentales",
+            ".mkv", ".avi", ".mp4"
+        )
+    ) {
+        return "PELÍCULAS"
+    }
+
+    if (containsAny(
+            "deportes", "deporte", "sports", "sport", "futbol",
+            "fútbol", "football", "soccer", "liga", "champions",
+            "europa league", "nba", "tenis", "tennis", "formula 1",
+            "f1", "moto gp", "motogp", "golf", "rugby",
+            "baloncesto", "basket", "beinsport", "dazn"
+        )
+    ) {
+        return "DEPORTES"
+    }
+
+    return "TV EN DIRECTO"
+}
+
+/*
+ * Normaliza nombres para comparar canales.
+ */
+private fun normalizeChannelName(value: String): String {
+    return Normalizer.normalize(
+        value.lowercase(Locale.ROOT),
+        Normalizer.Form.NFD
+    )
+        .replace(Regex("\\p{Mn}+"), "")
+        .replace(Regex("\\b(hd|fhd|uhd|4k|sd)\\b"), "")
+        .replace(Regex("[^a-z0-9]"), "")
+        .trim()
+}
+
+private fun epgLookupKey(channel: TVChannel): String {
+    return channel.epgId.trim().ifBlank {
+        channel.name
+    }
+}
+
+/*
+ * Busca primero una coincidencia exacta normalizada.
+ * Si no la encuentra, intenta una coincidencia parcial.
+ */
+private fun findEpgChannel(
+    channelName: String,
+    epgNames: Map<String, String>
+): String? {
+    val target = normalizeChannelName(channelName)
+    if (target.isBlank()) return null
+
+    epgNames[target]?.let { return it }
+
+    return epgNames.entries
+        .filter { (name, _) ->
+            name.length >= 5 &&
+                (name.contains(target) || target.contains(name))
+        }
+        .maxByOrNull { (name, _) ->
+            minOf(name.length, target.length)
+        }
+        ?.value
+}
+
+/*
+ * Descarga y procesa la guía XMLTV.
+ * Admite XML normal y XML comprimido en GZIP.
+ */
+private suspend fun downloadEpg(
+    url: String,
+    channels: List<TVChannel>
+): Map<String, EpgSchedule> {
+    return withContext(Dispatchers.IO) {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.connectTimeout = 30000
+        connection.readTimeout = 60000
+        connection.requestMethod = "GET"
+
+        try {
+            val rawStream = connection.inputStream
+
+            val inputStream = if (
+                url.lowercase(Locale.ROOT)
+                    .substringBefore("?")
+                    .endsWith(".gz")
+            ) {
+                GZIPInputStream(rawStream)
+            } else {
+                rawStream
+            }
+
+            val epgNames = mutableMapOf<String, String>()
+            val schedulesByEpgId = mutableMapOf<String, EpgSchedule>()
+
+            try {
+                val parser = Xml.newPullParser()
+                parser.setInput(inputStream, "UTF-8")
+
+                val now = System.currentTimeMillis()
+
+                var event = parser.eventType
+                var currentEpgChannel = ""
+                var inProgram = false
+                var programChannel = ""
+                var programStart = 0L
+                var programStop = 0L
+                var programTitle = ""
+                var programDescription = ""
+
+                while (event != XmlPullParser.END_DOCUMENT) {
+                    when (event) {
+                        XmlPullParser.START_TAG -> {
+                            when (parser.name) {
+                                "channel" -> {
+                                    currentEpgChannel =
+                                        parser.getAttributeValue(null, "id") ?: ""
+                                }
+
+                                "display-name" -> {
+                                    if (currentEpgChannel.isNotBlank()) {
+                                        val displayName = parser.nextText()
+                                        val normalized =
+                                            normalizeChannelName(displayName)
+
+                                        if (normalized.isNotBlank()) {
+                                            epgNames.putIfAbsent(
+                                                normalized,
+                                                currentEpgChannel
+                                            )
+                                        }
+                                    }
+                                }
+
+                                "programme" -> {
+                                    inProgram = true
+
+                                    programChannel =
+                                        parser.getAttributeValue(null, "channel") ?: ""
+
+                                    programStart = parseXmltvDate(
+                                        parser.getAttributeValue(null, "start") ?: ""
+                                    )
+
+                                    programStop = parseXmltvDate(
+                                        parser.getAttributeValue(null, "stop") ?: ""
+                                    )
+
+                                    programTitle = ""
+                                    programDescription = ""
+                                }
+
+                                "title" -> {
+                                    if (inProgram) {
+                                        programTitle = parser.nextText()
+                                    }
+                                }
+
+                                "desc" -> {
+                                    if (inProgram) {
+                                        programDescription = parser.nextText()
+                                    }
+                                }
+                            }
+                        }
+
+                        XmlPullParser.END_TAG -> {
+                            if (parser.name == "channel") {
+                                currentEpgChannel = ""
+                            }
+
+                            if (parser.name == "programme" && inProgram) {
+                                if (
+                                    programChannel.isNotBlank() &&
+                                    programStart > 0L &&
+                                    programStop > programStart
+                                ) {
+                                    val program = EpgProgram(
+                                        title = programTitle,
+                                        description = programDescription,
+                                        start = programStart,
+                                        stop = programStop
+                                    )
+
+                                    val old = schedulesByEpgId[programChannel]
+
+                                    val current = if (
+                                        programStart <= now &&
+                                        programStop > now
+                                    ) {
+                                        program
+                                    } else {
+                                        old?.current
+                                    }
+
+                                    val nextCandidate =
+                                        if (programStart > now) program else null
+
+                                    val oldNext = old?.next
+
+                                    val next = when {
+                                        nextCandidate == null -> oldNext
+                                        oldNext == null -> nextCandidate
+                                        nextCandidate.start < oldNext.start ->
+                                            nextCandidate
+                                        else -> oldNext
+                                    }
+
+                                    schedulesByEpgId[programChannel] =
+                                        EpgSchedule(
+                                            current = current,
+                                            next = next
+                                        )
+                                }
+
+                                inProgram = false
+                            }
+                        }
+                    }
+
+                    event = parser.next()
+                }
+            } finally {
+                inputStream.close()
+            }
+
+            val result = mutableMapOf<String, EpgSchedule>()
+
+            channels.forEach { channel ->
+                val key = epgLookupKey(channel)
+
+                val matchedId = if (channel.epgId.isNotBlank()) {
+                    channel.epgId.takeIf {
+                        schedulesByEpgId.containsKey(it)
+                    } ?: findEpgChannel(channel.name, epgNames)
+                } else {
+                    findEpgChannel(channel.name, epgNames)
+                }
+
+                if (matchedId != null) {
+                    val schedule = schedulesByEpgId[matchedId]
+
+                    if (schedule != null) {
+                        result[key] = schedule
+                    }
+                }
+            }
+
+            result
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
+
+/*
+ * Convierte fechas XMLTV a milisegundos.
+ */
+private fun parseXmltvDate(value: String): Long {
+    if (value.isBlank()) return 0L
+
+    val formats = listOf(
+        SimpleDateFormat("yyyyMMddHHmmss Z", Locale.US),
+        SimpleDateFormat("yyyyMMddHHmmss", Locale.US)
+    )
+
+    for (format in formats) {
+        try {
+            format.isLenient = false
+
+            if (format.toPattern() == "yyyyMMddHHmmss") {
+                format.timeZone = TimeZone.getDefault()
+            }
+
+            val date = format.parse(value.trim())
+
+            if (date != null) {
+                return date.time
+            }
+        } catch (_: Exception) {
+            // Prueba el siguiente formato.
+        }
+    }
+
+    return 0L
+}
+
+private suspend fun syncDevice(
+    deviceId: String,
+    deviceKey: String,
+    androidId: String,
+    pairingCode: String
+): DeviceSyncResult {
+    return withContext(Dispatchers.IO) {
+        require(androidId.matches(Regex("""[a-fA-F0-9]{16,64}"""))) {
+            "No se pudo identificar este dispositivo Android"
+        }
+
+        val connection = URL(SYNC_URL).openConnection() as HttpURLConnection
+        connection.requestMethod = "POST"
+        connection.connectTimeout = 15000
+        connection.readTimeout = 15000
+        connection.doOutput = true
+        connection.setRequestProperty("Content-Type", "application/json")
+
+        try {
+            val body = JSONObject()
+                .put("device_id", deviceId)
+                .put("device_key", deviceKey)
+                .put("android_id", androidId)
+                .put("pairing_code", pairingCode)
+                .toString()
+
+            connection.outputStream.use {
+                it.write(body.toByteArray(Charsets.UTF_8))
+            }
+
+            val responseCode = connection.responseCode
+            val stream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
+            val response = stream.bufferedReader().use { it.readText() }
+
+            if (responseCode !in 200..299) {
+                val errorJson = runCatching { JSONObject(response) }.getOrNull()
+                val serverError = errorJson?.optString("error")?.takeIf { it.isNotBlank() }
+                if (responseCode == 404 && serverError == "No hay ninguna lista asignada a este dispositivo") {
+                    throw NoAssignedPlaylistException()
+                }
+                error(serverError ?: "Servidor respondió $responseCode")
+            }
+
+            val json = JSONObject(response)
+            if (json.optBoolean("pairing_pending", false)) return@withContext DeviceSyncResult("", "", "", pairingPending = true)
+            val name = json.optString("playlist_name")
+            val playlist = json.optString("playlist_url")
+            val epg = json.optString("epg_url")
+            require(playlist.isNotBlank()) { "No hay una lista asignada" }
+            val returnedId = json.optString("device_id")
+            val returnedKey = json.optString("device_key")
+            require(returnedId.isNotBlank() && returnedKey.isNotBlank()) { "El servidor no devolvió los códigos del dispositivo" }
+
+            DeviceSyncResult(name, playlist, epg, returnedId, returnedKey)
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
+
+private fun isVpnActive(context: Context): Boolean {
+    val manager = context.getSystemService(
+        Context.CONNECTIVITY_SERVICE
+    ) as ConnectivityManager
+
+    val network = manager.activeNetwork ?: return false
+    val capabilities = manager.getNetworkCapabilities(network) ?: return false
+
+    return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+}
+
+@Composable
+private fun SidebarNavigationItem(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Text(
+        text = text,
+        color = White,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                if (selected) PanelSelected else Color.Transparent,
+                RoundedCornerShape(10.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        fontSize = 14.sp,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+    )
 }
