@@ -1703,18 +1703,66 @@ private fun PlaylistScreen(
     message: String
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text("CAMBIAR LISTA", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("AÑADIR LISTA M3U", color = RedLight, fontWeight = FontWeight.Bold)
+        Text("CAMBIAR SERVIDOR", color = White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("ELIGE UN SERVIDOR", color = RedLight, fontWeight = FontWeight.Bold)
 
-        CompositionLocalProvider(LocalTextStyle provides TextStyle(color = Color.White, fontSize = 16.sp)) {
+        // Los servidores guardados aparecen primero y en cuadros grandes.
+        if (savedPlaylists.isEmpty()) {
+            Text("Todavía no has guardado ningún servidor.", color = Muted)
+        } else {
+            var selectedSavedUrl by rememberSaveable { mutableStateOf(playlistUrl) }
+            val selectedSaved = savedPlaylists.firstOrNull { it.url == selectedSavedUrl }
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 160.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.heightIn(max = 190.dp)
+            ) {
+                items(savedPlaylists, key = { it.url }) { item ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(125.dp)
+                            .background(Panel, RoundedCornerShape(12.dp))
+                            .then(
+                                if (selectedSavedUrl == item.url) Modifier.border(2.dp, RedLight, RoundedCornerShape(12.dp))
+                                else Modifier
+                            )
+                            .clickable { selectedSavedUrl = item.url }
+                            .padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(item.name, color = White, fontWeight = FontWeight.Bold, maxLines = 2)
+                        Spacer(Modifier.height(5.dp))
+                        Text(if (selectedSavedUrl == item.url) "SELECCIONADO" else "ELEGIR",
+                            color = if (selectedSavedUrl == item.url) RedLight else Muted, fontSize = 10.sp)
+                        TextButton(onClick = { onDeleteSaved(item) }) { Text("BORRAR", color = Muted, fontSize = 11.sp) }
+                    }
+                }
+            }
+            Button(
+                onClick = { selectedSaved?.let { onSelectSaved(it) } },
+                enabled = !loading && selectedSaved != null,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Red)
+            ) {
+                Text(if (loading) "CONECTANDO..." else "CONECTAR SERVIDOR", color = White, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Divider(color = Color.DarkGray)
+        // Herramientas para añadir o importar servidores, en una zona más compacta.
+        Text("AÑADIR OTRO SERVIDOR", color = RedLight, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        CompositionLocalProvider(LocalTextStyle provides TextStyle(color = Color.White, fontSize = 13.sp)) {
             OutlinedTextField(
                 value = playlistName,
                 onValueChange = onNameChange,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Nombre de la lista", color = White) },
+                label = { Text("Nombre del servidor", color = White) },
                 singleLine = true
             )
             OutlinedTextField(
@@ -1725,75 +1773,30 @@ private fun PlaylistScreen(
                 singleLine = true
             )
         }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onAdd, enabled = !loading && playlistUrl.isNotBlank(),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Red)) {
-                Text("GUARDAR LISTA", color = White)
+                Text("GUARDAR", color = White, fontSize = 12.sp)
             }
             Button(onClick = onLoad, enabled = !loading && playlistUrl.isNotBlank(),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Red)) {
-                Text("CARGAR", color = White)
+                Text("CARGAR", color = White, fontSize = 12.sp)
             }
             Button(onClick = onSync, enabled = !loading,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Red)) {
-                Text("SINCRONIZAR", color = White)
+                Text("SINCRONIZAR", color = White, fontSize = 12.sp)
             }
         }
-
         OutlinedButton(
             onClick = onImportFile,
             enabled = !loading,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(vertical = 6.dp)
         ) {
-            Text("IMPORTAR ARCHIVO M3U DEL DISPOSITIVO", color = RedLight)
-        }
-
-        Divider(color = Color.DarkGray)
-        Text("MIS LISTAS GUARDADAS", color = RedLight, fontWeight = FontWeight.Bold)
-        if (savedPlaylists.isEmpty()) {
-            Text("Todavía no has guardado ninguna lista.", color = Muted)
-        } else {
-            var selectedSavedUrl by rememberSaveable { mutableStateOf(playlistUrl) }
-            val selectedSaved = savedPlaylists.firstOrNull { it.url == selectedSavedUrl }
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 140.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.heightIn(max = 360.dp)
-            ) {
-                items(savedPlaylists, key = { it.url }) { item ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f)
-                            .background(Panel, RoundedCornerShape(12.dp))
-                            .then(
-                                if (selectedSavedUrl == item.url) Modifier.border(2.dp, RedLight, RoundedCornerShape(12.dp))
-                                else Modifier
-                            )
-                            .clickable { selectedSavedUrl = item.url }
-                            .padding(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(item.name, color = White, fontWeight = FontWeight.Bold, maxLines = 3)
-                        Spacer(Modifier.height(8.dp))
-                        Text(if (selectedSavedUrl == item.url) "SELECCIONADA" else "PULSAR PARA ELEGIR",
-                            color = if (selectedSavedUrl == item.url) RedLight else Muted, fontSize = 10.sp)
-                        Spacer(Modifier.height(6.dp))
-                        TextButton(onClick = { onDeleteSaved(item) }) { Text("BORRAR", color = Muted) }
-                    }
-                }
-            }
-            Button(
-                onClick = { selectedSaved?.let { onSelectSaved(it) } },
-                enabled = !loading && selectedSaved != null,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = Red)
-            ) {
-                Text(if (loading) "CONECTANDO..." else "CONECTAR", color = White, fontWeight = FontWeight.Bold)
-            }
+            Text("IMPORTAR ARCHIVO M3U DEL DISPOSITIVO", color = RedLight, fontSize = 12.sp)
         }
         if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         if (message.isNotBlank()) Text(message, color = RedLight)
