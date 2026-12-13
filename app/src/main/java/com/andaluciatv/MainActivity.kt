@@ -108,6 +108,9 @@ private fun favoriteChannelKey(channel: TVChannel): String {
 private const val SYNC_URL =
     "https://tutpauxzvhwykcqxpnqt.supabase.co/functions/v1/sync-playlist"
 
+private const val PLAYLIST_PROXY_URL =
+    "https://tutpauxzvhwykcqxpnqt.supabase.co/functions/v1/playlist-proxy"
+
 private const val SURFSHARK_PACKAGE =
     "com.surfshark.vpnclient.android"
 
@@ -480,7 +483,7 @@ fun AndaluciaTV() {
             try {
                 val cached = if (forceRefresh) null else playlistCache[url]
                 val result = cached ?: withContext(Dispatchers.IO) {
-                    downloadM3U(url)
+                    downloadM3U(url, deviceId, deviceKey, androidDeviceId)
                 }.also { playlistCache[url] = it }
 
                 channels = result
@@ -2044,7 +2047,7 @@ private fun VPNScreen(
     }
 }
 
-private suspend fun downloadM3U(url: String): List<TVChannel> {
+private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String, androidId: String): List<TVChannel> {
     return withContext(Dispatchers.IO) {
         val requestedUrl = url.trim()
         require(requestedUrl.isNotBlank()) { "La URL de la lista está vacía" }
@@ -2150,7 +2153,36 @@ private suspend fun downloadM3U(url: String): List<TVChannel> {
             }
         }
 
-        error("$lastFailure. Se probaron HTTP/HTTPS cuando estaba disponible y varios perfiles de conexión; la URL M3U y sus parámetros se conservaron.")
+        // Respaldo: solicitar la misma lista asignada mediante el proxy seguro.
+        try {
+            val proxy = URL(PLAYLIST_PROXY_URL).openConnection() as HttpURLConnection
+            proxy.connectTimeout = 15000
+            proxy.readTimeout = 45000
+            proxy.requestMethod = "POST"
+            proxy.doOutput = true
+            proxy.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            proxy.setRequestProperty("Accept", "audio/x-mpegurl, text/plain, */*")
+            try {
+                val body = JSONObject().put("url", requestedUrl).put("device_id", deviceId)
+                    .put("device_key", deviceKey).put("android_id", androidId).toString()
+                proxy.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val status = proxy.responseCode
+                val stream = if (status in 200..299) proxy.inputStream else proxy.errorStream
+                val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                if (status !in 200..299) {
+                    val detail = runCatching { JSONObject(responseText).optString("error") }.getOrNull()
+                    error(detail?.takeIf { it.isNotBlank() } ?: "El proxy respondió HTTP $status")
+                }
+                val parsed = parseM3U(responseText)
+                if (parsed.isNotEmpty()) return@withContext parsed
+                error("El proxy no devolvió canales M3U válidos")
+            } finally {
+                proxy.disconnect()
+            }
+        } catch (proxyError: Exception) {
+            error("No se pudo descargar la lista directamente ($lastFailure) ni mediante el servidor alternativo (" + (proxyError.message ?: "error desconocido") + ").")
+        }
+    }
     }
 }
 
