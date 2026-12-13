@@ -375,9 +375,63 @@ async function setDefaultPlaylist(id,deviceId){
 }
 async function deletePlaylist(id,name){
  if(!confirm("¿Borrar la lista "+name+"?"))return;
- const {error}=await db.from("playlists").delete().eq("id",id).eq("owner_id",currentUser.id);
+
+ // Leer primero la fila exacta para saber si era la principal y a qué dispositivo pertenece.
+ const {data:target,error:readError}=await db.from("playlists")
+  .select("id,device_id,is_default")
+  .eq("id",id)
+  .eq("owner_id",currentUser.id)
+  .maybeSingle();
+ if(readError){msg("No se pudo comprobar la lista: "+readError.message);return;}
+ if(!target){msg("La lista ya no existe o no tienes permiso para borrarla.");await loadPlaylists();return;}
+
+ // Borrar exclusivamente la fila seleccionada; nunca borrar por dispositivo completo.
+ const {data:deleted,error}=await db.from("playlists")
+  .delete()
+  .eq("id",id)
+  .eq("owner_id",currentUser.id)
+  .select("id");
  if(error){msg("No se pudo borrar: "+error.message);return;}
- await loadPlaylists();msg("Lista borrada. Sincroniza la app para actualizarla.");
+ if(!deleted||deleted.length!==1){msg("No se confirmó el borrado de la lista seleccionada.");await loadPlaylists();return;}
+
+ // Si se borró la principal, promover una de las restantes del mismo dispositivo.
+ // Las listas adicionales permanecen intactas.
+ if(target.is_default){
+  const {data:remaining,error:remainingError}=await db.from("playlists")
+   .select("id")
+   .eq("device_id",target.device_id)
+   .eq("owner_id",currentUser.id)
+   .eq("active",true)
+   .order("created_at",{ascending:true})
+   .limit(1);
+  if(remainingError){
+   msg("Lista borrada, pero no se pudo elegir la nueva principal: "+remainingError.message);
+   await loadPlaylists();
+   return;
+  }
+  if(remaining&&remaining.length){
+   const {error:clearError}=await db.from("playlists")
+    .update({is_default:false})
+    .eq("device_id",target.device_id)
+    .eq("owner_id",currentUser.id);
+   if(clearError){
+    msg("Lista borrada, pero no se pudo actualizar la lista principal: "+clearError.message);
+    await loadPlaylists();
+    return;
+   }
+   const {error:promoteError}=await db.from("playlists")
+    .update({is_default:true})
+    .eq("id",remaining[0].id)
+    .eq("owner_id",currentUser.id);
+   if(promoteError){
+    msg("Lista borrada, pero no se pudo asignar la nueva principal: "+promoteError.message);
+    await loadPlaylists();
+    return;
+   }
+  }
+ }
+ await loadPlaylists();
+ msg("Lista borrada. Las demás listas se conservan. Sincroniza la app para actualizarla.");
 }
 async function loadPlaylists(){
  const {data,error}=await db.from("playlists")
