@@ -1049,17 +1049,6 @@ private fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HomeTile("PELÍCULAS", "", Modifier.weight(1f).fillMaxHeight(),
-                        selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }) {
-                        onSection("PELÍCULAS")
-                    }
-                    HomeTile("SERIES", "", Modifier.weight(1f).fillMaxHeight(),
-                        selectedTile == "SERIES", { selectedTile = "SERIES" }) {
-                        onSection("SERIES")
-                    }
-                }
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     HomeTile("DEPORTES", "", Modifier.weight(1f).fillMaxHeight(),
                         selectedTile == "DEPORTES", { selectedTile = "DEPORTES" }) {
                         onSection("DEPORTES")
@@ -1069,14 +1058,6 @@ private fun HomeScreen(
                         onSection("CAMBIAR LISTA")
                     }
                 }
-                    HomeTile("CUENTA", "", Modifier.weight(1f).fillMaxHeight(),
-                        selectedTile == "CUENTA", { selectedTile = "CUENTA" }) {
-                        onSection("CUENTA")
-                    }
-                    HomeTile("CAMBIAR SERVIDOR", "", Modifier.weight(1f).fillMaxHeight(),
-                        selectedTile == "CAMBIAR SERVIDOR", { selectedTile = "CAMBIAR SERVIDOR" }) {
-                        onSection("CAMBIAR LISTA")
-                    }                }
             }
 
             Column(
@@ -1102,9 +1083,9 @@ private fun HomeScreen(
             modifier = Modifier.fillMaxWidth().height(68.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            HomeTile("DEPORTES", "", Modifier.weight(1f).fillMaxHeight(),
-                selectedTile == "DEPORTES", { selectedTile = "DEPORTES" }) {
-                onSection("DEPORTES")
+            HomeTile("CUENTA", "", Modifier.weight(1f).fillMaxHeight(),
+                selectedTile == "CUENTA", { selectedTile = "CUENTA" }) {
+                onSection("CUENTA")
             }
             HomeTile("FAVORITOS", "", Modifier.weight(1f).fillMaxHeight(),
                 selectedTile == "FAVORITOS", { selectedTile = "FAVORITOS" }) {
