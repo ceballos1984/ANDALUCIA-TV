@@ -73,6 +73,8 @@ import java.util.zip.GZIPInputStream
 data class SavedPlaylist(val name: String, val url: String)
 data class DeviceSyncResult(val name: String, val url: String, val epg: String, val deviceId: String = "", val deviceKey: String = "", val pairingPending: Boolean = false)
 
+private class NoAssignedPlaylistException : Exception("No hay ninguna lista asignada a este dispositivo")
+
 data class TVChannel(
     val name: String,
     val address: String,
@@ -579,6 +581,22 @@ fun AndaluciaTV() {
                 epgUrl = ""
                 saveSettings()
                 loadPlaylist(result.url, forceRefresh = true)
+            } catch (_: NoAssignedPlaylistException) {
+                // El servidor ha confirmado que ya no hay listas asignadas.
+                // Limpiar solo el estado sincronizado; conservar identidad, favoritos y listas locales.
+                channels = emptyList()
+                selectedChannel = null
+                playlistCache.clear()
+                playlistName = ""
+                playlistUrl = ""
+                epgUrl = ""
+                epgPrograms = emptyMap()
+                epgLoading = false
+                epgMessage = ""
+                fullscreen = false
+                saveSettings()
+                message = "No tienes ninguna lista asignada."
+                loading = false
             } catch (e: Exception) {
                 message = "Error de sincronización: ${e.message}"
                 loading = false
@@ -2542,7 +2560,11 @@ private suspend fun syncDevice(
 
             if (responseCode !in 200..299) {
                 val errorJson = runCatching { JSONObject(response) }.getOrNull()
-                error(errorJson?.optString("error")?.takeIf { it.isNotBlank() } ?: "Servidor respondió $responseCode")
+                val serverError = errorJson?.optString("error")?.takeIf { it.isNotBlank() }
+                if (responseCode == 404 && serverError == "No hay ninguna lista asignada a este dispositivo") {
+                    throw NoAssignedPlaylistException()
+                }
+                error(serverError ?: "Servidor respondió $responseCode")
             }
 
             val json = JSONObject(response)
