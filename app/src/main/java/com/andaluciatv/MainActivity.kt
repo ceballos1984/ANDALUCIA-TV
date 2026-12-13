@@ -2116,10 +2116,11 @@ private suspend fun downloadM3U(url: String): List<TVChannel> {
         // Algunos servidores IPTV rechazan el identificador de una aplicación nueva.
         // Probamos perfiles de cliente habituales sin cambiar la URL ni las credenciales.
         val userAgents = listOf(
-            "ANDALUCIA-TV/1.0 Android",
+            "okhttp/4.12.0",
+            "IPTVSmartersPlayer",
             "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
-            "IBOPlayer",
-            "VLC/3.0.20 LibVLC/3.0.20"
+            "VLC/3.0.20 LibVLC/3.0.20",
+            "ANDALUCIA-TV/1.0 Android"
         )
 
         fun readResponse(stream: java.io.InputStream?, encoding: String?): String {
@@ -2156,10 +2157,11 @@ private suspend fun downloadM3U(url: String): List<TVChannel> {
             connection.requestMethod = "GET"
             connection.instanceFollowRedirects = true
             connection.useCaches = false
-            connection.setRequestProperty("Accept", "audio/x-mpegurl, application/vnd.apple.mpegurl, text/plain, */*")
+            connection.setRequestProperty("Accept", "*/*")
             connection.setRequestProperty("Accept-Encoding", "identity")
             connection.setRequestProperty("Cache-Control", "no-cache")
-            connection.setRequestProperty("Connection", "keep-alive")
+            connection.setRequestProperty("Pragma", "no-cache")
+            connection.setRequestProperty("Connection", "close")
             connection.setRequestProperty("User-Agent", userAgent)
 
             try {
