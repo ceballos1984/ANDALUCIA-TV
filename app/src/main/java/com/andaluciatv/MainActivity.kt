@@ -27,6 +27,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -486,9 +489,17 @@ fun AndaluciaTV() {
     }
 
     fun loadPlaylist(url: String, forceRefresh: Boolean = false) {
+        // Vacía inmediatamente los canales anteriores para que nunca se mezclen
+        // con los de la lista que se está conectando.
+        channels = emptyList()
+        selectedChannel = null
+        fullscreen = false
+        epgPrograms = emptyMap()
+        epgLoading = false
+        epgMessage = ""
         scope.launch {
             loading = true
-            message = "Cargando lista..."
+            message = "Conectando con la lista..."
 
             try {
                 val cached = if (forceRefresh) null else playlistCache[url]
@@ -1729,20 +1740,45 @@ private fun PlaylistScreen(
         if (savedPlaylists.isEmpty()) {
             Text("Todavía no has guardado ninguna lista.", color = Muted)
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 360.dp)) {
+            var selectedSavedUrl by rememberSaveable { mutableStateOf(playlistUrl) }
+            val selectedSaved = savedPlaylists.firstOrNull { it.url == selectedSavedUrl }
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 140.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.heightIn(max = 360.dp)
+            ) {
                 items(savedPlaylists, key = { it.url }) { item ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                            .background(Panel, RoundedCornerShape(12.dp))
+                            .then(
+                                if (selectedSavedUrl == item.url) Modifier.border(2.dp, RedLight, RoundedCornerShape(12.dp))
+                                else Modifier
+                            )
+                            .clickable { selectedSavedUrl = item.url }
+                            .padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Column(Modifier.weight(1f).clickable { onSelectSaved(item) }) {
-                            Text(item.name, color = White, fontWeight = FontWeight.Bold)
-                            Text(item.url, color = Muted, fontSize = 11.sp, maxLines = 1)
-                        }
-                        TextButton(onClick = { onSelectSaved(item) }) { Text("ABRIR", color = RedLight) }
-                        TextButton(onClick = { onDeleteSaved(item) }) { Text("BORRAR", color = RedLight) }
+                        Text(item.name, color = White, fontWeight = FontWeight.Bold, maxLines = 3)
+                        Spacer(Modifier.height(8.dp))
+                        Text(if (selectedSavedUrl == item.url) "SELECCIONADA" else "PULSAR PARA ELEGIR",
+                            color = if (selectedSavedUrl == item.url) RedLight else Muted, fontSize = 10.sp)
+                        Spacer(Modifier.height(6.dp))
+                        TextButton(onClick = { onDeleteSaved(item) }) { Text("BORRAR", color = Muted) }
                     }
                 }
+            }
+            Button(
+                onClick = { selectedSaved?.let { onSelectSaved(it) } },
+                enabled = !loading && selectedSaved != null,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Red)
+            ) {
+                Text(if (loading) "CONECTANDO..." else "CONECTAR", color = White, fontWeight = FontWeight.Bold)
             }
         }
         if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
