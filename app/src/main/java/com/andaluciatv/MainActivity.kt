@@ -2053,37 +2053,93 @@ private suspend fun downloadM3U(url: String): List<TVChannel> {
             require(parsed.isNotEmpty()) { "El archivo local no contiene entradas M3U válidas" }
             return@withContext parsed
         }
+
         val parsedUrl = URL(url)
         require(parsedUrl.protocol.equals("http", true) || parsedUrl.protocol.equals("https", true)) {
             "La dirección de la lista debe usar HTTP o HTTPS"
         }
-        val connection = parsedUrl.openConnection() as HttpURLConnection
-        connection.connectTimeout = 20000
-        connection.readTimeout = 30000
-        connection.requestMethod = "GET"
-        connection.instanceFollowRedirects = true
-        connection.setRequestProperty("Accept", "audio/x-mpegurl, application/vnd.apple.mpegurl, text/plain, */*")
-        connection.setRequestProperty("Accept-Encoding", "gzip")
-        connection.setRequestProperty("User-Agent", "ANDALUCIA-TV/1.0 Android")
-        try {
-            val status = connection.responseCode
-            if (status !in 200..299) {
-                val detail = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                    ?.take(180)?.replace(Regex("\\s+"), " ").orEmpty()
-                error("El servidor de la lista respondió HTTP $status${if (detail.isNotBlank()) ": $detail" else ""}")
+
+        // Algunos servidores IPTV rechazan el identificador de una aplicación nueva.
+        // Probamos perfiles de cliente habituales sin cambiar la URL ni las credenciales.
+        val userAgents = listOf(
+            "ANDALUCIA-TV/1.0 Android",
+            "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+            "IBOPlayer",
+            "VLC/3.0.20 LibVLC/3.0.20"
+        )
+
+        fun readResponse(stream: java.io.InputStream?, encoding: String?): String {
+            if (stream == null) return ""
+            val bytes = stream.use { it.readBytes() }
+            return runCatching {
+                val source = java.io.ByteArrayInputStream(bytes)
+                val decoded = if (encoding?.contains("gzip", ignoreCase = true) == true) {
+                    GZIPInputStream(source)
+                } else {
+                    source
+                }
+                decoded.bufferedReader(Charsets.UTF_8).use { it.readText() }.removePrefix("\uFEFF")
+            }.getOrElse {
+                String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")
             }
-            val stream = connection.inputStream
-            val decoded = if (connection.contentEncoding.equals("gzip", ignoreCase = true)) GZIPInputStream(stream) else stream
-            val text = decoded.bufferedReader(Charsets.UTF_8).use { it.readText() }.removePrefix("\uFEFF")
-            require(text.isNotBlank()) { "El servidor devolvió una lista vacía" }
-            val parsed = parseM3U(text)
-            require(parsed.isNotEmpty()) {
-                "Se descargó el archivo, pero no contiene entradas M3U válidas (canales #EXTINF seguidos de una URL)"
-            }
-            parsed
-        } finally {
-            connection.disconnect()
         }
+
+        fun safeDetail(value: String): String {
+            return value
+                .filter { it.isLetterOrDigit() || it.isWhitespace() || it in ".,:;_-/()[]" }
+                .replace(Regex("\\s+"), " ")
+                .trim()
+                .take(180)
+        }
+
+        var lastForbiddenDetail = ""
+        var lastInvalidPlaylist = false
+
+        for (userAgent in userAgents) {
+            val connection = parsedUrl.openConnection() as HttpURLConnection
+            connection.connectTimeout = 20000
+            connection.readTimeout = 30000
+            connection.requestMethod = "GET"
+            connection.instanceFollowRedirects = true
+            connection.useCaches = false
+            connection.setRequestProperty("Accept", "audio/x-mpegurl, application/vnd.apple.mpegurl, text/plain, */*")
+            connection.setRequestProperty("Accept-Encoding", "identity")
+            connection.setRequestProperty("Cache-Control", "no-cache")
+            connection.setRequestProperty("Connection", "keep-alive")
+            connection.setRequestProperty("User-Agent", userAgent)
+
+            try {
+                val status = connection.responseCode
+                if (status !in 200..299) {
+                    val detail = safeDetail(readResponse(connection.errorStream, connection.contentEncoding))
+                    if (status == HttpURLConnection.HTTP_FORBIDDEN) {
+                        if (detail.isNotBlank()) lastForbiddenDetail = detail
+                        continue
+                    }
+                    error("El servidor de la lista respondió HTTP $status${if (detail.isNotBlank()) ": $detail" else ""}")
+                }
+
+                val body = readResponse(connection.inputStream, connection.contentEncoding)
+                if (body.isBlank()) {
+                    lastInvalidPlaylist = true
+                    continue
+                }
+
+                val parsed = parseM3U(body)
+                if (parsed.isNotEmpty()) return@withContext parsed
+                lastInvalidPlaylist = true
+            } finally {
+                connection.disconnect()
+            }
+        }
+
+        if (lastForbiddenDetail.isNotBlank()) {
+            error("El servidor de la lista respondió HTTP 403 tras probar varios tipos de conexión: $lastForbiddenDetail")
+        }
+        if (lastInvalidPlaylist) {
+            error("El servidor respondió, pero no entregó una lista M3U válida. Comprueba el formato de la lista con el proveedor.")
+        }
+        error("No se pudo descargar la lista del servidor.")
     }
 }
 
