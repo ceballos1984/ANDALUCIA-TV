@@ -2067,7 +2067,8 @@ private suspend fun downloadM3U(url: String): List<TVChannel> {
             val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             if (status !in 200..299) {
                 val detail = responseText.lineSequence().firstOrNull { it.isNotBlank() }?.take(180)
-                error("El servidor de la lista respondió HTTP $status${detail?.let { \": $it\" } ?: \"\"}")
+                val detailSuffix = if (detail.isNullOrBlank()) "" else ": $detail"
+                error("El servidor de la lista respondió HTTP $status$detailSuffix")
             }
             if (responseText.isBlank()) error("El servidor devolvió una lista vacía")
             if (responseText.trimStart().startsWith("<")) {
