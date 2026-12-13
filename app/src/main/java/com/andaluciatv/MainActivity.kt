@@ -345,6 +345,16 @@ fun AndaluciaTV() {
         }
     }
 
+    // Al salir de la sección actual, detener y limpiar el reproductor.
+    // Evita que el audio siga sonando al volver al inicio o cambiar de sección.
+    LaunchedEffect(currentSection) {
+        selectedChannel = null
+        fullscreen = false
+        exoPlayer.playWhenReady = false
+        exoPlayer.stop()
+        exoPlayer.clearMediaItems()
+    }
+
     LaunchedEffect(fullscreen) {
         showExitButton = true
     }
