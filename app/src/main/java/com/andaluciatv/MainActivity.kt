@@ -84,6 +84,24 @@ data class TVChannel(
     val epgId: String = ""
 )
 
+private fun isFootballChannel(channel: TVChannel): Boolean {
+    val text = Normalizer.normalize(
+        "${channel.name} ${channel.group}",
+        Normalizer.Form.NFD
+    ).replace("\\p{Mn}+".toRegex(), "").lowercase(Locale.ROOT)
+
+    val footballTerms = listOf(
+        "futbol", "football", "soccer", "laliga", "la liga",
+        "premier league", "champions league", "europa league",
+        "conference league", "copa del rey", "copa america",
+        "mundial", "world cup", "bundesliga", "serie a",
+        "ligue 1", "eredivisie", "mls", "libertadores",
+        "sudamericana", "segunda division", "primera division",
+        "eurocopa", "seleccion"
+    )
+    return footballTerms.any(text::contains)
+}
+
 data class EpgProgram(
     val title: String,
     val description: String,
@@ -622,7 +640,7 @@ fun AndaluciaTV() {
     val liveChannels = orderedChannels.filter { it.category == "TV EN DIRECTO" }
     val movies = orderedChannels.filter { it.category == "PELÍCULAS" }
     val series = orderedChannels.filter { it.category == "SERIES" }
-    val sports = orderedChannels.filter { it.category == "DEPORTES" }
+    val sports = orderedChannels.filter { it.category == "DEPORTES" && isFootballChannel(it) }
 
     Box(
         modifier = Modifier
