@@ -63,7 +63,14 @@ Deno.serve(async(req:Request)=>{
   if(settingsError)console.error("Error leyendo configuración EPG:",settingsError);
   const primary=playlists.find(p=>p.is_default)||playlists[0];
   const protectedByPin=Boolean(primary.pin_hash);
-  const normalized=playlists.map(p=>({id:p.id,name:p.playlist_name,type:p.playlist_type||"m3u",url:p.playlist_url||"",server:p.xtream_server||"",username:p.xtream_username||"",password:p.xtream_password||"",is_default:Boolean(p.is_default),pin_protected:Boolean(p.pin_hash)}));
+  const normalized=playlists.map(p=>{
+   const type=p.playlist_type||"m3u";
+   const server=(p.xtream_server||"").replace(/\\/+$/,"");
+   const url=type==="xtream"&&server&&p.xtream_username&&p.xtream_password
+    ? `${server}/get.php?username=${encodeURIComponent(p.xtream_username)}&password=${encodeURIComponent(p.xtream_password)}&type=m3u_plus&output=ts`
+    : p.playlist_url||"";
+   return {id:p.id,name:p.playlist_name,type,url,server:p.xtream_server||"",username:p.xtream_username||"",password:p.xtream_password||"",is_default:Boolean(p.is_default),pin_protected:Boolean(p.pin_hash)};
+  });
   const primaryNormalized=normalized.find(p=>p.id===primary.id)||normalized[0];
   const primaryUrl=primaryNormalized?.url||"";
   return response({device_id:device.device_id,device_key:stableKey,pin_required:false,pin_protected:protectedByPin,playlists:normalized,playlist_name:primary.playlist_name,playlist_url:primaryUrl,playlist_type:primary.playlist_type||"m3u",xtream_server:primary.xtream_server||"",xtream_username:primary.xtream_username||"",xtream_password:primary.xtream_password||"",epg_url:settings?.epg_url??""});
