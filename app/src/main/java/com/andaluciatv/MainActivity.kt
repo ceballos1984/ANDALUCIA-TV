@@ -2183,7 +2183,6 @@ private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String
             error("No se pudo descargar la lista directamente ($lastFailure) ni mediante el servidor alternativo (" + (proxyError.message ?: "error desconocido") + ").")
         }
     }
-    }
 }
 
 private fun parseM3U(content: String): List<TVChannel> {
