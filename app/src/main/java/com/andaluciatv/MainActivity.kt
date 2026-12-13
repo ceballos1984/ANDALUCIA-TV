@@ -2059,101 +2059,69 @@ private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String
             return@withContext parsed
         }
 
-        // Probar primero la dirección configurada y, si usa HTTP, intentar también
-        // HTTPS conservando íntegramente la ruta y los parámetros de la lista.
-        // Algunos CDN/proxies no aceptan conexiones HTTP desde todas las redes.
-        val candidateUrls = mutableListOf(requestedUrl)
+        // OkHttp ofrece una pila HTTP/TLS distinta a HttpURLConnection y maneja
+        // mejor negociación TLS, HTTP/2, redirecciones y recuperación de conexión.
+        val client = okhttp3.OkHttpClient.Builder()
+            .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(45, java.util.concurrent.TimeUnit.SECONDS)
+            .callTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .followRedirects(true)
+            .followSslRedirects(true)
+            .build()
+
+        val candidateUrls = linkedSetOf(requestedUrl)
         if (requestedUrl.startsWith("http://", ignoreCase = true)) {
-            try {
-                val originalUri = java.net.URI(requestedUrl)
-                val secureUri = java.net.URI(
-                    "https",
-                    originalUri.userInfo,
-                    originalUri.host,
-                    -1,
-                    originalUri.path,
-                    originalUri.query,
-                    originalUri.fragment
-                )
-                candidateUrls.add(secureUri.toASCIIString())
-            } catch (_: Exception) {
-                // Si la URL no se puede convertir de forma segura, se conserva la original.
+            runCatching {
+                val original = java.net.URI(requestedUrl)
+                candidateUrls.add(java.net.URI("https", original.userInfo, original.host, -1,
+                    original.path, original.query, original.fragment).toASCIIString())
             }
         }
 
         val userAgents = listOf(
-            "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
-            "VLC/3.0.20 LibVLC/3.0.20",
-            "AndaluciaTV/1.1"
+            "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "IBOPlayer/1.0 (Linux; Android 13)",
+            "VLC/3.0.20 LibVLC/3.0.20"
         )
         var lastFailure = "No se pudo descargar la lista M3U"
 
-        for (candidateUrl in candidateUrls) {
-            for (userAgent in userAgents) {
-                val connection = URL(candidateUrl).openConnection() as HttpURLConnection
-                connection.connectTimeout = 12000
-                connection.readTimeout = 25000
-                connection.requestMethod = "GET"
-                connection.instanceFollowRedirects = true
-                connection.setRequestProperty("User-Agent", userAgent)
-                connection.setRequestProperty(
-                    "Accept",
-                    "audio/x-mpegurl, application/vnd.apple.mpegurl, application/x-mpegURL, text/plain, */*"
-                )
-                connection.setRequestProperty("Accept-Encoding", "gzip, deflate")
-                connection.setRequestProperty("Connection", "keep-alive")
-                connection.setRequestProperty("Cache-Control", "no-cache")
-
+        for (candidate in candidateUrls) {
+            for (agent in userAgents) {
+                val request = okhttp3.Request.Builder()
+                    .url(candidate)
+                    .get()
+                    .header("User-Agent", agent)
+                    .header("Accept", "audio/x-mpegurl, application/vnd.apple.mpegurl, application/x-mpegURL, text/plain, */*")
+                    .header("Accept-Encoding", "gzip")
+                    .header("Cache-Control", "no-cache")
+                    .build()
                 try {
-                    val status = connection.responseCode
-                    val rawStream = if (status in 200..299) connection.inputStream else connection.errorStream
-
-                    if (status !in 200..299) {
-                        val detail = rawStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                            ?.lineSequence()?.firstOrNull { it.isNotBlank() }?.take(160)
-                        lastFailure = "El servidor de la lista respondió HTTP $status" +
-                            if (detail.isNullOrBlank()) "" else ": $detail"
-                        continue
+                    client.newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) {
+                            lastFailure = "El servidor de la lista respondió HTTP ${response.code}"
+                            return@use
+                        }
+                        val responseText = response.body?.string().orEmpty()
+                        if (responseText.isBlank()) {
+                            lastFailure = "El servidor devolvió una lista vacía (HTTP ${response.code})"
+                            return@use
+                        }
+                        if (responseText.trimStart().startsWith("<")) {
+                            lastFailure = "El servidor devolvió una página web en lugar de una lista M3U (HTTP ${response.code})"
+                            return@use
+                        }
+                        val parsed = parseM3U(responseText)
+                        if (parsed.isNotEmpty()) return@withContext parsed
+                        lastFailure = "La respuesta no contiene entradas M3U válidas (HTTP ${response.code})"
                     }
-
-                    if (rawStream == null) {
-                        lastFailure = "El servidor devolvió una respuesta vacía (HTTP $status)"
-                        continue
-                    }
-
-                    val responseStream = when (connection.contentEncoding?.lowercase(Locale.ROOT)) {
-                        "gzip" -> GZIPInputStream(rawStream)
-                        "deflate" -> java.util.zip.InflaterInputStream(rawStream)
-                        else -> rawStream
-                    }
-                    val responseText = responseStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-
-                    if (responseText.isBlank()) {
-                        lastFailure = "El servidor devolvió una lista vacía (HTTP $status)"
-                        continue
-                    }
-                    if (responseText.trimStart().startsWith("<")) {
-                        lastFailure = "El servidor devolvió una página web en lugar de una lista M3U (HTTP $status)"
-                        continue
-                    }
-
-                    val parsed = parseM3U(responseText)
-                    if (parsed.isNotEmpty()) return@withContext parsed
-                    lastFailure = "La respuesta no contiene entradas M3U válidas (HTTP $status)"
                 } catch (e: Exception) {
                     lastFailure = e.message ?: "Error de conexión al descargar la lista"
-                    if (lastFailure.contains("HTTP 400") || lastFailure.contains("HTTP 401") ||
-                        lastFailure.contains("HTTP 403") || lastFailure.contains("HTTP 404") ||
-                        lastFailure.contains("HTTP 410")) {
-                        throw e
-                    }
-                } finally {
-                    connection.disconnect()
                 }
             }
         }
 
-        // Respaldo: solicitar la misma lista asignada mediante el proxy seguro.
+        // El proxy se mantiene como respaldo, pero no sustituye la descarga directa.
         try {
             val proxy = URL(PLAYLIST_PROXY_URL).openConnection() as HttpURLConnection
             proxy.connectTimeout = 15000
@@ -2180,11 +2148,14 @@ private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String
                 proxy.disconnect()
             }
         } catch (proxyError: Exception) {
-            error("No se pudo descargar la lista directamente ($lastFailure) ni mediante el servidor alternativo (" + (proxyError.message ?: "error desconocido") + ").")
+            error("No se pudo descargar la lista directamente ($lastFailure) ni mediante el servidor alternativo (" +
+                (proxyError.message ?: "error desconocido") + ").")
+        } finally {
+            client.connectionPool.evictAll()
+            client.dispatcher.executorService.shutdown()
         }
     }
 }
-
 private fun parseM3U(content: String): List<TVChannel> {
     val result = mutableListOf<TVChannel>()
     var name = ""
