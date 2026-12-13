@@ -44,3 +44,4 @@ jobs:
           name: ANDALUCIA-TV-APK
           path: app/build/outputs/apk/debug/*.apk
 
+# Rebuild with playback cleanup and multi-playlist sync.
