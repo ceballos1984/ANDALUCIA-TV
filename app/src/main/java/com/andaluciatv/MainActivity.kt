@@ -834,8 +834,32 @@ fun AndaluciaTV() {
                             loading = loading,
                             linked = deviceId.isNotBlank() && deviceKey.isNotBlank(),
                             onGenerateCode = {
+                                val newCode = String.format(Locale.US, "%06d", SecureRandom().nextInt(1_000_000))
+                                pairingCode = newCode
                                 pairingReady = false
-                                pairingCode = String.format(Locale.US, "%06d", SecureRandom().nextInt(1_000_000))
+                                scope.launch {
+                                    loading = true
+                                    message = "Solicitando un código nuevo..."
+                                    try {
+                                        val result = withContext(Dispatchers.IO) {
+                                            syncDevice(deviceId, deviceKey, androidDeviceId, newCode)
+                                        }
+                                        if (result.pairingPending) {
+                                            pairingReady = true
+                                            message = "Código generado. Es válido durante 15 minutos; introdúcelo en el portal web."
+                                        } else {
+                                            deviceId = result.deviceId
+                                            deviceKey = result.deviceKey
+                                            saveSettings()
+                                            message = "El dispositivo ya está vinculado al portal."
+                                        }
+                                    } catch (e: Exception) {
+                                        pairingReady = false
+                                        message = "No se pudo generar el código: ${e.message ?: "error de conexión"}"
+                                    } finally {
+                                        loading = false
+                                    }
+                                }
                             },
                             message = message
                         )
