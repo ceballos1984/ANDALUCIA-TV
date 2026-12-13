@@ -2090,9 +2090,8 @@ private suspend fun downloadM3U(url: String): List<TVChannel> {
                         ?.lineSequence()?.firstOrNull { it.isNotBlank() }?.take(160)
                     lastFailure = "El servidor de la lista respondió HTTP $status" +
                         if (detail.isNullOrBlank()) "" else ": $detail"
-                    if (status == 400 || status == 401 || status == 403 || status == 404 || status == 410) {
-                        error(lastFailure)
-                    }
+                    // Algunos proveedores responden 403 a un perfil de cliente
+                    // pero aceptan otro. No detener aquí: probar todos los perfiles.
                     continue
                 }
 
