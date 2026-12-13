@@ -1059,6 +1059,16 @@ private fun HomeScreen(
                     }
                 }
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HomeTile("DEPORTES", "", Modifier.weight(1f).fillMaxHeight(),
+                        selectedTile == "DEPORTES", { selectedTile = "DEPORTES" }) {
+                        onSection("DEPORTES")
+                    }
+                    HomeTile("CAMBIAR SERVIDOR", "", Modifier.weight(1f).fillMaxHeight(),
+                        selectedTile == "CAMBIAR SERVIDOR", { selectedTile = "CAMBIAR SERVIDOR" }) {
+                        onSection("CAMBIAR LISTA")
+                    }
+                }
                     HomeTile("CUENTA", "", Modifier.weight(1f).fillMaxHeight(),
                         selectedTile == "CUENTA", { selectedTile = "CUENTA" }) {
                         onSection("CUENTA")
@@ -1066,8 +1076,7 @@ private fun HomeScreen(
                     HomeTile("CAMBIAR SERVIDOR", "", Modifier.weight(1f).fillMaxHeight(),
                         selectedTile == "CAMBIAR SERVIDOR", { selectedTile = "CAMBIAR SERVIDOR" }) {
                         onSection("CAMBIAR LISTA")
-                    }
-                }
+                    }                }
             }
 
             Column(
@@ -1266,15 +1275,8 @@ private fun ChannelScreen(
                                     .padding(15.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("📁", fontSize = 21.sp)
+                                Text(folderNames[folder.first] ?: folder.first, color = White, modifier = Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                 Spacer(Modifier.width(10.dp))
-                                Text(
-                                    folderNames[folder.first] ?: folder.first,
-                                    color = White,
-                                    modifier = Modifier.weight(1f),
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
                                 Text("${folder.second.size}", color = RedLight, fontSize = 13.sp)
                                 if (title == "FAVORITOS") {
                                     Text(
