@@ -2046,43 +2046,93 @@ private fun VPNScreen(
 
 private suspend fun downloadM3U(url: String): List<TVChannel> {
     return withContext(Dispatchers.IO) {
-        if (url.startsWith("file:")) {
-            val file = File(java.net.URI(url))
+        val requestedUrl = url.trim()
+        require(requestedUrl.isNotBlank()) { "La URL de la lista está vacía" }
+
+        if (requestedUrl.startsWith("file:")) {
+            val file = File(java.net.URI(requestedUrl))
             val parsed = parseM3U(file.readText())
             if (parsed.isEmpty()) error("El archivo no contiene entradas M3U válidas")
             return@withContext parsed
         }
 
-        val connection = URL(url).openConnection() as HttpURLConnection
-        connection.connectTimeout = 15000
-        connection.readTimeout = 20000
-        connection.requestMethod = "GET"
-        connection.instanceFollowRedirects = true
-        connection.setRequestProperty("User-Agent", "AndaluciaTV/1.0")
-        connection.setRequestProperty("Accept", "audio/x-mpegurl, application/vnd.apple.mpegurl, text/plain, */*")
+        // Algunos proveedores IPTV filtran clientes por User-Agent. Reintentar
+        // con perfiles habituales mejora la compatibilidad sin alterar la URL
+        // ni sus parámetros de autenticación.
+        val userAgents = listOf(
+            "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+            "VLC/3.0.20 LibVLC/3.0.20",
+            "AndaluciaTV/1.1"
+        )
+        var lastFailure = "No se pudo descargar la lista M3U"
 
-        try {
-            val status = connection.responseCode
-            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val responseText = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            if (status !in 200..299) {
-                val detail = responseText.lineSequence().firstOrNull { it.isNotBlank() }?.take(180)
-                val detailSuffix = if (detail.isNullOrBlank()) "" else ": $detail"
-                error("El servidor de la lista respondió HTTP $status$detailSuffix")
-            }
-            if (responseText.isBlank()) error("El servidor devolvió una lista vacía")
-            if (responseText.trimStart().startsWith("<")) {
-                error("El servidor devolvió una página web en lugar de una lista M3U")
-            }
+        for (userAgent in userAgents) {
+            val connection = URL(requestedUrl).openConnection() as HttpURLConnection
+            connection.connectTimeout = 20000
+            connection.readTimeout = 30000
+            connection.requestMethod = "GET"
+            connection.instanceFollowRedirects = true
+            connection.setRequestProperty("User-Agent", userAgent)
+            connection.setRequestProperty(
+                "Accept",
+                "audio/x-mpegurl, application/vnd.apple.mpegurl, application/x-mpegURL, text/plain, */*"
+            )
+            connection.setRequestProperty("Accept-Encoding", "gzip, deflate")
+            connection.setRequestProperty("Connection", "keep-alive")
+            connection.setRequestProperty("Cache-Control", "no-cache")
 
-            val parsed = parseM3U(responseText)
-            if (parsed.isEmpty()) {
-                error("La respuesta no contiene entradas M3U válidas. Comprueba la URL y el formato de la lista.")
+            try {
+                val status = connection.responseCode
+                val rawStream = if (status in 200..299) connection.inputStream else connection.errorStream
+
+                if (status !in 200..299) {
+                    val detail = rawStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        ?.lineSequence()?.firstOrNull { it.isNotBlank() }?.take(160)
+                    lastFailure = "El servidor de la lista respondió HTTP $status" +
+                        if (detail.isNullOrBlank()) "" else ": $detail"
+                    if (status == 400 || status == 401 || status == 403 || status == 404 || status == 410) {
+                        error(lastFailure)
+                    }
+                    continue
+                }
+
+                if (rawStream == null) {
+                    lastFailure = "El servidor devolvió una respuesta vacía (HTTP $status)"
+                    continue
+                }
+
+                val responseStream = when (connection.contentEncoding?.lowercase(Locale.ROOT)) {
+                    "gzip" -> GZIPInputStream(rawStream)
+                    "deflate" -> java.util.zip.InflaterInputStream(rawStream)
+                    else -> rawStream
+                }
+                val responseText = responseStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+
+                if (responseText.isBlank()) {
+                    lastFailure = "El servidor devolvió una lista vacía (HTTP $status)"
+                    continue
+                }
+                if (responseText.trimStart().startsWith("<")) {
+                    lastFailure = "El servidor devolvió una página web en lugar de una lista M3U (HTTP $status)"
+                    continue
+                }
+
+                val parsed = parseM3U(responseText)
+                if (parsed.isNotEmpty()) return@withContext parsed
+                lastFailure = "La respuesta no contiene entradas M3U válidas (HTTP $status)"
+            } catch (e: Exception) {
+                lastFailure = e.message ?: "Error de conexión al descargar la lista"
+                if (lastFailure.contains("HTTP 400") || lastFailure.contains("HTTP 401") ||
+                    lastFailure.contains("HTTP 403") || lastFailure.contains("HTTP 404") ||
+                    lastFailure.contains("HTTP 410")) {
+                    throw e
+                }
+            } finally {
+                connection.disconnect()
             }
-            parsed
-        } finally {
-            connection.disconnect()
         }
+
+        error("$lastFailure. Se probaron varios perfiles de conexión; la URL M3U y sus parámetros se conservaron.")
     }
 }
 
