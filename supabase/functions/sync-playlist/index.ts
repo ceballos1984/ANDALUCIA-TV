@@ -23,7 +23,7 @@ Deno.serve(async(req:Request)=>{
   const supabase=createClient(Deno.env.get("SUPABASE_URL")!,serviceKey);
   const androidHash=await sha256(androidId.toLowerCase());
   const stableKey=await recoveryKey(androidHash,serviceKey);
-  if(/^\d{6}$/.test(pairingCode)&&!(/^\\d{4,6}$/.test(deviceId)&&/^\\d{4,6}$/.test(deviceKey))){
+  if(/^\d{6}$/.test(pairingCode)&&!(/^\d{4,6}$/.test(deviceId)&&/^\d{4,6}$/.test(deviceKey))){
    const {data:linked}=await supabase.from("devices").select("id").eq("android_id_hash",androidHash).maybeSingle();
    if(!linked){
     const {error:pairError}=await supabase.from("device_pairing_requests").upsert({android_id_hash:androidHash,pairing_code_hash:await sha256(pairingCode),expires_at:new Date(Date.now()+15*60*1000).toISOString()},{onConflict:"android_id_hash"});
@@ -44,7 +44,7 @@ Deno.serve(async(req:Request)=>{
    if(!device.active)return response({error:"Dispositivo desactivado"},403);
    const {error:keyError}=await supabase.from("devices").update({device_key_hash:await sha256(stableKey)}).eq("id",device.id);
    if(keyError)return response({error:"No se pudo recuperar la clave del dispositivo"},500);
-  }else if(/^\\d{4,6}$/.test(deviceId)&&/^\\d{4,6}$/.test(deviceKey)){
+  }else if(/^\d{4,6}$/.test(deviceId)&&/^\d{4,6}$/.test(deviceKey)){
    const {data:matches,error:lookupError}=await supabase.from("devices").select("id,owner_id,device_key_hash,active,device_id,android_id_hash").eq("device_id",deviceId).limit(2);
    if(lookupError||!matches||matches.length!==1||!matches[0].active)return response({error:"Dispositivo no válido o desactivado"},403);
    device=matches[0];
