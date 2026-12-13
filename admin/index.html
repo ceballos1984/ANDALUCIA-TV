@@ -453,7 +453,7 @@ async function loadPlaylists(){
   const item=document.createElement("div");
   item.className="item";
   const title=document.createElement("p");
-  title.textContent=p.playlist_name+" ("+(p.playlist_type||"m3u").toUpperCase()+") — "+(names[p.device_id]||"Desconocido")+" — "+(p.active?"Activa":"Inactiva")+(p.is_default?" — PRINCIPAL":"");
+  title.textContent=p.playlist_name+" ("+(p.playlist_type||"m3u").toUpperCase()+") — "+(names[p.device_id]||"Desconocido")+" — "+(p.active?"Activa":"Inactiva");
   const actions=document.createElement("div");
   const edit=document.createElement("button");
   edit.textContent="EDITAR LISTA";
@@ -497,7 +497,7 @@ async function connectDevice(){
   const heading=document.createElement("h3");heading.textContent="Tus listas";
   const note=document.createElement("p");note.className="small";note.textContent="Dispositivo conectado. Las listas están disponibles en la aplicación.";
   const list=document.createElement("div");list.className="connected-list";
-  (result.playlists||[]).forEach(item=>{const row=document.createElement("div");row.className="connected-list-item";const name=document.createElement("strong");name.textContent=item.name||"Lista sin nombre";const detail=document.createElement("span");detail.textContent=(item.is_default?"Lista principal":"Lista adicional");row.append(name,detail);list.append(row);});
+  (result.playlists||[]).forEach(item=>{const row=document.createElement("div");row.className="connected-list-item";const name=document.createElement("strong");name.textContent=item.name||"Lista sin nombre";const detail=document.createElement("span");detail.textContent=(item.type||"m3u").toUpperCase();row.append(name,detail);list.append(row);});
   output.append(heading,note,list);
  }catch(error){output.textContent="No se pudo conectar. Comprueba tu conexión e inténtalo otra vez.";}
  finally{button.disabled=false;button.textContent="ACCEDER A MIS LISTAS";}
