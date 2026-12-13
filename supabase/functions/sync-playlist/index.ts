@@ -65,7 +65,7 @@ Deno.serve(async(req:Request)=>{
   const protectedByPin=Boolean(primary.pin_hash);
   const normalized=playlists.map(p=>{
    const type=p.playlist_type||"m3u";
-   const server=(p.xtream_server||"").replace(/\\/+$/,"");
+   const server=(p.xtream_server||"").replace(/\/+$/,"");
    const url=type==="xtream"&&server&&p.xtream_username&&p.xtream_password
     ? `${server}/get.php?username=${encodeURIComponent(p.xtream_username)}&password=${encodeURIComponent(p.xtream_password)}&type=m3u_plus&output=ts`
     : p.playlist_url||"";
