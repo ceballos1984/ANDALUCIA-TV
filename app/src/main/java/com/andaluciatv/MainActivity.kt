@@ -502,10 +502,45 @@ fun AndaluciaTV() {
             message = "Conectando con la lista..."
 
             try {
-                val cached = if (forceRefresh) null else playlistCache[url]
-                val result = cached ?: withContext(Dispatchers.IO) {
+                val diskCacheFile = File(context.cacheDir, "playlist_${url.hashCode()}.json")
+                val memoryCached = if (forceRefresh) null else playlistCache[url]
+                val diskCached = if (forceRefresh || memoryCached != null) null else withContext(Dispatchers.IO) {
+                    runCatching {
+                        val array = org.json.JSONArray(diskCacheFile.readText())
+                        List(array.length()) { index ->
+                            val item = array.getJSONObject(index)
+                            TVChannel(
+                                name = item.optString("name"),
+                                address = item.optString("address"),
+                                category = item.optString("category", "TV EN DIRECTO"),
+                                logo = item.optString("logo"),
+                                group = item.optString("group"),
+                                epgId = item.optString("epgId")
+                            )
+                        }.takeIf { it.isNotEmpty() }
+                    }.getOrNull()
+                }
+                val result = memoryCached ?: diskCached ?: withContext(Dispatchers.IO) {
                     downloadM3U(url, deviceId, deviceKey, androidDeviceId)
-                }.also { playlistCache[url] = it }
+                }.also { fresh ->
+                    playlistCache[url] = fresh
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            val array = org.json.JSONArray()
+                            fresh.forEach { channel ->
+                                array.put(JSONObject()
+                                    .put("name", channel.name)
+                                    .put("address", channel.address)
+                                    .put("category", channel.category)
+                                    .put("logo", channel.logo)
+                                    .put("group", channel.group)
+                                    .put("epgId", channel.epgId))
+                            }
+                            diskCacheFile.writeText(array.toString())
+                        }
+                    }
+                }
+                playlistCache[url] = result
 
                 channels = result
                 selectedChannel = null
@@ -2169,9 +2204,9 @@ private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String
         // OkHttp ofrece una pila HTTP/TLS distinta a HttpURLConnection y maneja
         // mejor negociación TLS, HTTP/2, redirecciones y recuperación de conexión.
         val client = okhttp3.OkHttpClient.Builder()
-            .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
-            .readTimeout(45, java.util.concurrent.TimeUnit.SECONDS)
-            .callTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+            .connectTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .callTimeout(40, java.util.concurrent.TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .followRedirects(true)
             .followSslRedirects(true)
@@ -2186,10 +2221,10 @@ private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String
             }
         }
 
+        // Un único perfil Android TV evita repetir hasta tres descargas completas
+        // cuando el servidor tarda o rechaza la petición.
         val userAgents = listOf(
-            "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            "IBOPlayer/1.0 (Linux; Android 13)",
-            "VLC/3.0.20 LibVLC/3.0.20"
+            "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         )
         var lastFailure = "No se pudo descargar la lista M3U"
 
@@ -2200,8 +2235,6 @@ private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String
                     .get()
                     .header("User-Agent", agent)
                     .header("Accept", "audio/x-mpegurl, application/vnd.apple.mpegurl, application/x-mpegURL, text/plain, */*")
-                    .header("Accept-Encoding", "gzip")
-                    .header("Cache-Control", "no-cache")
                     .build()
                 try {
                     client.newCall(request).execute().use { response ->
@@ -2292,6 +2325,7 @@ private fun parseM3U(content: String): List<TVChannel> {
 
     content.removePrefix("\uFEFF").lineSequence().forEach { rawLine ->
         val line = rawLine.trim().removePrefix("\uFEFF").trim()
+            .removePrefix("\uFEFF")
 
         when {
             line.startsWith("#EXTINF", ignoreCase = true) -> {
