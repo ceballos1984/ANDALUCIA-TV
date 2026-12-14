@@ -58,6 +58,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -1734,6 +1735,16 @@ private fun PlayerScreen(
     fullscreen: Boolean,
     onFullscreen: () -> Unit
 ) {
+    var showFullscreenButton by remember(channel?.address, fullscreen) { mutableStateOf(true) }
+
+    LaunchedEffect(channel?.address, fullscreen) {
+        showFullscreenButton = true
+        if (channel != null && !fullscreen) {
+            delay(3000)
+            showFullscreenButton = false
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1761,7 +1772,7 @@ private fun PlayerScreen(
                 }
             )
 
-            if (channel != null) {
+            if (channel != null && showFullscreenButton) {
                 Text(
                     "⛶",
                     color = White,
