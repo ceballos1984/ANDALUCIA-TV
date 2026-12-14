@@ -1050,7 +1050,7 @@ private fun HomeScreen(
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    "TU ENTRETENIMIENTO, EN UN SOLO LUGAR",
+                    "SANTIAGO BERNABÉU  •  HALA MADRID",
                     color = RedLight,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
@@ -1110,7 +1110,7 @@ private fun HomeScreen(
                 ) { onSection("SERIES") }
                 HomeTile(
                     "🏆  DEPORTES",
-                    "Fútbol · Motor · Tenis · NBA",
+                    "REAL MADRID · FÚTBOL · MOTOR · NBA",
                     Modifier.weight(1f).fillMaxHeight(),
                     selectedTile == "DEPORTES",
                     { selectedTile = "DEPORTES" }
