@@ -117,8 +117,8 @@ private const val PLAYLIST_PROXY_URL =
 private const val SURFSHARK_PACKAGE =
     "com.surfshark.vpnclient.android"
 
-private val Red = Color(0xFF8B1E2D)
-private val RedLight = Color(0xFFC56A75)
+private val Red = Color(0xFF39FF14)
+private val RedLight = Color(0xFF8CFF70)
 private val Dark = Color(0xFF080808)
 private val Panel = Color(0xFF191919)
 private val PanelSelected = Color(0xFF202020)
@@ -1137,12 +1137,12 @@ private fun HomeTile(
         modifier = modifier
             .fillMaxWidth()
             .background(
-                if (selected) Color(0xFF8B1E2D) else Color(0xFF8B1E2D),
+                if (selected) Color(0xFF102016) else Color(0xFF102016),
                 RoundedCornerShape(13.dp)
             )
             .border(
                 width = if (selected) 3.dp else 1.dp,
-                color = if (selected) White else Color(0xFF5C1420),
+                color = if (selected) White else Color(0xFF39FF14),
                 shape = RoundedCornerShape(13.dp)
             )
             .onFocusChanged { if (it.isFocused) onSelected() }
