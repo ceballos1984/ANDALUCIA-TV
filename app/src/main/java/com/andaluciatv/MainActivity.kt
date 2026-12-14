@@ -710,6 +710,7 @@ fun AndaluciaTV() {
                         "TV EN DIRECTO" -> ChannelScreen(
                             title = "TV EN DIRECTO",
                             channels = liveChannels,
+                            showFolders = true,
                             selectedChannel = selectedChannel,
                             favorites = favorites,
                             exoPlayer = exoPlayer,
