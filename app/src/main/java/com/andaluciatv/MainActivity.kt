@@ -1112,26 +1112,6 @@ private fun HomeScreen(
             }
         }
 
-        // Franja deportiva de bienvenida con identidad Bernabéu.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .background(Color(0xFF102817), RoundedCornerShape(12.dp))
-                .border(1.dp, Color(0xFF285A31), RoundedCornerShape(12.dp))
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text("🏟️", fontSize = 25.sp)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("SANTIAGO BERNABÉU", color = White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-                Text("REAL MADRID  •  NOCHE DE PARTIDO", color = Color(0xFF72D65A), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            }
-            Spacer(Modifier.weight(1f))
-            Text("⚽", fontSize = 25.sp)
-        }
-
         // Las cuatro categorías principales ocupan el centro de la pantalla.
         Column(
             modifier = Modifier.weight(1f).fillMaxWidth(),
