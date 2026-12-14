@@ -2251,7 +2251,7 @@ private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String
                             lastFailure = "El servidor devolvió una página web en lugar de una lista M3U (HTTP ${response.code})"
                             return@use
                         }
-                        val parsed = parseM3U(responseText)
+                        val parsed = parseM3U(responseText, response.request.url.toString())
                         if (parsed.isNotEmpty()) return@withContext parsed
                         lastFailure = "La respuesta no contiene entradas M3U válidas (HTTP ${response.code})"
                     }
@@ -2296,37 +2296,48 @@ private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String
         }
     }
 }
-private fun parseM3U(content: String): List<TVChannel> {
+private fun parseM3U(content: String, baseUrl: String? = null): List<TVChannel> {
     val result = mutableListOf<TVChannel>()
     var name = ""
     var logo = ""
     var group = ""
     var epgId = ""
 
-    // Algunas listas antiguas incluyen BOM, atributos en distinto orden
-    // o comas dentro de atributos entrecomillados de EXTINF.
+    // Acepta atributos entrecomillados o sin comillas, en cualquier orden.
     fun valueOfAttribute(line: String, attribute: String): String {
-        val pattern = Regex("""(?:^|\s)$attribute\s*=\s*(?:"([^"]*)"|'([^']*)')""", RegexOption.IGNORE_CASE)
+        val pattern = Regex(
+            """(?:^|\\s)$attribute\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s,]*))""",
+            RegexOption.IGNORE_CASE
+        )
         val match = pattern.find(line) ?: return ""
-        return match.groupValues.getOrNull(1)?.takeIf { it.isNotEmpty() }
-            ?: match.groupValues.getOrNull(2).orEmpty()
+        return sequenceOf(1, 2, 3).mapNotNull { match.groups[it]?.value }
+            .firstOrNull().orEmpty()
     }
 
     fun displayName(extinf: String): String {
-        var quoted = false
+        var quote: Char? = null
         for (index in extinf.indices) {
-            when (extinf[index]) {
-                '"' -> quoted = !quoted
-                ',' -> if (!quoted) return extinf.substring(index + 1).trim()
-            }
+            val char = extinf[index]
+            if (quote == null && (char == '"' || char == '\'')) quote = char
+            else if (quote == char) quote = null
+            else if (char == ',' && quote == null) return extinf.substring(index + 1).trim()
         }
         return ""
     }
 
+    fun resolveAddress(value: String): String {
+        val candidate = value.trim().trim('"', '\'')
+        if (candidate.startsWith("http://", true) || candidate.startsWith("https://", true)) return candidate
+        if (baseUrl.isNullOrBlank()) return ""
+        return runCatching {
+            val resolved = java.net.URI(baseUrl).resolve(candidate)
+            resolved.takeIf { it.scheme.equals("http", true) || it.scheme.equals("https", true) }
+                ?.toASCIIString().orEmpty()
+        }.getOrDefault("")
+    }
+
     content.removePrefix("\uFEFF").lineSequence().forEach { rawLine ->
         val line = rawLine.trim().removePrefix("\uFEFF").trim()
-            .removePrefix("\uFEFF")
-
         when {
             line.startsWith("#EXTINF", ignoreCase = true) -> {
                 name = displayName(line)
@@ -2334,29 +2345,27 @@ private fun parseM3U(content: String): List<TVChannel> {
                 group = valueOfAttribute(line, "group-title")
                 epgId = valueOfAttribute(line, "tvg-id")
             }
-
-            line.isNotBlank() &&
-                !line.startsWith("#") &&
-                (line.startsWith("http://", true) || line.startsWith("https://", true)) -> {
-                val category = classifyContent(group, name, line)
-                result.add(
-                    TVChannel(
-                        name = name.ifBlank { "Contenido ${result.size + 1}" },
-                        address = line,
-                        category = category,
-                        logo = logo,
-                        group = group,
-                        epgId = epgId
+            line.isNotBlank() && !line.startsWith("#") -> {
+                val address = resolveAddress(line)
+                if (address.isNotBlank()) {
+                    result.add(
+                        TVChannel(
+                            name = name.ifBlank { "Contenido ${result.size + 1}" },
+                            address = address,
+                            category = classifyContent(group, name, address),
+                            logo = logo,
+                            group = group,
+                            epgId = epgId
+                        )
                     )
-                )
-                name = ""
-                logo = ""
-                group = ""
-                epgId = ""
+                    name = ""
+                    logo = ""
+                    group = ""
+                    epgId = ""
+                }
             }
         }
     }
-
     return result
 }
 
