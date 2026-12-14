@@ -781,7 +781,7 @@ fun AndaluciaTV() {
                                     List(stored.length()) { stored.optString(it) }.toSet()
                                 }.getOrDefault(emptySet())
                                 saveSettings()
-                                loadPlaylist(item.url, forceRefresh = true)
+                                loadPlaylist(item.url)
                             },
                             onDeleteSaved = { removeSavedPlaylist(it) },
                             onLoad = {
