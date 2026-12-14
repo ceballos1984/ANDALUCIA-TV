@@ -1040,13 +1040,13 @@ private fun HomeScreen(
             Spacer(Modifier.width(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    "ANDALUCÍA TV",
+                    "ANDALUCÍA TV IPTV",
                     color = White,
                     fontSize = 25.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    "SANTIAGO BERNABÉU  •  HALA MADRID",
+                    "TELEVISIÓN  •  DEPORTES  •  ENTRETENIMIENTO",
                     color = RedLight,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
