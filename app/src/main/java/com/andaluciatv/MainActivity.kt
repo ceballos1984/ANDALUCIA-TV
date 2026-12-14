@@ -2402,35 +2402,31 @@ private fun classifyContent(
 
     val groupText = normalized(group)
     val nameText = normalized(name)
-    val metadata = "$groupText $nameText"
+
     fun hasWord(text: String, vararg words: String): Boolean {
         val tokens = text.split(" ").filter { it.isNotBlank() }.toSet()
         return words.any { it in tokens }
     }
 
-    // El nombre del grupo tiene prioridad: evita que una carpeta de TV
-    // se clasifique como cine por una palabra incidental del canal o URL.
-    if (hasWord(groupText, "series", "serie", "temporada", "season", "episodio", "episode", "capitulo", "shows")) {
-        return "SERIES"
-    }
-    if (hasWord(groupText, "peliculas", "movies", "movie", "vod", "cine", "films", "film", "estrenos", "documentales")) {
-        return "PELÍCULAS"
-    }
-    if (hasWord(groupText, "deportes", "deporte", "sports", "sport", "futbol", "football", "soccer", "liga", "champions", "nba", "tenis", "tennis", "f1", "motogp", "golf", "rugby", "baloncesto", "basket")) {
-        return "DEPORTES"
+    val seriesWords = arrayOf("series", "serie", "temporada", "season", "episodio", "episode", "capitulo", "shows")
+    val movieWords = arrayOf("peliculas", "movies", "movie", "vod", "cine", "films", "film", "estrenos", "documentales")
+    val sportsWords = arrayOf("deportes", "deporte", "sports", "sport", "futbol", "football", "soccer", "liga", "champions", "nba", "tenis", "tennis", "f1", "motogp", "golf", "rugby", "baloncesto", "basket", "beinsport", "dazn")
+    val liveWords = arrayOf("tv", "live", "directo", "canales", "iptv", "general", "internacional", "locales", "nacionales")
+
+    // La carpeta M3U manda sobre el nombre del canal y sobre la URL.
+    // Nunca se usa la extensión .mp4/.mkv: también puede aparecer en enlaces de TV en directo.
+    if (groupText.isNotBlank()) {
+        if (hasWord(groupText, *seriesWords)) return "SERIES"
+        if (hasWord(groupText, *movieWords)) return "PELÍCULAS"
+        if (hasWord(groupText, *sportsWords)) return "DEPORTES"
+        if (hasWord(groupText, *liveWords)) return "TV EN DIRECTO"
+        // Una carpeta que no identifica VOD se mantiene en TV en directo.
+        return "TV EN DIRECTO"
     }
 
-    if (hasWord(metadata, "series", "serie", "temporada", "season", "episodio", "episode", "capitulo", "shows")) {
-        return "SERIES"
-    }
-    if (hasWord(metadata, "peliculas", "movies", "movie", "vod", "cine", "films", "film", "estrenos", "documentales") ||
-        Regex("""\\.(mkv|avi|mp4)(\\?|$)""").containsMatchIn(address.lowercase(Locale.ROOT))
-    ) {
-        return "PELÍCULAS"
-    }
-    if (hasWord(metadata, "deportes", "deporte", "sports", "sport", "futbol", "football", "soccer", "liga", "champions", "nba", "tenis", "tennis", "f1", "motogp", "golf", "rugby", "baloncesto", "basket", "beinsport", "dazn")) {
-        return "DEPORTES"
-    }
+    if (hasWord(nameText, *seriesWords)) return "SERIES"
+    if (hasWord(nameText, *movieWords)) return "PELÍCULAS"
+    if (hasWord(nameText, *sportsWords)) return "DEPORTES"
     return "TV EN DIRECTO"
 }
 /*
