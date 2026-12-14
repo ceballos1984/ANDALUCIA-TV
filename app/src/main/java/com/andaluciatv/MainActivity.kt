@@ -2393,46 +2393,47 @@ private fun classifyContent(
     name: String,
     address: String
 ): String {
-    val text = "$group $name $address"
-        .lowercase(Locale.ROOT)
-        .replace("_", " ")
-        .replace("-", " ")
+    fun normalized(value: String): String = Normalizer.normalize(
+        value.lowercase(Locale.ROOT),
+        Normalizer.Form.NFD
+    ).replace(Regex("\\p{Mn}+"), "")
+        .replace(Regex("[^a-z0-9]+"), " ")
+        .trim()
 
-    fun containsAny(vararg words: String): Boolean {
-        return words.any { text.contains(it) }
+    val groupText = normalized(group)
+    val nameText = normalized(name)
+    val metadata = "$groupText $nameText"
+    fun hasWord(text: String, vararg words: String): Boolean {
+        return words.any { word ->
+            Regex("(^|\\\\s)" + Regex.escape(word) + "($|\\\\s)").containsMatchIn(text)
+        }
     }
 
-    if (containsAny(
-            "series", "serie", "temporada", "season", "episodio",
-            "episode", "capitulo", "capítulo", "tv shows", "tvshow"
-        )
-    ) {
+    // El nombre del grupo tiene prioridad: evita que una carpeta de TV
+    // se clasifique como cine por una palabra incidental del canal o URL.
+    if (hasWord(groupText, "series", "serie", "temporada", "season", "episodio", "episode", "capitulo", "shows")) {
         return "SERIES"
     }
-
-    if (containsAny(
-            "peliculas", "películas", "movies", "movie", "vod",
-            "cine", "films", "film", "estrenos", "documentales",
-            ".mkv", ".avi", ".mp4"
-        )
-    ) {
+    if (hasWord(groupText, "peliculas", "movies", "movie", "vod", "cine", "films", "film", "estrenos", "documentales")) {
         return "PELÍCULAS"
     }
-
-    if (containsAny(
-            "deportes", "deporte", "sports", "sport", "futbol",
-            "fútbol", "football", "soccer", "liga", "champions",
-            "europa league", "nba", "tenis", "tennis", "formula 1",
-            "f1", "moto gp", "motogp", "golf", "rugby",
-            "baloncesto", "basket", "beinsport", "dazn"
-        )
-    ) {
+    if (hasWord(groupText, "deportes", "deporte", "sports", "sport", "futbol", "football", "soccer", "liga", "champions", "nba", "tenis", "tennis", "f1", "motogp", "golf", "rugby", "baloncesto", "basket")) {
         return "DEPORTES"
     }
 
+    if (hasWord(metadata, "series", "serie", "temporada", "season", "episodio", "episode", "capitulo", "shows")) {
+        return "SERIES"
+    }
+    if (hasWord(metadata, "peliculas", "movies", "movie", "vod", "cine", "films", "film", "estrenos", "documentales") ||
+        Regex("""\\.(mkv|avi|mp4)(\\?|$)""").containsMatchIn(address.lowercase(Locale.ROOT))
+    ) {
+        return "PELÍCULAS"
+    }
+    if (hasWord(metadata, "deportes", "deporte", "sports", "sport", "futbol", "football", "soccer", "liga", "champions", "nba", "tenis", "tennis", "f1", "motogp", "golf", "rugby", "baloncesto", "basket", "beinsport", "dazn")) {
+        return "DEPORTES"
+    }
     return "TV EN DIRECTO"
 }
-
 /*
  * Normaliza nombres para comparar canales.
  */
