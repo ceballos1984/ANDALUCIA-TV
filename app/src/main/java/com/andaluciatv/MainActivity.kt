@@ -1024,9 +1024,24 @@ private fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(66.dp)
+                .background(Color(0xFF0B1B10), RoundedCornerShape(14.dp))
+                .border(1.dp, Color(0xFF285A31), RoundedCornerShape(14.dp))
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .background(Color(0xFF173D20), RoundedCornerShape(12.dp))
+                    .border(1.dp, Red, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("▶", color = RedLight, fontSize = 22.sp, fontWeight = FontWeight.Black)
+            }
+            Spacer(Modifier.width(12.dp))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     "ANDALUCÍA TV",
