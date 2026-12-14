@@ -29,6 +29,7 @@ android {
     signingConfigs {
         create("stable") {
             storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH") ?: "release-keystore.jks")
+            storeType = "JKS"
             storePassword = System.getenv("ANDROID_STORE_PASSWORD")
             keyAlias = System.getenv("ANDROID_KEY_ALIAS")
             keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
