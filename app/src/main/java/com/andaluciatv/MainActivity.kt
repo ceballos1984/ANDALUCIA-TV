@@ -645,9 +645,6 @@ fun AndaluciaTV() {
                             onSection = { currentSection = it },
                             playlistName = playlistName,
                             channelCount = liveChannels.size,
-                            onReload = {
-                                syncPlaylist()
-                            },
                             onExit = { showExitDialog = true }
                         )
 
@@ -743,12 +740,12 @@ fun AndaluciaTV() {
                                     List(stored.length()) { stored.optString(it) }.toSet()
                                 }.getOrDefault(emptySet())
                                 saveSettings()
-                                loadPlaylist(item.url)
+                                loadPlaylist(item.url, forceRefresh = true)
                             },
                             onDeleteSaved = { removeSavedPlaylist(it) },
                             onLoad = {
                                 saveSettings()
-                                loadPlaylist(playlistUrl)
+                                loadPlaylist(playlistUrl, forceRefresh = true)
                             },
                             onSync = { syncPlaylist() },
                             loading = loading,
@@ -1014,7 +1011,6 @@ private fun HomeScreen(
     onSection: (String) -> Unit,
     playlistName: String,
     channelCount: Int,
-    onReload: () -> Unit,
     onExit: () -> Unit
 ) {
     var selectedTile by rememberSaveable { mutableStateOf("TV EN DIRECTO") }
@@ -1142,10 +1138,6 @@ private fun HomeScreen(
             HomeTile("VPN", "", Modifier.weight(1f).fillMaxHeight(),
                 selectedTile == "VPN", { selectedTile = "VPN" }) {
                 onSection("VPN")
-            }
-            HomeTile("RECARGAR", "", Modifier.weight(1f).fillMaxHeight(),
-                selectedTile == "RECARGAR PORTAL", { selectedTile = "RECARGAR PORTAL" }) {
-                onReload()
             }
             HomeTile("SALIR", "", Modifier.weight(1f).fillMaxHeight(),
                 selectedTile == "SALIR", { selectedTile = "SALIR" }) {
