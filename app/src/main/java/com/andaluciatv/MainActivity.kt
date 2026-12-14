@@ -655,7 +655,13 @@ fun AndaluciaTV() {
                 epgUrl = result.epg
                 saveSettings()
                 val assignedUrl = result.url.ifBlank { playlistUrl }
-                if (assignedUrl.isNotBlank()) loadPlaylist(assignedUrl, forceRefresh = forceRefresh)
+                if (assignedUrl.isNotBlank()) {
+                    // Si ya tenemos esta lista cargada desde la caché local, conservarla
+                    // y evitar volver a vaciar/recargar todos los canales al sincronizar.
+                    if (assignedUrl != playlistUrl || channels.isEmpty() || forceRefresh) {
+                        loadPlaylist(assignedUrl, forceRefresh = forceRefresh)
+                    }
+                }
             } catch (e: Exception) {
                 message = "Error de sincronización: ${e.message}"
                 loading = false
@@ -663,13 +669,14 @@ fun AndaluciaTV() {
         }
     }
 
-    // Al abrir la app, recuperar automáticamente la lista asignada al dispositivo.
-    // La sincronización consulta el portal y reutiliza la caché local si ya existe.
+    // Al abrir la app, mostrar primero la lista guardada localmente.
+    // Después sincronizar la asignación sin volver a cargar la misma lista si ya está disponible.
     LaunchedEffect(Unit) {
+        if (playlistUrl.isNotBlank()) {
+            loadPlaylist(playlistUrl)
+        }
         if (deviceId.isNotBlank() && deviceKey.isNotBlank()) {
             syncPlaylist(forceRefresh = false)
-        } else if (playlistUrl.isNotBlank()) {
-            loadPlaylist(playlistUrl)
         }
     }
 
