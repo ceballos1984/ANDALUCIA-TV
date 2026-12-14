@@ -2281,7 +2281,7 @@ private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String
                     val detail = runCatching { JSONObject(responseText).optString("error") }.getOrNull()
                     error(detail?.takeIf { it.isNotBlank() } ?: "El proxy respondió HTTP $status")
                 }
-                val parsed = parseM3U(responseText)
+                val parsed = parseM3U(responseText, requestedUrl)
                 if (parsed.isNotEmpty()) return@withContext parsed
                 error("El proxy no devolvió canales M3U válidos")
             } finally {
@@ -2306,7 +2306,7 @@ private fun parseM3U(content: String, baseUrl: String? = null): List<TVChannel> 
     // Acepta atributos entrecomillados o sin comillas, en cualquier orden.
     fun valueOfAttribute(line: String, attribute: String): String {
         val pattern = Regex(
-            """(?:^|\\s)$attribute\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s,]*))""",
+            """(?:^|\s)$attribute\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,]*))""",
             RegexOption.IGNORE_CASE
         )
         val match = pattern.find(line) ?: return ""
