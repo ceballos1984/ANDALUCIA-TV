@@ -1,4 +1,3 @@
-
 name: Crear APK ANDALUCIA TV
 
 on:
@@ -8,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -44,4 +43,11 @@ jobs:
           name: ANDALUCIA-TV-APK
           path: app/build/outputs/apk/debug/*.apk
 
-# Rebuild with playback cleanup and multi-playlist sync.
+      - name: Publicar APK en descarga pública
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          files: app/build/outputs/apk/debug/*.apk
+          overwrite_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
