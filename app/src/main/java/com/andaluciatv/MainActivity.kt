@@ -627,7 +627,7 @@ fun AndaluciaTV() {
         }
     }
 
-    fun syncPlaylist() {
+    fun syncPlaylist(forceRefresh: Boolean = true) {
         scope.launch {
             loading = true
             pairingReady = false
@@ -654,11 +654,22 @@ fun AndaluciaTV() {
                 }
                 epgUrl = result.epg
                 saveSettings()
-                loadPlaylist(result.url, forceRefresh = true)
+                val assignedUrl = result.url.ifBlank { playlistUrl }
+                if (assignedUrl.isNotBlank()) loadPlaylist(assignedUrl, forceRefresh = forceRefresh)
             } catch (e: Exception) {
                 message = "Error de sincronización: ${e.message}"
                 loading = false
             }
+        }
+    }
+
+    // Al abrir la app, recuperar automáticamente la lista asignada al dispositivo.
+    // La sincronización consulta el portal y reutiliza la caché local si ya existe.
+    LaunchedEffect(Unit) {
+        if (deviceId.isNotBlank() && deviceKey.isNotBlank()) {
+            syncPlaylist(forceRefresh = false)
+        } else if (playlistUrl.isNotBlank()) {
+            loadPlaylist(playlistUrl)
         }
     }
 
