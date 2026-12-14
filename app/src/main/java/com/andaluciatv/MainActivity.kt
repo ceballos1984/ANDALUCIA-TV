@@ -1020,105 +1020,121 @@ private fun HomeScreen(
     var selectedTile by rememberSaveable { mutableStateOf("TV EN DIRECTO") }
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(46.dp),
+            modifier = Modifier.fillMaxWidth().height(48.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Spacer(Modifier.weight(1f))
-            Text(
-                "ANDALUCÍA TV",
-                color = White,
-                fontSize = 25.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                if (playlistName.isBlank()) "PORTAL SIN CONFIGURAR" else playlistName,
-                color = Muted,
-                fontSize = 11.sp,
-                maxLines = 1
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Tile principal de TV en directo, como en IBOPlayerPro.
-            HomeTile(
-                title = "TV EN DIRECTO",
-                subtitle = "Entrar a los canales  ·  $channelCount canales",
-                modifier = Modifier.weight(1.12f).fillMaxHeight(),
-                selected = selectedTile == "TV EN DIRECTO",
-                onSelected = { selectedTile = "TV EN DIRECTO" }
-            ) { onSection("TV EN DIRECTO") }
-
-            // Cuatro accesos principales en el bloque central.
-            Column(
-                modifier = Modifier.weight(1.45f).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HomeTile("PELÍCULAS", "", Modifier.weight(1f).fillMaxHeight(),
-                        selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }) {
-                        onSection("PELÍCULAS")
-                    }
-                    HomeTile("SERIES", "", Modifier.weight(1f).fillMaxHeight(),
-                        selectedTile == "SERIES", { selectedTile = "SERIES" }) {
-                        onSection("SERIES")
-                    }
-                }
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HomeTile("CUENTA", "", Modifier.weight(1f).fillMaxHeight(),
-                        selectedTile == "CUENTA", { selectedTile = "CUENTA" }) {
-                        onSection("CUENTA")
-                    }
-                    HomeTile("CAMBIAR SERVIDOR", "", Modifier.weight(1f).fillMaxHeight(),
-                        selectedTile == "CAMBIAR SERVIDOR", { selectedTile = "CAMBIAR SERVIDOR" }) {
-                        onSection("CAMBIAR LISTA")
-                    }
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "ANDALUCÍA TV",
+                    color = White,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    "TU ENTRETENIMIENTO, EN UN SOLO LUGAR",
+                    color = RedLight,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.4.sp
+                )
             }
-
-            // Ajustes y acciones secundarias en una columna más estrecha.
-            Column(
-                modifier = Modifier.weight(0.78f).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                HomeTile("AJUSTES", "", Modifier.weight(1f).fillMaxWidth(),
-                    selectedTile == "AJUSTES", { selectedTile = "AJUSTES" }) {
-                    onSection("AJUSTES")
-                }
-                HomeTile("RECARGAR PORTAL", "", Modifier.weight(1f).fillMaxWidth(),
-                    selectedTile == "RECARGAR PORTAL", { selectedTile = "RECARGAR PORTAL" }) {
-                    onReload()
-                }
-                HomeTile("SALIR", "", Modifier.weight(1f).fillMaxWidth(),
-                    selectedTile == "SALIR", { selectedTile = "SALIR" }) {
-                    onExit()
-                }
+            Spacer(Modifier.weight(1f))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    if (playlistName.isBlank()) "PORTAL SIN CONFIGURAR" else playlistName,
+                    color = Muted,
+                    fontSize = 11.sp,
+                    maxLines = 1
+                )
+                Text(
+                    "$channelCount canales disponibles",
+                    color = RedLight,
+                    fontSize = 10.sp
+                )
             }
         }
 
-        // Accesos secundarios compactos en la parte inferior.
-        Row(
-            modifier = Modifier.fillMaxWidth().height(54.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        // Las cuatro categorías principales ocupan el centro de la pantalla.
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            HomeTile("DEPORTES", "", Modifier.weight(1f).fillMaxHeight(),
-                selectedTile == "DEPORTES", { selectedTile = "DEPORTES" }) {
-                onSection("DEPORTES")
+            Row(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                HomeTile(
+                    "EN VIVO",
+                    "Canales de televisión",
+                    Modifier.weight(1f).fillMaxHeight(),
+                    selectedTile == "TV EN DIRECTO",
+                    { selectedTile = "TV EN DIRECTO" }
+                ) { onSection("TV EN DIRECTO") }
+                HomeTile(
+                    "PELÍCULAS",
+                    "Cine y estrenos",
+                    Modifier.weight(1f).fillMaxHeight(),
+                    selectedTile == "PELÍCULAS",
+                    { selectedTile = "PELÍCULAS" }
+                ) { onSection("PELÍCULAS") }
+            }
+            Row(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                HomeTile(
+                    "SERIES",
+                    "Tus series favoritas",
+                    Modifier.weight(1f).fillMaxHeight(),
+                    selectedTile == "SERIES",
+                    { selectedTile = "SERIES" }
+                ) { onSection("SERIES") }
+                HomeTile(
+                    "DEPORTES",
+                    "Fútbol · Motor · Tenis · NBA",
+                    Modifier.weight(1f).fillMaxHeight(),
+                    selectedTile == "DEPORTES",
+                    { selectedTile = "DEPORTES" }
+                ) { onSection("DEPORTES") }
+            }
+        }
+
+        // Herramientas y opciones de la cuenta quedan en una barra secundaria.
+        Row(
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            HomeTile("CUENTA", "", Modifier.weight(1f).fillMaxHeight(),
+                selectedTile == "CUENTA", { selectedTile = "CUENTA" }) {
+                onSection("CUENTA")
+            }
+            HomeTile("SERVIDOR", "", Modifier.weight(1f).fillMaxHeight(),
+                selectedTile == "CAMBIAR SERVIDOR", { selectedTile = "CAMBIAR SERVIDOR" }) {
+                onSection("CAMBIAR LISTA")
             }
             HomeTile("FAVORITOS", "", Modifier.weight(1f).fillMaxHeight(),
                 selectedTile == "FAVORITOS", { selectedTile = "FAVORITOS" }) {
                 onSection("FAVORITOS")
             }
+            HomeTile("AJUSTES", "", Modifier.weight(1f).fillMaxHeight(),
+                selectedTile == "AJUSTES", { selectedTile = "AJUSTES" }) {
+                onSection("AJUSTES")
+            }
             HomeTile("VPN", "", Modifier.weight(1f).fillMaxHeight(),
                 selectedTile == "VPN", { selectedTile = "VPN" }) {
                 onSection("VPN")
+            }
+            HomeTile("RECARGAR", "", Modifier.weight(1f).fillMaxHeight(),
+                selectedTile == "RECARGAR PORTAL", { selectedTile = "RECARGAR PORTAL" }) {
+                onReload()
+            }
+            HomeTile("SALIR", "", Modifier.weight(1f).fillMaxHeight(),
+                selectedTile == "SALIR", { selectedTile = "SALIR" }) {
+                onExit()
             }
         }
     }
