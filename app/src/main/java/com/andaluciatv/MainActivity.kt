@@ -1189,8 +1189,9 @@ private fun HomeTile(
         Text(
             title,
             color = White,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 0.4.sp,
             maxLines = 2
         )
         if (subtitle.isNotBlank()) {
