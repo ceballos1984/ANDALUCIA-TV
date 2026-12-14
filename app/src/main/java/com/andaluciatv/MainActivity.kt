@@ -2404,9 +2404,8 @@ private fun classifyContent(
     val nameText = normalized(name)
     val metadata = "$groupText $nameText"
     fun hasWord(text: String, vararg words: String): Boolean {
-        return words.any { word ->
-            Regex("(^|\\\\s)" + Regex.escape(word) + "($|\\\\s)").containsMatchIn(text)
-        }
+        val tokens = text.split(" ").filter { it.isNotBlank() }.toSet()
+        return words.any { it in tokens }
     }
 
     // El nombre del grupo tiene prioridad: evita que una carpeta de TV
