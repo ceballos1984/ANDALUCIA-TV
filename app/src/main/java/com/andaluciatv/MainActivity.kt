@@ -359,8 +359,13 @@ fun AndaluciaTV() {
         exoPlayer.clearMediaItems()
     }
 
-    LaunchedEffect(fullscreen) {
-        showExitButton = true
+    LaunchedEffect(fullscreen, showExitButton) {
+        if (fullscreen && showExitButton) {
+            delay(3000)
+            showExitButton = false
+        } else if (!fullscreen) {
+            showExitButton = true
+        }
     }
 
     DisposableEffect(fullscreen, activity) {
@@ -973,20 +978,22 @@ fun AndaluciaTV() {
                     }
                 )
 
-                Text(
-                    "✕",
-                    color = White,
-                    fontSize = 25.sp,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(20.dp)
-                        .background(Panel, RoundedCornerShape(8.dp))
-                        .clickable {
-                            fullscreen = false
-                            showExitButton = true
-                        }
-                        .padding(horizontal = 13.dp, vertical = 7.dp)
-                )
+                if (showExitButton) {
+                    Text(
+                        "✕",
+                        color = White,
+                        fontSize = 25.sp,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(20.dp)
+                            .background(Panel, RoundedCornerShape(8.dp))
+                            .clickable {
+                                fullscreen = false
+                                showExitButton = true
+                            }
+                            .padding(horizontal = 13.dp, vertical = 7.dp)
+                    )
+                }
             }
         }
 
