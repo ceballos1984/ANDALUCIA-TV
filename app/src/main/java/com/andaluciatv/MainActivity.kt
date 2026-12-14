@@ -1068,14 +1068,14 @@ private fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 HomeTile(
-                    "EN VIVO",
+                    "📺  EN VIVO",
                     "Canales de televisión",
                     Modifier.weight(1f).fillMaxHeight(),
                     selectedTile == "TV EN DIRECTO",
                     { selectedTile = "TV EN DIRECTO" }
                 ) { onSection("TV EN DIRECTO") }
                 HomeTile(
-                    "PELÍCULAS",
+                    "🎬  PELÍCULAS",
                     "Cine y estrenos",
                     Modifier.weight(1f).fillMaxHeight(),
                     selectedTile == "PELÍCULAS",
@@ -1087,14 +1087,14 @@ private fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 HomeTile(
-                    "SERIES",
+                    "📺  SERIES",
                     "Tus series favoritas",
                     Modifier.weight(1f).fillMaxHeight(),
                     selectedTile == "SERIES",
                     { selectedTile = "SERIES" }
                 ) { onSection("SERIES") }
                 HomeTile(
-                    "DEPORTES",
+                    "🏆  DEPORTES",
                     "Fútbol · Motor · Tenis · NBA",
                     Modifier.weight(1f).fillMaxHeight(),
                     selectedTile == "DEPORTES",
@@ -1153,12 +1153,12 @@ private fun HomeTile(
         modifier = modifier
             .fillMaxWidth()
             .background(
-                if (selected) Color(0xFF102016) else Color(0xFF102016),
+                if (selected) Color(0xFF173D20) else Color(0xFF0D1A12),
                 RoundedCornerShape(13.dp)
             )
             .border(
-                width = if (selected) 3.dp else 1.dp,
-                color = if (selected) White else Color(0xFF39FF14),
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) Color(0xFF8CFF70) else Color(0xFF285A31),
                 shape = RoundedCornerShape(13.dp)
             )
             .onFocusChanged { if (it.isFocused) onSelected() }
