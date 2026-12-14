@@ -23,6 +23,17 @@ button:hover,.download-link:hover{background:#218838}
 th{color:#8CFF70}
 #message{color:#8CFF70}
 @media(max-width:760px){header{padding:14px}.brand-mark{width:44px;height:44px;flex-basis:44px}.brand-mark svg{width:29px;height:29px}}
+
+/* Refuerzo de presentación y diagnóstico del acceso */
+html{min-height:100%;background:#080b09}
+body{min-height:100vh;margin:0;background:#080b09!important;color:#f5f6fa!important}
+#login{max-width:520px;margin:7vh auto;padding:0 18px}
+#login section{background:linear-gradient(145deg,#111a14,#121722);border:1px solid #39FF14;border-radius:18px;padding:30px;box-shadow:0 12px 40px #0008}
+#login h2{color:#8CFF70;margin-top:0}
+#login input{display:block;box-sizing:border-box;width:100%;padding:14px 15px;margin:14px 0;border-radius:9px;font-size:16px}
+#login button{width:100%;padding:14px;border-radius:9px;font-size:16px;font-weight:700;cursor:pointer}
+#message{max-width:900px;margin:12px auto;line-height:1.5}
+@media(max-width:600px){#login{margin:5vh auto;padding:0 12px}#login section{padding:22px}}
 </style>
 </head>
 <body>
@@ -85,7 +96,7 @@ th{color:#8CFF70}
 <script>
 const SUPABASE_URL = "https://tutpauxzvhwykcqxpnqt.supabase.co";
 const SUPABASE_KEY = "sb_publishable__inztiyedngHFvT_hzER7Q_bmjXo1SB";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 let currentUser = null;
 function msg(text){
  document.getElementById("message").textContent=text;
@@ -95,6 +106,7 @@ function showPanel(show){
  document.getElementById("panel").classList.toggle("hidden",!show);
 }
 async function login(){
+ if(!db){msg("No se pudo cargar el servicio de acceso. Recarga la página o comprueba tu conexión.");return;}
  const username=document.getElementById("portalUsername").value.trim();
  const password=document.getElementById("password").value;
  if(!username||!password){msg("Escribe tu usuario y contraseña.");return;}
@@ -450,6 +462,7 @@ async function connectDevice(){
 /* INICIO */
 function openAdminPage(id){document.querySelectorAll(".admin-content>div").forEach(p=>p.classList.add("hidden"));const page=document.getElementById(id);if(page)page.classList.remove("hidden");document.querySelectorAll("#adminNav button[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===id));}function setupAdminNavigation(){document.querySelectorAll("#adminNav button[data-page]").forEach(b=>b.addEventListener("click",()=>openAdminPage(b.dataset.page)));}
 async function start(){
+ if(!db){msg("El panel se ha abierto, pero no se ha podido cargar Supabase. Comprueba la conexión e inténtalo de nuevo.");return;}
  const {data}=await db.auth.getSession();
  if(data.session){
   currentUser=data.session.user;
