@@ -1272,6 +1272,10 @@ private fun ChannelScreen(
     var selectedFolder by rememberSaveable(title) {
         mutableStateOf<String?>(null)
     }
+    // Atrás desde una carpeta vuelve al listado de carpetas, no al inicio.
+    BackHandler(enabled = showFolders && selectedFolder != null && !fullscreen) {
+        selectedFolder = null
+    }
     var editingFolder by remember { mutableStateOf<String?>(null) }
     var folderNameDraft by remember { mutableStateOf("") }
 
@@ -1392,14 +1396,23 @@ private fun ChannelScreen(
                                         },
                                         RoundedCornerShape(9.dp)
                                     )
-                                    .clickable { onSelect(channel) }
                                     .padding(if (channelLayout == "Compacta") 6.dp else 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     channel.name,
                                     color = White,
-                                    modifier = Modifier.weight(1f),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .pointerInput(channel.address) {
+                                            detectTapGestures(
+                                                onTap = { onSelect(channel) },
+                                                onDoubleTap = {
+                                                    onSelect(channel)
+                                                    onFullscreen()
+                                                }
+                                            )
+                                        },
                                     fontSize = if (channelLayout == "Compacta") 12.sp else 14.sp
                                 )
                                 Text(
