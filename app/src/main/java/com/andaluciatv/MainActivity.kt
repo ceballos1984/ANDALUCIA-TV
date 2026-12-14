@@ -1194,8 +1194,21 @@ private fun HomeTile(
             maxLines = 2
         )
         if (subtitle.isNotBlank()) {
-            Spacer(Modifier.height(6.dp))
-            Text(subtitle, color = Muted, fontSize = 11.sp, maxLines = 2)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                subtitle,
+                color = Color(0xFFD0D8D1),
+                fontSize = 12.sp,
+                maxLines = 2
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "EXPLORAR  →",
+                color = RedLight,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 1.2.sp
+            )
         }
     }
 }
