@@ -1932,17 +1932,17 @@ private fun SettingsScreen(
                     pair.forEach { item ->
                         Card(
                             Modifier.weight(1f).clickable { selectedSettingsSection = item.first },
-                            colors = CardDefaults.cardColors(containerColor = Red),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF12351B)),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Column(
                                 Modifier.fillMaxWidth().padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("▦", color = RedLight, fontSize = 26.sp)
+                                Text("▦", color = Color(0xFF72D65A), fontSize = 26.sp)
                                 Text(item.first, color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Text(item.second, color = White.copy(alpha = 0.88f), fontSize = 12.sp)
-                                Text("ABRIR  ›", color = RedLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("ABRIR  ›", color = Color(0xFF72D65A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
