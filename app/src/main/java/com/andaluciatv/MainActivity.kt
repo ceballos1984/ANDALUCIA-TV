@@ -2221,7 +2221,14 @@ private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String
 
         // Un único perfil Android TV evita repetir hasta tres descargas completas
         // cuando el servidor tarda o rechaza la petición.
+        // Algunos proveedores aceptan clientes IPTV conocidos y rechazan navegadores genéricos.
+        // Se prueban perfiles alternativos solo en la descarga directa; la URL y credenciales no cambian.
         val userAgents = listOf(
+            "TiviMate/4.7.0 (Android 13)",
+            "IPTVSmartersPro",
+            "OTT Navigator/1.7.0.4 (Linux;Android 13)",
+            "VLC/3.0.20 LibVLC/3.0.20",
+            "Kodi/21.0 (Linux; Android 13; Android TV)",
             "Mozilla/5.0 (Linux; Android 13; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         )
         var lastFailure = "No se pudo descargar la lista M3U"
@@ -2233,6 +2240,8 @@ private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String
                     .get()
                     .header("User-Agent", agent)
                     .header("Accept", "audio/x-mpegurl, application/vnd.apple.mpegurl, application/x-mpegURL, text/plain, */*")
+                    .header("Accept-Encoding", "identity")
+                    .header("Connection", "keep-alive")
                     .build()
                 try {
                     client.newCall(request).execute().use { response ->
