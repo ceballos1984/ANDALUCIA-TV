@@ -694,7 +694,6 @@ fun AndaluciaTV() {
                             channels = liveChannels,
                             selectedChannel = selectedChannel,
                             favorites = favorites,
-                            showFolders = true,
                             exoPlayer = exoPlayer,
                             fullscreen = fullscreen,
                             channelLayout = channelLayout,
