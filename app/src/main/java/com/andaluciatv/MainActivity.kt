@@ -508,11 +508,18 @@ fun AndaluciaTV() {
             message = "Conectando con la lista..."
 
             try {
-                val diskCacheFile = File(context.cacheDir, "playlist_${url.hashCode()}.json")
+                // Guardar las listas en filesDir: cacheDir puede ser limpiado por Android.
+                val diskCacheFile = File(context.filesDir, "playlist_${url.hashCode()}.json")
+                val legacyCacheFile = File(context.cacheDir, "playlist_${url.hashCode()}.json")
                 val memoryCached = if (forceRefresh) null else playlistCache[url]
                 val diskCached = if (forceRefresh || memoryCached != null) null else withContext(Dispatchers.IO) {
                     runCatching {
-                        val array = org.json.JSONArray(diskCacheFile.readText())
+                        val cacheSource = when {
+                            diskCacheFile.exists() -> diskCacheFile
+                            legacyCacheFile.exists() -> legacyCacheFile
+                            else -> null
+                        } ?: return@withContext null
+                        val array = org.json.JSONArray(cacheSource.readText())
                         List(array.length()) { index ->
                             val item = array.getJSONObject(index)
                             TVChannel(
