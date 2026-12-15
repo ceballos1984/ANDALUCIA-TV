@@ -719,7 +719,8 @@ fun AndaluciaTV() {
                             playlistName = playlistName,
                             channelCount = liveChannels.size,
                             onRefresh = { syncPlaylist(forceRefresh = true) },
-                            onExit = { showExitDialog = true }
+                            onExit = { showExitDialog = true },
+                            onPairWeb = { currentSection = "CUENTA" }
                         )
 
                         "TV EN DIRECTO" -> ChannelScreen(
@@ -1088,7 +1089,8 @@ private fun HomeScreen(
     playlistName: String,
     channelCount: Int,
     onRefresh: () -> Unit,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    onPairWeb: () -> Unit
 ) {
     var selectedTile by rememberSaveable { mutableStateOf("TV EN DIRECTO") }
 
@@ -1232,8 +1234,10 @@ private fun HomeScreen(
                         selectedTile == "AJUSTES", { selectedTile = "AJUSTES" }) { onSection("AJUSTES") }
                     HomeTile("↻ CAMBIAR LISTA", "", Modifier.weight(1.25f).fillMaxHeight(),
                         selectedTile == "CAMBIAR LISTA", { selectedTile = "CAMBIAR LISTA" }) { onSection("CAMBIAR LISTA") }
-                    HomeTile("⟳ ACTUALIZAR", "", Modifier.weight(1.15f).fillMaxHeight(),
+                    HomeTile("⟳ ACTUALIZAR", "", Modifier.weight(1.0f).fillMaxHeight(),
                         selectedTile == "ACTUALIZAR LISTA", { selectedTile = "ACTUALIZAR LISTA" }) { onRefresh() }
+                    HomeTile("🔗 VINCULAR WEB", "", Modifier.weight(1.15f).fillMaxHeight(),
+                        selectedTile == "VINCULAR WEB", { selectedTile = "VINCULAR WEB" }) { onPairWeb() }
                 }
             }
         }
@@ -1329,10 +1333,20 @@ private fun ChannelScreen(
     var editingFolder by remember { mutableStateOf<String?>(null) }
     var folderNameDraft by remember { mutableStateOf("") }
 
-    val folders = remember(channels) {
-        channels.groupBy {
-            it.group.trim().ifBlank { "SIN CARPETA" }
-        }.toList()
+    val folders = remember(channels, title) {
+        channels.groupBy { channel ->
+            channel.group.trim().ifBlank {
+                if (title == "DEPORTES") {
+                    val text = (channel.name + " " + channel.address).lowercase(Locale.ROOT)
+                    when {
+                        listOf("futbol", "football", "soccer", "liga", "champions", "laliga", "copa").any { it in text } -> "FÚTBOL"
+                        listOf("nba", "basket", "baloncesto").any { it in text } -> "BALONCESTO"
+                        listOf("f1", "formula", "motogp", "motor").any { it in text } -> "MOTOR"
+                        else -> "OTROS DEPORTES"
+                    }
+                } else "OTROS CANALES"
+            }
+        }.toList().sortedBy { it.first.lowercase(Locale.ROOT) }
     }
 
     val visibleChannels =
