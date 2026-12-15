@@ -731,7 +731,8 @@ fun AndaluciaTV() {
                             channelCount = liveChannels.size,
                             onRefresh = { syncPlaylist(forceRefresh = true) },
                             onExit = { showExitDialog = true },
-                            onPairWeb = { currentSection = "CUENTA" }
+                            onPairWeb = { currentSection = "CUENTA" },
+                            onOpenList = { currentSection = "TV EN DIRECTO" }
                         )
 
                         "TV EN DIRECTO" -> ChannelScreen(
@@ -1101,7 +1102,8 @@ private fun HomeScreen(
     channelCount: Int,
     onRefresh: () -> Unit,
     onExit: () -> Unit,
-    onPairWeb: () -> Unit
+    onPairWeb: () -> Unit,
+    onOpenList: () -> Unit
 ) {
     var selectedTile by rememberSaveable { mutableStateOf("TV EN DIRECTO") }
 
@@ -1241,13 +1243,15 @@ private fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    HomeTile("⚙ AJUSTES", "", Modifier.weight(1f).fillMaxHeight(),
+                    HomeTile("▶ ABRIR LISTA", "", Modifier.weight(1.15f).fillMaxHeight(),
+                        selectedTile == "ABRIR LISTA", { selectedTile = "ABRIR LISTA" }) { onOpenList() }
+                    HomeTile("⚙ AJUSTES", "", Modifier.weight(0.9f).fillMaxHeight(),
                         selectedTile == "AJUSTES", { selectedTile = "AJUSTES" }) { onSection("AJUSTES") }
-                    HomeTile("↻ CAMBIAR LISTA", "", Modifier.weight(1.25f).fillMaxHeight(),
+                    HomeTile("↻ CAMBIAR LISTA", "", Modifier.weight(1.1f).fillMaxHeight(),
                         selectedTile == "CAMBIAR LISTA", { selectedTile = "CAMBIAR LISTA" }) { onSection("CAMBIAR LISTA") }
-                    HomeTile("⟳ ACTUALIZAR", "", Modifier.weight(1.0f).fillMaxHeight(),
+                    HomeTile("⟳ ACTUALIZAR", "", Modifier.weight(0.9f).fillMaxHeight(),
                         selectedTile == "ACTUALIZAR LISTA", { selectedTile = "ACTUALIZAR LISTA" }) { onRefresh() }
-                    HomeTile("🔗 VINCULAR WEB", "", Modifier.weight(1.15f).fillMaxHeight(),
+                    HomeTile("🔗 VINCULAR WEB", "", Modifier.weight(1.0f).fillMaxHeight(),
                         selectedTile == "VINCULAR WEB", { selectedTile = "VINCULAR WEB" }) { onPairWeb() }
                 }
             }
