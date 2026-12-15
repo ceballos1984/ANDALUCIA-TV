@@ -686,10 +686,16 @@ fun AndaluciaTV() {
     }
 
     val orderedChannels = if (sortChannels) channels.sortedBy { it.name.lowercase(Locale.ROOT) } else channels
-    val liveChannels = orderedChannels.filter { it.category == "TV EN DIRECTO" }
+    // TV en directo conserva también los canales deportivos: así sus carpetas M3U
+    // siguen visibles en TV y, además, aparecen agrupadas en la sección DEPORTES.
     val movies = orderedChannels.filter { it.category == "PELÍCULAS" }
     val series = orderedChannels.filter { it.category == "SERIES" }
-    val sports = orderedChannels.filter { it.category == "DEPORTES" }
+    val sports = orderedChannels.filter {
+        it.category == "DEPORTES" || classifyContent(it.group, it.name, it.address) == "DEPORTES"
+    }
+    val liveChannels = orderedChannels.filter {
+        it.category != "PELÍCULAS" && it.category != "SERIES"
+    }
 
     Box(
         modifier = Modifier
