@@ -1203,7 +1203,7 @@ private fun HomeScreen(
                 HomeTile("⟳  CAMBIAR LISTA", "", Modifier.weight(1.4f).fillMaxHeight(),
                     selectedTile == "CAMBIAR LISTA", { selectedTile = "CAMBIAR LISTA" }) { onSection("CAMBIAR LISTA") }
                 HomeTile("☷  ACTUALIZAR LISTA", "", Modifier.weight(1.4f).fillMaxHeight(),
-                    selectedTile == "ACTUALIZAR LISTA", { selectedTile = "ACTUALIZAR LISTA"; onRefresh() }) { onRefresh() }
+                    selectedTile == "ACTUALIZAR LISTA", { selectedTile = "ACTUALIZAR LISTA" }) { onRefresh() }
             }
         }
     }
