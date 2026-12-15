@@ -645,10 +645,11 @@ fun AndaluciaTV() {
                     loading = false
                     return@launch
                 }
+                val previousPlaylistUrl = playlistUrl
                 deviceId = result.deviceId
                 deviceKey = result.deviceKey
                 playlistName = result.name
-                playlistUrl = result.url
+                if (result.url.isNotBlank()) playlistUrl = result.url
                 if (result.playlists.isNotEmpty()) {
                     savedPlaylists = (savedPlaylists + result.playlists).distinctBy { it.url }
                     persistSavedPlaylists()
@@ -659,7 +660,8 @@ fun AndaluciaTV() {
                 if (assignedUrl.isNotBlank()) {
                     // Si ya tenemos esta lista cargada desde la caché local, conservarla
                     // y evitar volver a vaciar/recargar todos los canales al sincronizar.
-                    if (assignedUrl != playlistUrl || channels.isEmpty() || forceRefresh) {
+                    val samePlaylistAlreadyLoaded = assignedUrl == previousPlaylistUrl && channels.isNotEmpty()
+                    if (!samePlaylistAlreadyLoaded || forceRefresh) {
                         loadPlaylist(assignedUrl, forceRefresh = forceRefresh)
                     }
                 }
