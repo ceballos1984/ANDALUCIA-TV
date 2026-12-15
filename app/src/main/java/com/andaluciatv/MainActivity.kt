@@ -669,7 +669,7 @@ fun AndaluciaTV() {
                     // No iniciar una segunda descarga mientras la lista guardada
                     // ya se está recuperando al arrancar.
                     val samePlaylistAlreadyLoaded = assignedUrl == previousPlaylistUrl &&
-                        (channels.isNotEmpty() || wasLoadingSameList || !forceRefresh)
+                        (channels.isNotEmpty() || wasLoadingSameList)
                     if (!samePlaylistAlreadyLoaded || forceRefresh) {
                         loadPlaylist(assignedUrl, forceRefresh = forceRefresh)
                     }
