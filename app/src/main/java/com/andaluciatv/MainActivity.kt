@@ -2385,6 +2385,7 @@ private fun parseM3U(content: String, baseUrl: String? = null): List<TVChannel> 
     var name = ""
     var logo = ""
     var group = ""
+    var extGroup = ""
     var epgId = ""
 
     // Acepta atributos entrecomillados o sin comillas, en cualquier orden.
@@ -2423,10 +2424,15 @@ private fun parseM3U(content: String, baseUrl: String? = null): List<TVChannel> 
     content.removePrefix("\uFEFF").lineSequence().forEach { rawLine ->
         val line = rawLine.trim().removePrefix("\uFEFF").trim()
         when {
+            line.startsWith("#EXTGRP:", ignoreCase = true) -> {
+                extGroup = line.substringAfter(":").trim().trim('"', '\'')
+            }
             line.startsWith("#EXTINF", ignoreCase = true) -> {
                 name = displayName(line)
                 logo = valueOfAttribute(line, "tvg-logo")
                 group = valueOfAttribute(line, "group-title")
+                    .ifBlank { valueOfAttribute(line, "tvg-group") }
+                    .ifBlank { extGroup }
                 epgId = valueOfAttribute(line, "tvg-id")
             }
             line.isNotBlank() && !line.startsWith("#") -> {
@@ -2445,6 +2451,7 @@ private fun parseM3U(content: String, baseUrl: String? = null): List<TVChannel> 
                     name = ""
                     logo = ""
                     group = ""
+                    extGroup = ""
                     epgId = ""
                 }
             }
