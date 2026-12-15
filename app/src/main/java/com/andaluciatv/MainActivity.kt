@@ -496,17 +496,21 @@ fun AndaluciaTV() {
     }
 
     fun loadPlaylist(url: String, forceRefresh: Boolean = false) {
-        // Vacía inmediatamente los canales anteriores para que nunca se mezclen
-        // con los de la lista que se está conectando.
-        channels = emptyList()
+        // No borrar la lista visible: primero recuperamos la caché local.
+        // Así, al reabrir la app, el usuario ve sus canales sin esperar la red.
+        if (url == playlistUrl && channels.isNotEmpty() && !forceRefresh) {
+            selectedChannel = null
+            fullscreen = false
+            message = "Lista disponible"
+            return
+        }
         selectedChannel = null
         fullscreen = false
-        epgPrograms = emptyMap()
         epgLoading = false
         epgMessage = ""
         scope.launch {
             loading = true
-            message = "Conectando con la lista..."
+            message = "Abriendo lista guardada..."
 
             try {
                 // Guardar las listas en filesDir: cacheDir puede ser limpiado por Android.
@@ -646,6 +650,8 @@ fun AndaluciaTV() {
                     return@launch
                 }
                 val previousPlaylistUrl = playlistUrl
+                val wasLoadingSameList = previousPlaylistUrl.isNotBlank() &&
+                    result.url.isNotBlank() && result.url == previousPlaylistUrl
                 deviceId = result.deviceId
                 deviceKey = result.deviceKey
                 playlistName = result.name
@@ -660,7 +666,10 @@ fun AndaluciaTV() {
                 if (assignedUrl.isNotBlank()) {
                     // Si ya tenemos esta lista cargada desde la caché local, conservarla
                     // y evitar volver a vaciar/recargar todos los canales al sincronizar.
-                    val samePlaylistAlreadyLoaded = assignedUrl == previousPlaylistUrl && channels.isNotEmpty()
+                    // No iniciar una segunda descarga mientras la lista guardada
+                    // ya se está recuperando al arrancar.
+                    val samePlaylistAlreadyLoaded = assignedUrl == previousPlaylistUrl &&
+                        (channels.isNotEmpty() || wasLoadingSameList || !forceRefresh)
                     if (!samePlaylistAlreadyLoaded || forceRefresh) {
                         loadPlaylist(assignedUrl, forceRefresh = forceRefresh)
                     }
