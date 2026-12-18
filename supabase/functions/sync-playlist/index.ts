@@ -67,7 +67,7 @@ Deno.serve(async(req:Request)=>{
    if((p.playlist_type||"m3u")==="m3u")return p.playlist_url||"";
    try{
     const endpoint=new URL(p.xtream_server);
-    endpoint.pathname=endpoint.pathname.replace(/\\/+$/,"")+"/get.php";
+    endpoint.pathname=endpoint.pathname.replace(/\/+$/,"")+"/get.php";
     endpoint.search=new URLSearchParams({username:p.xtream_username||"",password:p.xtream_password||"",type:"m3u_plus",output:"ts"}).toString();
     return endpoint.toString();
    }catch{return "";}
