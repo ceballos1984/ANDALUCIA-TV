@@ -1919,14 +1919,30 @@ private fun AccountScreen(
         Text("CUENTA", color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Text(if (linked) "Dispositivo vinculado al portal" else "Vincula este dispositivo desde la web", color = Muted, fontSize = 14.sp)
         Text("CÓDIGO DE VINCULACIÓN", color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        if (pairingReady) {
-            Text(pairingCode, color = White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-            Text("Código válido durante 15 minutos. Introdúcelo en el portal web.", color = RedLight, fontSize = 14.sp)
+        if (!linked) {
+            // Mostrar el código desde el primer momento; la validación del servidor
+            // ocurre en segundo plano y no debe ocultar el número al usuario.
+            Text(pairingCode, color = White, fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
+            Text(
+                when {
+                    pairingReady -> "Código válido durante 15 minutos. Introdúcelo en el portal web."
+                    loading -> "Preparando el código de vinculación..."
+                    message.startsWith("Error") -> "No se pudo validar todavía. Puedes generar otro código."
+                    else -> "Introduce este código en el portal web para vincular el dispositivo."
+                },
+                color = if (pairingReady) RedLight else Muted,
+                fontSize = 14.sp
+            )
+            Button(
+                onClick = onGenerateCode,
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = White)
+            ) {
+                Text(if (loading) "VALIDANDO..." else "GENERAR / RENOVAR CÓDIGO")
+            }
         } else {
-            Text("Pulsa el botón para solicitar un código válido.", color = Muted, fontSize = 14.sp)
-        }
-        Button(onClick = onGenerateCode, enabled = !loading && !linked, modifier = Modifier.fillMaxWidth()) {
-            Text(if (loading) "SOLICITANDO..." else "GENERAR CÓDIGO NUEVO")
+            Text("Este dispositivo ya está vinculado.", color = RedLight, fontSize = 14.sp)
         }
         Text("En el portal web, selecciona tu tablet y escribe el código. No introduzcas aquí DEVICE ID ni DEVICE KEY.", color = Muted, fontSize = 14.sp)
         if (linked) Text("Este dispositivo ya está vinculado. Tras reinstalar, la identidad se recuperará en este mismo equipo.", color = RedLight, fontSize = 14.sp)
