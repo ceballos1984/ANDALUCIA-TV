@@ -823,7 +823,7 @@ fun AndaluciaTV() {
                         "CAMBIAR LISTA" -> PlaylistScreen(
                             playlistName = playlistName,
                             playlistUrl = playlistUrl,
-                            savedPlaylists = savedPlaylists,
+                            visiblePlaylists = visiblePlaylists,
                             onNameChange = { playlistName = it },
                             onUrlChange = { playlistUrl = it },
                             onAdd = { addSavedPlaylist() },
@@ -1797,7 +1797,7 @@ private fun PlayerScreen(
 private fun PlaylistScreen(
     playlistName: String,
     playlistUrl: String,
-    savedPlaylists: List<SavedPlaylist>,
+    visiblePlaylists: List<SavedPlaylist>,
     onNameChange: (String) -> Unit,
     onUrlChange: (String) -> Unit,
     onAdd: () -> Unit,
