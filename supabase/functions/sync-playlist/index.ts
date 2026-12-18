@@ -75,6 +75,6 @@ Deno.serve(async(req:Request)=>{
   const normalized=playlists.map(p=>({id:p.id,name:p.playlist_name,type:p.playlist_type||"m3u",url:resolvePlaylistUrl(p),is_default:Boolean(p.is_default),pin_protected:Boolean(p.pin_hash)}));
   const primaryUrl=resolvePlaylistUrl(primary);
   if(!primaryUrl)return response({error:"La lista principal no tiene una URL M3U válida. Revisa los datos del proveedor."},422);
-  return response({device_id:device.device_id,device_key:stableKey,pin_required:false,pin_protected:protectedByPin,playlists:normalized,playlist_name:primary.playlist_name,playlist_url:primaryUrl,playlist_type:primary.playlist_type||"m3u",epg_url:settings?.epg_url??""});
+  return response({device_id:device.device_id,device_key:stableKey,pin_required:false,pin_protected:protectedByPin,playlists:normalized,playlist_name:primary.playlist_name,playlist_url:primaryUrl,playlist_type:primary.playlist_type||"m3u",xtream_server:primary.xtream_server||"",xtream_username:primary.xtream_username||"",xtream_password:primary.xtream_password||"",epg_url:settings?.epg_url??""});
  }catch(error){console.error("Error interno:",error);return response({error:"Error interno del servidor"},500);}
 });
