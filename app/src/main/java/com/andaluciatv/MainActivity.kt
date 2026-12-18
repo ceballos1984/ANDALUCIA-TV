@@ -78,7 +78,7 @@ import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 
 data class SavedPlaylist(val name: String, val url: String)
-data class DeviceSyncResult(val name: String, val url: String, val epg: String, val deviceId: String = "", val deviceKey: String = "", val pairingPending: Boolean = false, val playlists: List<SavedPlaylist> = emptyList())
+data class DeviceSyncResult(val name: String, val url: String, val epg: String, val deviceId: String = "", val deviceKey: String = "", val pairingPending: Boolean = false, val playlists: List<SavedPlaylist> = emptyList(), val playlistType: String = "m3u", val xtreamServer: String = "", val xtreamUsername: String = "", val xtreamPassword: String = "")
 
 data class TVChannel(
     val name: String,
@@ -189,6 +189,10 @@ fun AndaluciaTV() {
     var epgUrl by rememberSaveable {
         mutableStateOf(preferences.getString("epg_url", "") ?: "")
     }
+    var playlistType by rememberSaveable { mutableStateOf(preferences.getString("playlist_type", "m3u") ?: "m3u") }
+    var xtreamServer by rememberSaveable { mutableStateOf(preferences.getString("xtream_server", "") ?: "") }
+    var xtreamUsername by rememberSaveable { mutableStateOf(preferences.getString("xtream_username", "") ?: "") }
+    var xtreamPassword by rememberSaveable { mutableStateOf(preferences.getString("xtream_password", "") ?: "") }
 
     var savedPlaylists by remember {
         mutableStateOf(runCatching {
@@ -456,6 +460,10 @@ fun AndaluciaTV() {
             .putString("playlist_url", playlistUrl)
             .putString("playlist_name", playlistName)
             .putString("epg_url", epgUrl)
+            .putString("playlist_type", playlistType)
+            .putString("xtream_server", xtreamServer)
+            .putString("xtream_username", xtreamUsername)
+            .putString("xtream_password", xtreamPassword)
             .putString("channel_layout", channelLayout)
             .putString("device_type", deviceType)
             .putString("time_format", timeFormat)
@@ -548,7 +556,7 @@ fun AndaluciaTV() {
                     }.getOrNull()
                 }
                 val result = memoryCached ?: diskCached ?: withContext(Dispatchers.IO) {
-                    downloadM3U(url, deviceId, deviceKey, androidDeviceId)
+                    downloadM3U(url, deviceId, deviceKey, androidDeviceId, playlistType, xtreamServer, xtreamUsername, xtreamPassword)
                 }.also { fresh ->
                     playlistCache[url] = fresh
                     withContext(Dispatchers.IO) {
@@ -664,6 +672,10 @@ fun AndaluciaTV() {
                 deviceId = result.deviceId
                 deviceKey = result.deviceKey
                 playlistName = result.name
+                playlistType = result.playlistType
+                xtreamServer = result.xtreamServer
+                xtreamUsername = result.xtreamUsername
+                xtreamPassword = result.xtreamPassword
                 if (result.url.isNotBlank()) playlistUrl = result.url
                 if (result.playlists.isNotEmpty()) {
                     savedPlaylists = result.playlists.distinctBy { it.url }
@@ -2242,7 +2254,101 @@ private fun VPNScreen(
     }
 }
 
-private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String, androidId: String): List<TVChannel> {
+private suspend fun downloadXtream(server: String, username: String, password: String): List<TVChannel> = withContext(Dispatchers.IO) {
+    require(server.isNotBlank() && username.isNotBlank() && password.isNotBlank()) {
+        "Faltan los datos Xtream de la lista asignada"
+    }
+    val base = server.trim().trimEnd('/')
+    val apiEndpoint = if (base.endsWith("/player_api.php", true)) base else "$base/player_api.php"
+    val encodedUser = java.net.URLEncoder.encode(username, "UTF-8")
+    val encodedPass = java.net.URLEncoder.encode(password, "UTF-8")
+    val client = okhttp3.OkHttpClient.Builder()
+        .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(45, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(90, java.util.concurrent.TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .build()
+    fun requestJson(action: String = ""): org.json.JSONArray {
+        val query = "username=$encodedUser&password=$encodedPass" +
+            if (action.isBlank()) "" else "&action=$action"
+        val request = okhttp3.Request.Builder()
+            .url("$apiEndpoint?$query")
+            .get()
+            .header("User-Agent", "TiviMate/4.7.0 (Android 13)")
+            .header("Accept", "application/json, text/plain, */*")
+            .header("Accept-Encoding", "identity")
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("La API Xtream respondió HTTP ${response.code}")
+            val body = response.body?.string().orEmpty()
+            if (body.isBlank()) error("La API Xtream devolvió una respuesta vacía")
+            val trimmed = body.trimStart()
+            if (trimmed.startsWith("[")) return org.json.JSONArray(body)
+            val obj = JSONObject(body)
+            if (action.isBlank()) {
+                val userInfo = obj.optJSONObject("user_info")
+                if (userInfo != null && userInfo.optInt("auth", 1) != 1) {
+                    error("El proveedor no ha autorizado el acceso Xtream")
+                }
+                return org.json.JSONArray()
+            }
+            error(obj.optString("message").ifBlank { "Respuesta inesperada de la API Xtream" })
+        }
+    }
+    fun categories(action: String): Map<String, String> {
+        val array = runCatching { requestJson(action) }.getOrDefault(org.json.JSONArray())
+        return buildMap {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val id = item.optString("category_id")
+                val name = item.optString("category_name")
+                if (id.isNotBlank() && name.isNotBlank()) put(id, name)
+            }
+        }
+    }
+    try {
+        requestJson()
+        val liveCategories = categories("get_live_categories")
+        val vodCategories = categories("get_vod_categories")
+        val channels = mutableListOf<TVChannel>()
+        fun addStreams(action: String, categoryMap: Map<String, String>, kind: String) {
+            val streams = requestJson(action)
+            for (i in 0 until streams.length()) {
+                val item = streams.optJSONObject(i) ?: continue
+                val id = item.optString("stream_id")
+                if (id.isBlank()) continue
+                val title = item.optString("name").ifBlank { "$kind ${channels.size + 1}" }
+                val categoryName = categoryMap[item.optString("category_id")].orEmpty()
+                val extension = item.optString("container_extension").ifBlank {
+                    if (kind == "PELÍCULAS") "mp4" else "ts"
+                }
+                val pathKind = if (kind == "PELÍCULAS") "movie" else "live"
+                val address = "$base/$pathKind/$encodedUser/$encodedPass/$id.$extension"
+                channels.add(TVChannel(
+                    name = title,
+                    address = address,
+                    category = kind,
+                    logo = item.optString("stream_icon"),
+                    group = categoryName.ifBlank { kind },
+                    epgId = item.optString("epg_channel_id")
+                ))
+            }
+        }
+        addStreams("get_live_streams", liveCategories, "TV EN DIRECTO")
+        addStreams("get_vod_streams", vodCategories, "PELÍCULAS")
+        if (channels.isEmpty()) error("La API Xtream respondió correctamente, pero no devolvió canales ni películas")
+        channels
+    } finally {
+        client.connectionPool.evictAll()
+        client.dispatcher.executorService.shutdown()
+    }
+}
+
+private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String, androidId: String, playlistType: String = "m3u", xtreamServer: String = "", xtreamUsername: String = "", xtreamPassword: String = ""): List<TVChannel> {
+    if (playlistType.equals("xtream", ignoreCase = true)) {
+        return downloadXtream(xtreamServer, xtreamUsername, xtreamPassword)
+    }
     return withContext(Dispatchers.IO) {
         val requestedUrl = url.trim()
         require(requestedUrl.isNotBlank()) { "La URL de la lista está vacía" }
@@ -2805,7 +2911,7 @@ private suspend fun syncDevice(
             val returnedKey = json.optString("device_key")
             require(returnedId.isNotBlank() && returnedKey.isNotBlank()) { "El servidor no devolvió los códigos del dispositivo" }
 
-            DeviceSyncResult(name, playlist, epg, returnedId, returnedKey, playlists = syncedPlaylists)
+            DeviceSyncResult(name, playlist, epg, returnedId, returnedKey, playlists = syncedPlaylists, playlistType = json.optString("playlist_type", "m3u"), xtreamServer = json.optString("xtream_server"), xtreamUsername = json.optString("xtream_username"), xtreamPassword = json.optString("xtream_password"))
         } finally {
             connection.disconnect()
         }
