@@ -471,7 +471,7 @@ fun AndaluciaTV() {
 
     fun persistSavedPlaylists() {
         val json = org.json.JSONArray()
-        savedPlaylists.forEach { item ->
+        visiblePlaylists.forEach { item ->
             json.put(JSONObject().put("name", item.name).put("url", item.url))
         }
         preferences.edit().putString("saved_playlists", json.toString()).apply()
@@ -931,6 +931,7 @@ fun AndaluciaTV() {
                         "AJUSTES" -> SettingsScreen(
                             savedPlaylists = savedPlaylists,
                             activePlaylistName = playlistName,
+                            activePlaylistUrl = playlistUrl,
                             deviceId = deviceId,
                             deviceKey = deviceKey,
                             onManagePlaylists = { currentSection = "CAMBIAR LISTA" },
@@ -1809,7 +1810,7 @@ private fun PlaylistScreen(
         Text("ELIGE UN SERVIDOR", color = RedLight, fontWeight = FontWeight.Bold)
 
         // Los servidores guardados aparecen primero y en cuadros grandes.
-        if (savedPlaylists.isEmpty()) {
+        if (visiblePlaylists.isEmpty()) {
             Text("Todavía no has guardado ningún servidor.", color = Muted)
         } else {
             var selectedSavedUrl by rememberSaveable { mutableStateOf(playlistUrl) }
@@ -1937,6 +1938,7 @@ private fun AccountScreen(
 private fun SettingsScreen(
     savedPlaylists: List<SavedPlaylist>,
     activePlaylistName: String,
+    activePlaylistUrl: String,
     deviceId: String,
     deviceKey: String,
     onManagePlaylists: () -> Unit,
@@ -1977,6 +1979,7 @@ private fun SettingsScreen(
     message: String
 ) {
     var selectedSettingsSection by remember { mutableStateOf<String?>(null) }
+    val visiblePlaylists = (savedPlaylists + if (activePlaylistUrl.isNotBlank() && savedPlaylists.none { it.url == activePlaylistUrl }) listOf(SavedPlaylist(activePlaylistName.ifBlank { "Lista activa" }, activePlaylistUrl)) else emptyList()).distinctBy { it.url }
     val settingsItems = listOf(
         "GESTIÓN DE LISTAS" to "Añadir y cambiar listas",
         "HISTORIAL" to "Canales, películas y series",
@@ -2027,11 +2030,11 @@ private fun SettingsScreen(
                     SettingsActionRow("Añadir lista", "Guardar una nueva URL M3U", onManagePlaylists)
                     Divider(color = Color.DarkGray)
                     Divider(color = Color.DarkGray)
-                    if (savedPlaylists.isEmpty()) {
+                    if (visiblePlaylists.isEmpty()) {
                         Text("Todavía no hay listas guardadas en este dispositivo.", color = Muted, fontSize = 13.sp)
                     } else {
                         Text("LISTAS DISPONIBLES (${savedPlaylists.size})", color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        savedPlaylists.forEach { item ->
+                        visiblePlaylists.forEach { item ->
                             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(item.name, color = White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -2071,14 +2074,14 @@ private fun SettingsScreen(
                     Text("FORMATO DE STREAM", color = RedLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("Automático", "HLS", "MPEG-TS").forEach { option ->
-                            FilterChip(selected = streamFormat == option, onClick = { onStreamFormatChange(option) }, label = { Text(option) })
+                            FilterChip(selected = streamFormat == option, onClick = { onStreamFormatChange(option) }, label = { Text(option) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Red, selectedLabelColor = White, containerColor = PanelSelected, labelColor = Muted))
                         }
                     }
                     SettingsInfoRow("Pantalla completa", "Desde el reproductor")
                     Text("FORMATO DE HORA", color = RedLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("24 h", "12 h").forEach { option ->
-                            FilterChip(selected = timeFormat == option, onClick = { onTimeFormatChange(option) }, label = { Text(option) })
+                            FilterChip(selected = timeFormat == option, onClick = { onTimeFormatChange(option) }, label = { Text(option) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Red, selectedLabelColor = White, containerColor = PanelSelected, labelColor = Muted))
                         }
                     }
                     SettingsSwitchRow("Reproducción automática", "Iniciar al seleccionar un canal", autoplay, onAutoplayChange)
@@ -2093,13 +2096,13 @@ private fun SettingsScreen(
                     Text("TIPO DE DISPOSITIVO", color = RedLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Automático", "TV", "Móvil").forEach { option ->
-                            FilterChip(selected = deviceType == option, onClick = { onDeviceTypeChange(option) }, label = { Text(option) })
+                            FilterChip(selected = deviceType == option, onClick = { onDeviceTypeChange(option) }, label = { Text(option) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Red, selectedLabelColor = White, containerColor = PanelSelected, labelColor = Muted))
                         }
                     }
                     Text("DISEÑO DE LISTAS", color = RedLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Lista", "Compacta").forEach { option ->
-                            FilterChip(selected = channelLayout == option, onClick = { onChannelLayoutChange(option) }, label = { Text(option) })
+                            FilterChip(selected = channelLayout == option, onClick = { onChannelLayoutChange(option) }, label = { Text(option) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Red, selectedLabelColor = White, containerColor = PanelSelected, labelColor = Muted))
                         }
                     }
                     SettingsInfoRow("Tema", "Negro y rojo")
