@@ -1084,7 +1084,7 @@ fun AndaluciaTV() {
                 },
                 text = {
                     Text(
-                        text = "¿Está seguro de que desea salir de ANDALUCÍA TV?",
+                        text = "¿Está seguro de que desea salir de NOVA TELEVISIÓN?",
                         color = Muted,
                         fontSize = 15.sp
                     )
@@ -1189,7 +1189,7 @@ private fun HomeScreen(
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                Text(if (wide) "ANDALUCÍA TV" else "ATV", color = Color(0xFFE24A60), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(if (wide) "NOVA TELEVISIÓN" else "ATV", color = Color(0xFFE24A60), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
 
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1201,7 +1201,7 @@ private fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("ANDALUCÍA TV", color = White, fontSize = if (wide) 22.sp else 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                        Text("NOVA TELEVISIÓN", color = White, fontSize = if (wide) 22.sp else 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                         Text("TU ENTRETENIMIENTO", color = Color(0xFFE24A60), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     }
                     Column(horizontalAlignment = Alignment.End) {
