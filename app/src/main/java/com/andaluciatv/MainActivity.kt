@@ -839,6 +839,30 @@ fun AndaluciaTV() {
                             message = message
                         )
 
+                        "HISTORIAL" -> ChannelScreen(
+                            title = "HISTORIAL",
+                            channels = orderedChannels.filter { channel ->
+                                channel.name in (channelHistory + movieHistory + seriesHistory)
+                            }.distinctBy { it.address },
+                            selectedChannel = selectedChannel,
+                            favorites = favorites,
+                            exoPlayer = exoPlayer,
+                            fullscreen = fullscreen,
+                            onFullscreen = {
+                                showExitButton = true
+                                fullscreen = true
+                            },
+                            onSelect = { channel ->
+                                selectedChannel = channel
+                                when (channel.category) {
+                                    "PELÍCULAS" -> recordContentHistory(channel, "movie_history", { movieHistory = it }, movieHistory)
+                                    "SERIES" -> recordContentHistory(channel, "series_history", { seriesHistory = it }, seriesHistory)
+                                    else -> recordChannelHistory(channel)
+                                }
+                            },
+                            onFavorite = { channel -> toggleFavorite(channel) }
+                        )
+
                         "FAVORITOS" -> ChannelScreen(
                             title = "FAVORITOS",
                             channels = channels.filter {
@@ -1113,6 +1137,7 @@ private fun HomeScreen(
         Triple("▤", "SERIES", "SERIES"),
         Triple("⚽", "DEPORTES", "DEPORTES"),
         Triple("♡", "FAVORITOS", "FAVORITOS"),
+        Triple("◷", "HISTORIAL", "HISTORIAL"),
         Triple("⚙", "AJUSTES", "AJUSTES")
     )
 
