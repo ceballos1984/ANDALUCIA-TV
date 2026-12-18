@@ -200,6 +200,13 @@ fun AndaluciaTV() {
         }.getOrDefault(emptyList()))
     }
 
+    val visiblePlaylists = buildList {
+        addAll(savedPlaylists)
+        if (playlistUrl.isNotBlank() && none { it.url == playlistUrl }) {
+            add(SavedPlaylist(playlistName.ifBlank { "Lista activa" }, playlistUrl))
+        }
+    }
+
     var channelLayout by rememberSaveable { mutableStateOf(preferences.getString("channel_layout", "Lista") ?: "Lista") }
     var deviceType by rememberSaveable { mutableStateOf(preferences.getString("device_type", "Automático") ?: "Automático") }
     var timeFormat by rememberSaveable { mutableStateOf(preferences.getString("time_format", "24 h") ?: "24 h") }
@@ -1138,7 +1145,7 @@ private fun HomeScreen(
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
             .background(Color(0xFF090711))
-            .padding(if (maxWidth >= 700.dp) 18.dp else 10.dp)
+            .padding(10.dp)
     ) {
         val wide = maxWidth >= 700.dp
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1814,14 +1821,14 @@ private fun PlaylistScreen(
             Text("Todavía no has guardado ningún servidor.", color = Muted)
         } else {
             var selectedSavedUrl by rememberSaveable { mutableStateOf(playlistUrl) }
-            val selectedSaved = savedPlaylists.firstOrNull { it.url == selectedSavedUrl }
+            val selectedSaved = visiblePlaylists.firstOrNull { it.url == selectedSavedUrl }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 160.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.heightIn(max = 190.dp)
             ) {
-                items(savedPlaylists, key = { it.url }) { item ->
+                items(visiblePlaylists, key = { it.url }) { item ->
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
