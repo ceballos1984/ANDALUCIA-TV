@@ -929,6 +929,8 @@ fun AndaluciaTV() {
                         )
 
                         "AJUSTES" -> SettingsScreen(
+                            savedPlaylists = savedPlaylists,
+                            activePlaylistName = playlistName,
                             deviceId = deviceId,
                             deviceKey = deviceKey,
                             onManagePlaylists = { currentSection = "CAMBIAR LISTA" },
@@ -1933,6 +1935,8 @@ private fun AccountScreen(
 
 @Composable
 private fun SettingsScreen(
+    savedPlaylists: List<SavedPlaylist>,
+    activePlaylistName: String,
     deviceId: String,
     deviceKey: String,
     onManagePlaylists: () -> Unit,
@@ -1992,17 +1996,17 @@ private fun SettingsScreen(
                     pair.forEach { item ->
                         Card(
                             Modifier.weight(1f).clickable { selectedSettingsSection = item.first },
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF12351B)),
+                            colors = CardDefaults.cardColors(containerColor = Panel),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Column(
                                 Modifier.fillMaxWidth().padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("▦", color = Color(0xFF72D65A), fontSize = 26.sp)
+                                Text("▦", color = RedLight, fontSize = 26.sp)
                                 Text(item.first, color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Text(item.second, color = White.copy(alpha = 0.88f), fontSize = 12.sp)
-                                Text("ABRIR  ›", color = Color(0xFF72D65A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("ABRIR  ›", color = RedLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -2022,7 +2026,21 @@ private fun SettingsScreen(
                     Text("GESTIÓN DE LISTAS", color = RedLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     SettingsActionRow("Añadir lista", "Guardar una nueva URL M3U", onManagePlaylists)
                     Divider(color = Color.DarkGray)
-                    SettingsActionRow("Cambiar lista", "Abrir una lista guardada", onManagePlaylists)
+                    Divider(color = Color.DarkGray)
+                    if (savedPlaylists.isEmpty()) {
+                        Text("Todavía no hay listas guardadas en este dispositivo.", color = Muted, fontSize = 13.sp)
+                    } else {
+                        Text("LISTAS DISPONIBLES (${savedPlaylists.size})", color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        savedPlaylists.forEach { item ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.name, color = White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(if (item.name == activePlaylistName) "Lista activa" else "Guardada", color = if (item.name == activePlaylistName) RedLight else Muted, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+                    SettingsActionRow("Cambiar lista", "Abrir el gestor para seleccionar, añadir o borrar listas", onManagePlaylists)
                 }
             }
         }
@@ -2084,7 +2102,7 @@ private fun SettingsScreen(
                             FilterChip(selected = channelLayout == option, onClick = { onChannelLayoutChange(option) }, label = { Text(option) })
                         }
                     }
-                    SettingsInfoRow("Tema", "Negro y verde")
+                    SettingsInfoRow("Tema", "Negro y rojo")
                     SettingsInfoRow("Navegación", "Menú lateral")
                     SettingsInfoRow("Favoritos", "Guardados en este dispositivo")
                     SettingsSwitchRow("Orden alfabético", "Ordenar canales por nombre", sortChannels, onSortChannelsChange)
@@ -2144,7 +2162,11 @@ private fun SettingsSwitchRow(
             Text(title, color = White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Text(description, color = Muted, fontSize = 12.sp)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(checkedThumbColor = White, checkedTrackColor = Red, checkedBorderColor = RedLight, uncheckedThumbColor = Muted, uncheckedTrackColor = PanelSelected, uncheckedBorderColor = Muted)
+        )
     }
 }
 
