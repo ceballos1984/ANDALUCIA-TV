@@ -63,7 +63,18 @@ Deno.serve(async(req:Request)=>{
   if(settingsError)console.error("Error leyendo configuración EPG:",settingsError);
   const primary=playlists.find(p=>p.is_default)||playlists[0];
   const protectedByPin=Boolean(primary.pin_hash);
-  const normalized=playlists.map(p=>({id:p.id,name:p.playlist_name,type:p.playlist_type||"m3u",url:p.id===primary.id?(p.playlist_url||""):"",server:p.id===primary.id?(p.xtream_server||""):"",username:p.id===primary.id?(p.xtream_username||""):"",password:p.id===primary.id?(p.xtream_password||""):"",is_default:Boolean(p.is_default),pin_protected:Boolean(p.pin_hash)}));
-  return response({device_id:device.device_id,device_key:stableKey,pin_required:false,pin_protected:protectedByPin,playlists:normalized,playlist_name:primary.playlist_name,playlist_url:primary.playlist_url||"",playlist_type:primary.playlist_type||"m3u",xtream_server:primary.xtream_server||"",xtream_username:primary.xtream_username||"",xtream_password:primary.xtream_password||"",epg_url:settings?.epg_url??""});
+  const resolvePlaylistUrl=(p:any)=>{
+   if((p.playlist_type||"m3u")==="m3u")return p.playlist_url||"";
+   try{
+    const endpoint=new URL(p.xtream_server);
+    endpoint.pathname=endpoint.pathname.replace(/\\/+$/,"")+"/get.php";
+    endpoint.search=new URLSearchParams({username:p.xtream_username||"",password:p.xtream_password||"",type:"m3u_plus",output:"ts"}).toString();
+    return endpoint.toString();
+   }catch{return "";}
+  };
+  const normalized=playlists.map(p=>({id:p.id,name:p.playlist_name,type:p.playlist_type||"m3u",url:resolvePlaylistUrl(p),is_default:Boolean(p.is_default),pin_protected:Boolean(p.pin_hash)}));
+  const primaryUrl=resolvePlaylistUrl(primary);
+  if(!primaryUrl)return response({error:"La lista principal no tiene una URL M3U válida. Revisa los datos del proveedor."},422);
+  return response({device_id:device.device_id,device_key:stableKey,pin_required:false,pin_protected:protectedByPin,playlists:normalized,playlist_name:primary.playlist_name,playlist_url:primaryUrl,playlist_type:primary.playlist_type||"m3u",epg_url:settings?.epg_url??""});
  }catch(error){console.error("Error interno:",error);return response({error:"Error interno del servidor"},500);}
 });
