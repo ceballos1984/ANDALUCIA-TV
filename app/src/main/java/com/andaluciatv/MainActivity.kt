@@ -657,7 +657,7 @@ fun AndaluciaTV() {
                 playlistName = result.name
                 if (result.url.isNotBlank()) playlistUrl = result.url
                 if (result.playlists.isNotEmpty()) {
-                    savedPlaylists = (savedPlaylists + result.playlists).distinctBy { it.url }
+                    savedPlaylists = result.playlists.distinctBy { it.url }
                     persistSavedPlaylists()
                 }
                 epgUrl = result.epg
