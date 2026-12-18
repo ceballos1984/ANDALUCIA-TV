@@ -54,3 +54,11 @@ jobs:
           ANDROID_KEY_ALIAS: ci-debug
           ANDROID_KEY_PASSWORD: ci-temporary-password
         run: gradle assembleDebug
+
+      - name: Publicar APK descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-TELEVISION-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
