@@ -39,10 +39,16 @@ jobs:
           grep -qi '<html' index.html
           grep -qi '<html' admin/index.html
 
+      - name: Prepare public website
+        run: |
+          mkdir -p _site/admin
+          cp index.html _site/index.html
+          cp -R admin/. _site/admin/
+
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
       - name: Publish to GitHub Pages
         id: deployment
