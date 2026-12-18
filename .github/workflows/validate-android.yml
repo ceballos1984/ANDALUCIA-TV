@@ -1,0 +1,56 @@
+name: Validar compilación Android
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - feature/ibo-red-home
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assemble-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Instalar plataforma Android
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Crear clave temporal para la compilación de CI
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/ci-debug.jks" \
+            -storetype JKS \
+            -storepass ci-temporary-password \
+            -keypass ci-temporary-password \
+            -alias ci-debug \
+            -keyalg RSA -keysize 2048 -validity 1 \
+            -dname "CN=Android CI"
+
+      - name: Compilar APK de depuración
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/ci-debug.jks
+          ANDROID_STORE_PASSWORD: ci-temporary-password
+          ANDROID_KEY_ALIAS: ci-debug
+          ANDROID_KEY_PASSWORD: ci-temporary-password
+        run: gradle assembleDebug
