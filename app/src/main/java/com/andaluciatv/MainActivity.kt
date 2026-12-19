@@ -866,6 +866,7 @@ fun AndaluciaTV() {
                                         ChannelScreen(
                                             title = "EPISODIOS",
                                             channels = seriesEpisodes,
+                                            showFolders = true,
                                             selectedChannel = selectedChannel,
                                             favorites = favorites,
                                             exoPlayer = exoPlayer,
@@ -2489,7 +2490,7 @@ private suspend fun downloadXtreamSeriesEpisodes(
                     ))
                 }
             }
-            result.sortedWith(compareBy<TVChannel>({ it.group }, { it.name }))
+            result
         }
     } finally {
         client.connectionPool.evictAll()
