@@ -16,6 +16,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -76,7 +78,7 @@ import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 
 data class SavedPlaylist(val name: String, val url: String)
-data class DeviceSyncResult(val name: String, val url: String, val epg: String, val deviceId: String = "", val deviceKey: String = "", val pairingPending: Boolean = false, val playlists: List<SavedPlaylist> = emptyList())
+data class DeviceSyncResult(val name: String, val url: String, val epg: String, val deviceId: String = "", val deviceKey: String = "", val pairingPending: Boolean = false, val playlists: List<SavedPlaylist> = emptyList(), val playlistType: String = "m3u", val xtreamServer: String = "", val xtreamUsername: String = "", val xtreamPassword: String = "")
 
 data class TVChannel(
     val name: String,
@@ -119,8 +121,8 @@ private const val PLAYLIST_PROXY_URL =
 private const val SURFSHARK_PACKAGE =
     "com.surfshark.vpnclient.android"
 
-private val Red = Color(0xFF39FF14)
-private val RedLight = Color(0xFF8CFF70)
+private val Red = Color(0xFFB50924)
+private val RedLight = Color(0xFFE24A60)
 private val Dark = Color(0xFF080808)
 private val Panel = Color(0xFF191919)
 private val PanelSelected = Color(0xFF202020)
@@ -187,6 +189,10 @@ fun AndaluciaTV() {
     var epgUrl by rememberSaveable {
         mutableStateOf(preferences.getString("epg_url", "") ?: "")
     }
+    var playlistType by rememberSaveable { mutableStateOf(preferences.getString("playlist_type", "m3u") ?: "m3u") }
+    var xtreamServer by rememberSaveable { mutableStateOf(preferences.getString("xtream_server", "") ?: "") }
+    var xtreamUsername by rememberSaveable { mutableStateOf(preferences.getString("xtream_username", "") ?: "") }
+    var xtreamPassword by rememberSaveable { mutableStateOf(preferences.getString("xtream_password", "") ?: "") }
 
     var savedPlaylists by remember {
         mutableStateOf(runCatching {
@@ -196,6 +202,13 @@ fun AndaluciaTV() {
                 SavedPlaylist(item.optString("name"), item.optString("url"))
             }.filter { it.url.isNotBlank() }
         }.getOrDefault(emptyList()))
+    }
+
+    val visiblePlaylists = buildList {
+        addAll(savedPlaylists)
+        if (playlistUrl.isNotBlank() && none { it.url == playlistUrl }) {
+            add(SavedPlaylist(playlistName.ifBlank { "Lista activa" }, playlistUrl))
+        }
     }
 
     var channelLayout by rememberSaveable { mutableStateOf(preferences.getString("channel_layout", "Lista") ?: "Lista") }
@@ -217,6 +230,8 @@ fun AndaluciaTV() {
     var channels by remember {
         mutableStateOf<List<TVChannel>>(emptyList())
     }
+    var activeSeriesName by rememberSaveable { mutableStateOf("") }
+    var seriesEpisodes by remember { mutableStateOf<List<TVChannel>>(emptyList()) }
     // Caché en memoria para cambiar entre listas ya descargadas sin esperar otra descarga.
     val playlistCache = remember { mutableMapOf<String, List<TVChannel>>() }
     fun readHistory(key: String) = runCatching {
@@ -291,8 +306,14 @@ fun AndaluciaTV() {
         showExitButton = true
     }
 
+    // Atrás desde los episodios vuelve al catálogo de series.
+    BackHandler(enabled = activeSeriesName.isNotBlank() && !fullscreen) {
+        activeSeriesName = ""
+        seriesEpisodes = emptyList()
+    }
+
     // Atrás en la aplicación: vuelve a INICIO; solo allí pregunta antes de salir.
-    BackHandler(enabled = !fullscreen) {
+    BackHandler(enabled = !fullscreen && activeSeriesName.isBlank()) {
         if (currentSection != "INICIO") {
             currentSection = "INICIO"
         } else {
@@ -447,6 +468,10 @@ fun AndaluciaTV() {
             .putString("playlist_url", playlistUrl)
             .putString("playlist_name", playlistName)
             .putString("epg_url", epgUrl)
+            .putString("playlist_type", playlistType)
+            .putString("xtream_server", xtreamServer)
+            .putString("xtream_username", xtreamUsername)
+            .putString("xtream_password", xtreamPassword)
             .putString("channel_layout", channelLayout)
             .putString("device_type", deviceType)
             .putString("time_format", timeFormat)
@@ -471,7 +496,7 @@ fun AndaluciaTV() {
 
     fun persistSavedPlaylists() {
         val json = org.json.JSONArray()
-        savedPlaylists.forEach { item ->
+        visiblePlaylists.forEach { item ->
             json.put(JSONObject().put("name", item.name).put("url", item.url))
         }
         preferences.edit().putString("saved_playlists", json.toString()).apply()
@@ -516,8 +541,8 @@ fun AndaluciaTV() {
                 // Guardar las listas en filesDir: cacheDir puede ser limpiado por Android.
                 val diskCacheFile = File(context.filesDir, "playlist_${url.hashCode()}.json")
                 val legacyCacheFile = File(context.cacheDir, "playlist_${url.hashCode()}.json")
-                val memoryCached = if (forceRefresh) null else playlistCache[url]
-                val diskCached = if (forceRefresh || memoryCached != null) null else withContext(Dispatchers.IO) {
+                val memoryCached = if (forceRefresh || playlistType.equals("xtream", ignoreCase = true)) null else playlistCache[url]
+                val diskCached = if (forceRefresh || memoryCached != null || playlistType.equals("xtream", ignoreCase = true)) null else withContext(Dispatchers.IO) {
                     runCatching {
                         val cacheSource = when {
                             diskCacheFile.exists() -> diskCacheFile
@@ -539,7 +564,7 @@ fun AndaluciaTV() {
                     }.getOrNull()
                 }
                 val result = memoryCached ?: diskCached ?: withContext(Dispatchers.IO) {
-                    downloadM3U(url, deviceId, deviceKey, androidDeviceId)
+                    downloadM3U(url, deviceId, deviceKey, androidDeviceId, playlistType, xtreamServer, xtreamUsername, xtreamPassword)
                 }.also { fresh ->
                     playlistCache[url] = fresh
                     withContext(Dispatchers.IO) {
@@ -655,9 +680,13 @@ fun AndaluciaTV() {
                 deviceId = result.deviceId
                 deviceKey = result.deviceKey
                 playlistName = result.name
+                playlistType = result.playlistType
+                xtreamServer = result.xtreamServer
+                xtreamUsername = result.xtreamUsername
+                xtreamPassword = result.xtreamPassword
                 if (result.url.isNotBlank()) playlistUrl = result.url
                 if (result.playlists.isNotEmpty()) {
-                    savedPlaylists = (savedPlaylists + result.playlists).distinctBy { it.url }
+                    savedPlaylists = result.playlists.distinctBy { it.url }
                     persistSavedPlaylists()
                 }
                 epgUrl = result.epg
@@ -732,7 +761,7 @@ fun AndaluciaTV() {
                             onRefresh = { syncPlaylist(forceRefresh = true) },
                             onExit = { showExitDialog = true },
                             onPairWeb = { currentSection = "CUENTA" },
-                            onOpenList = { currentSection = "TV EN DIRECTO" }
+                            onOpenList = { currentSection = "CAMBIAR LISTA" }
                         )
 
                         "TV EN DIRECTO" -> ChannelScreen(
@@ -777,23 +806,85 @@ fun AndaluciaTV() {
                             onFavorite = { channel -> toggleFavorite(channel) }
                         )
 
-                        "SERIES" -> ChannelScreen(
-                            title = "SERIES",
-                            channels = series,
-                            selectedChannel = selectedChannel,
-                            favorites = favorites,
-                            exoPlayer = exoPlayer,
-                            fullscreen = fullscreen,
-                            onFullscreen = {
-                                showExitButton = true
-                                fullscreen = true
-                            },
-                            onSelect = { channel ->
-                                selectedChannel = channel
-                                recordContentHistory(channel, "series_history", { seriesHistory = it }, seriesHistory)
-                            },
-                            onFavorite = { channel -> toggleFavorite(channel) }
-                        )
+                        "SERIES" -> {
+                            if (activeSeriesName.isBlank()) {
+                                ChannelScreen(
+                                    title = "SERIES",
+                                    channels = series,
+                                    selectedChannel = selectedChannel,
+                                    favorites = favorites,
+                                    exoPlayer = exoPlayer,
+                                    fullscreen = fullscreen,
+                                    onFullscreen = {
+                                        showExitButton = true
+                                        fullscreen = true
+                                    },
+                                    onSelect = { channel ->
+                                        if (channel.address.startsWith("xtream-series://")) {
+                                            scope.launch {
+                                                loading = true
+                                                message = "Cargando episodios de ${channel.name}..."
+                                                try {
+                                                    seriesEpisodes = downloadXtreamSeriesEpisodes(
+                                                        xtreamServer, xtreamUsername, xtreamPassword,
+                                                        channel.address.substringAfter("xtream-series://")
+                                                    )
+                                                    if (seriesEpisodes.isEmpty()) {
+                                                        message = "Esta serie todavía no tiene episodios disponibles."
+                                                    } else {
+                                                        activeSeriesName = channel.name
+                                                        message = "${seriesEpisodes.size} episodios disponibles."
+                                                    }
+                                                } catch (e: Exception) {
+                                                    message = "No se pudieron cargar los episodios: ${e.message}"
+                                                } finally {
+                                                    loading = false
+                                                }
+                                            }
+                                        } else {
+                                            selectedChannel = channel
+                                            recordContentHistory(channel, "series_history", { seriesHistory = it }, seriesHistory)
+                                        }
+                                    },
+                                    onFavorite = { channel -> toggleFavorite(channel) }
+                                )
+                            } else {
+                                Column(Modifier.fillMaxSize()) {
+                                    Text(
+                                        "‹ VOLVER A SERIES",
+                                        color = RedLight,
+                                        modifier = Modifier.clickable {
+                                            activeSeriesName = ""
+                                            seriesEpisodes = emptyList()
+                                        }.padding(bottom = 10.dp),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp
+                                    )
+                                    Text(activeSeriesName, color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.height(8.dp))
+                                    Box(Modifier.weight(1f)) {
+                                        ChannelScreen(
+                                            title = "EPISODIOS",
+                                            channels = seriesEpisodes,
+                                            showFolders = true,
+                                            selectedChannel = selectedChannel,
+                                            favorites = favorites,
+                                            exoPlayer = exoPlayer,
+                                            fullscreen = fullscreen,
+                                            onFullscreen = {
+                                                showExitButton = true
+                                                fullscreen = true
+                                            },
+                                            onSelect = { episode ->
+                                                selectedChannel = episode
+                                                recordContentHistory(episode, "series_history", { seriesHistory = it }, seriesHistory)
+                                            },
+                                            onFavorite = { episode -> toggleFavorite(episode) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
 
                         "DEPORTES" -> ChannelScreen(
                             title = "DEPORTES",
@@ -814,7 +905,7 @@ fun AndaluciaTV() {
                         "CAMBIAR LISTA" -> PlaylistScreen(
                             playlistName = playlistName,
                             playlistUrl = playlistUrl,
-                            savedPlaylists = savedPlaylists,
+                            visiblePlaylists = visiblePlaylists,
                             onNameChange = { playlistName = it },
                             onUrlChange = { playlistUrl = it },
                             onAdd = { addSavedPlaylist() },
@@ -837,6 +928,30 @@ fun AndaluciaTV() {
                             onSync = { syncPlaylist() },
                             loading = loading,
                             message = message
+                        )
+
+                        "HISTORIAL" -> ChannelScreen(
+                            title = "HISTORIAL",
+                            channels = orderedChannels.filter { channel ->
+                                channel.name in (channelHistory + movieHistory + seriesHistory)
+                            }.distinctBy { it.address },
+                            selectedChannel = selectedChannel,
+                            favorites = favorites,
+                            exoPlayer = exoPlayer,
+                            fullscreen = fullscreen,
+                            onFullscreen = {
+                                showExitButton = true
+                                fullscreen = true
+                            },
+                            onSelect = { channel ->
+                                selectedChannel = channel
+                                when (channel.category) {
+                                    "PELÍCULAS" -> recordContentHistory(channel, "movie_history", { movieHistory = it }, movieHistory)
+                                    "SERIES" -> recordContentHistory(channel, "series_history", { seriesHistory = it }, seriesHistory)
+                                    else -> recordChannelHistory(channel)
+                                }
+                            },
+                            onFavorite = { channel -> toggleFavorite(channel) }
                         )
 
                         "FAVORITOS" -> ChannelScreen(
@@ -905,6 +1020,9 @@ fun AndaluciaTV() {
                         )
 
                         "AJUSTES" -> SettingsScreen(
+                            savedPlaylists = savedPlaylists,
+                            activePlaylistName = playlistName,
+                            activePlaylistUrl = playlistUrl,
                             deviceId = deviceId,
                             deviceKey = deviceKey,
                             onManagePlaylists = { currentSection = "CAMBIAR LISTA" },
@@ -1060,7 +1178,7 @@ fun AndaluciaTV() {
                 },
                 text = {
                     Text(
-                        text = "¿Está seguro de que desea salir de ANDALUCÍA TV?",
+                        text = "¿Está seguro de que desea salir de NOVA TELEVISIÓN?",
                         color = Muted,
                         fontSize = 15.sp
                     )
@@ -1106,153 +1224,71 @@ private fun HomeScreen(
     onOpenList: () -> Unit
 ) {
     var selectedTile by rememberSaveable { mutableStateOf("TV EN DIRECTO") }
-
     BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF020707),
-                        Color(0xFF07170E),
-                        Color(0xFF020504)
-                    )
-                )
-            )
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+        modifier = Modifier.fillMaxSize()
+            .background(Color(0xFF090711))
+            .padding(10.dp)
     ) {
         val wide = maxWidth >= 700.dp
-
-        // Luces del estadio como fondo ambiental, sin tapar los controles.
-        Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
-                Modifier.fillMaxWidth().height(5.dp)
-                    .background(Brush.horizontalGradient(listOf(Color.Transparent, Red, Color.Transparent)))
-            ) {}
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.fillMaxWidth().height(if (wide) 66.dp else 56.dp)
+                    .background(Color(0xFF17131F), RoundedCornerShape(12.dp))
+                    .border(1.dp, Color(0xFF34283B), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(if (wide) 1.05f else 0.9f)
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color(0xFF050B08), Color(0xFF102619), Color(0xFF050B08))
-                            ),
-                            RoundedCornerShape(18.dp)
-                        )
-                        .border(2.dp, Red, RoundedCornerShape(18.dp))
-                        .padding(horizontal = 18.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(if (wide) 70.dp else 54.dp)
-                            .background(Color(0xFF07190D), RoundedCornerShape(12.dp))
-                            .border(2.dp, Red, RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("▶", color = Red, fontSize = if (wide) 40.sp else 31.sp, fontWeight = FontWeight.Black)
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                        Text(
-                            "ANDALUCÍA-TV",
-                            color = White,
-                            fontSize = if (wide) 34.sp else 25.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 1.2.sp,
-                            maxLines = 1
-                        )
-                        Text(
-                            "TU TELEVISIÓN EN CASA",
-                            color = Red,
-                            fontSize = if (wide) 16.sp else 12.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 1.4.sp
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            if (playlistName.isBlank()) "LISTA NO CONFIGURADA" else playlistName,
-                            color = White,
-                            fontSize = 10.sp,
-                            maxLines = 1
-                        )
-                        Text("$channelCount canales", color = RedLight, fontSize = 11.sp)
-                    }
+                Image(
+                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                    contentDescription = "Logo de NOVA TELEVISIÓN",
+                    modifier = Modifier.size(if (wide) 50.dp else 42.dp)
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("NOVA TELEVISIÓN", color = White, fontSize = if (wide) 20.sp else 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    Text("TU ENTRETENIMIENTO", color = RedLight, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
                 }
-
-                Column(
-                    modifier = Modifier.fillMaxWidth().weight(0.35f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        "ELIGE TU CONTENIDO",
-                        color = White,
-                        fontSize = if (wide) 19.sp else 15.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 2.4.sp
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        "TODO EL ENTRETENIMIENTO, EN UN SOLO LUGAR",
-                        color = RedLight,
-                        fontSize = if (wide) 11.sp else 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
-                    )
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(if (playlistName.isBlank()) "SIN LISTA" else playlistName, color = White, fontSize = 11.sp, maxLines = 1)
+                    Text("$channelCount canales", color = RedLight, fontSize = 10.sp)
                 }
+            }
 
-                if (wide) {
-                    Row(
-                        modifier = Modifier.weight(2.5f).fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        HomeTile("📺\nTV EN DIRECTO", "Canales en directo", Modifier.weight(1f).fillMaxHeight(),
-                            selectedTile == "TV EN DIRECTO", { selectedTile = "TV EN DIRECTO" }) { onSection("TV EN DIRECTO") }
-                        HomeTile("🎬\nPELÍCULAS", "Cine y estrenos", Modifier.weight(1f).fillMaxHeight(),
-                            selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }) { onSection("PELÍCULAS") }
-                        HomeTile("▶\nSERIES", "Series y temporadas", Modifier.weight(1f).fillMaxHeight(),
-                            selectedTile == "SERIES", { selectedTile = "SERIES" }) { onSection("SERIES") }
-                        HomeTile("🏆\nDEPORTES", "Fútbol · Motor · NBA", Modifier.weight(1f).fillMaxHeight(),
-                            selectedTile == "DEPORTES", { selectedTile = "DEPORTES" }) { onSection("DEPORTES") }
-                    }
-                } else {
-                    Column(modifier = Modifier.weight(2.5f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            HomeTile("📺  TV EN DIRECTO", "Canales en directo", Modifier.weight(1f).fillMaxHeight(),
-                                selectedTile == "TV EN DIRECTO", { selectedTile = "TV EN DIRECTO" }) { onSection("TV EN DIRECTO") }
-                            HomeTile("🎬  PELÍCULAS", "Cine y estrenos", Modifier.weight(1f).fillMaxHeight(),
-                                selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }) { onSection("PELÍCULAS") }
+            if (wide) {
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    HomeTile("▶\nTV EN DIRECTO", "Ver canales en directo", Modifier.weight(1.35f).fillMaxHeight(), selectedTile == "TV EN DIRECTO", { selectedTile = "TV EN DIRECTO" }) { onSection("TV EN DIRECTO") }
+                    Column(Modifier.weight(1.35f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            HomeTile("PELÍCULAS", "Cine y estrenos", Modifier.weight(1f).fillMaxHeight(), selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }) { onSection("PELÍCULAS") }
+                            HomeTile("SERIES", "Series y temporadas", Modifier.weight(1f).fillMaxHeight(), selectedTile == "SERIES", { selectedTile = "SERIES" }) { onSection("SERIES") }
                         }
-                        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            HomeTile("▶  SERIES", "Series y temporadas", Modifier.weight(1f).fillMaxHeight(),
-                                selectedTile == "SERIES", { selectedTile = "SERIES" }) { onSection("SERIES") }
-                            HomeTile("🏆  DEPORTES", "Fútbol · Motor · NBA", Modifier.weight(1f).fillMaxHeight(),
-                                selectedTile == "DEPORTES", { selectedTile = "DEPORTES" }) { onSection("DEPORTES") }
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            HomeTile("CUENTA", "Vincular dispositivo", Modifier.weight(1f).fillMaxHeight(), selectedTile == "CUENTA", { selectedTile = "CUENTA" }) { onPairWeb() }
+                            HomeTile("CAMBIAR LISTA", "Gestionar listas", Modifier.weight(1f).fillMaxHeight(), selectedTile == "CAMBIAR LISTA", { selectedTile = "CAMBIAR LISTA" }) { onOpenList() }
                         }
                     }
+                    Column(Modifier.weight(0.62f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HomeTile("AJUSTES", "", Modifier.weight(1f).fillMaxWidth(), selectedTile == "AJUSTES", { selectedTile = "AJUSTES" }) { onSection("AJUSTES") }
+                        HomeTile("RECARGAR", "", Modifier.weight(1f).fillMaxWidth(), selectedTile == "RECARGAR", { selectedTile = "RECARGAR" }) { onRefresh() }
+                        HomeTile("SALIR", "", Modifier.weight(1f).fillMaxWidth(), selectedTile == "SALIR", { selectedTile = "SALIR" }) { onExit() }
+                    }
                 }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth().weight(0.62f),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    HomeTile("▶ ABRIR LISTA", "", Modifier.weight(1.15f).fillMaxHeight(),
-                        selectedTile == "ABRIR LISTA", { selectedTile = "ABRIR LISTA" }) { onOpenList() }
-                    HomeTile("⚙ AJUSTES", "", Modifier.weight(0.9f).fillMaxHeight(),
-                        selectedTile == "AJUSTES", { selectedTile = "AJUSTES" }) { onSection("AJUSTES") }
-                    HomeTile("↻ CAMBIAR LISTA", "", Modifier.weight(1.1f).fillMaxHeight(),
-                        selectedTile == "CAMBIAR LISTA", { selectedTile = "CAMBIAR LISTA" }) { onSection("CAMBIAR LISTA") }
-                    HomeTile("⟳ ACTUALIZAR", "", Modifier.weight(0.9f).fillMaxHeight(),
-                        selectedTile == "ACTUALIZAR LISTA", { selectedTile = "ACTUALIZAR LISTA" }) { onRefresh() }
-                    HomeTile("🔗 VINCULAR WEB", "", Modifier.weight(1.0f).fillMaxHeight(),
-                        selectedTile == "VINCULAR WEB", { selectedTile = "VINCULAR WEB" }) { onPairWeb() }
+            } else {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HomeTile("▶  TV EN DIRECTO", "Ver canales en directo", Modifier.fillMaxWidth().weight(1.15f), selectedTile == "TV EN DIRECTO", { selectedTile = "TV EN DIRECTO" }) { onSection("TV EN DIRECTO") }
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HomeTile("PELÍCULAS", "Cine", Modifier.weight(1f).fillMaxHeight(), selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }) { onSection("PELÍCULAS") }
+                        HomeTile("SERIES", "Temporadas", Modifier.weight(1f).fillMaxHeight(), selectedTile == "SERIES", { selectedTile = "SERIES" }) { onSection("SERIES") }
+                    }
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HomeTile("CUENTA", "Vincular", Modifier.weight(1f).fillMaxHeight(), selectedTile == "CUENTA", { selectedTile = "CUENTA" }) { onPairWeb() }
+                        HomeTile("CAMBIAR LISTA", "Mis listas", Modifier.weight(1f).fillMaxHeight(), selectedTile == "CAMBIAR LISTA", { selectedTile = "CAMBIAR LISTA" }) { onOpenList() }
+                    }
+                    Row(Modifier.height(58.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HomeTile("AJUSTES", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "AJUSTES", { selectedTile = "AJUSTES" }) { onSection("AJUSTES") }
+                        HomeTile("RECARGAR", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "RECARGAR", { selectedTile = "RECARGAR" }) { onRefresh() }
+                        HomeTile("SALIR", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "SALIR", { selectedTile = "SALIR" }) { onExit() }
+                    }
                 }
             }
         }
@@ -1269,51 +1305,22 @@ private fun HomeTile(
     onClick: () -> Unit
 ) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(
-                if (selected) Color(0xFF173D20) else Color(0xFF0D1A12),
-                RoundedCornerShape(13.dp)
-            )
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) Color(0xFF8CFF70) else Color(0xFF285A31),
-                shape = RoundedCornerShape(13.dp)
-            )
+        modifier = modifier.fillMaxWidth()
+            .background(if (selected) Color(0xFF3A111B) else Color(0xFF15171D), RoundedCornerShape(14.dp))
+            .border(if (selected) 2.dp else 1.dp, if (selected) Color(0xFFE24A60) else Color(0xFF30333B), RoundedCornerShape(14.dp))
             .onFocusChanged { if (it.isFocused) onSelected() }
             .focusable()
-            .clickable {
-                onSelected()
-                onClick()
-            }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .clickable { onSelected(); onClick() }
+            .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            title,
-            color = White,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 0.4.sp,
-            maxLines = 2
-        )
+        Text(title, color = White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
         if (subtitle.isNotBlank()) {
+            Spacer(Modifier.height(7.dp))
+            Text(subtitle, color = Color(0xFFB8BBC4), fontSize = 11.sp, maxLines = 2)
             Spacer(Modifier.height(8.dp))
-            Text(
-                subtitle,
-                color = Color(0xFFD0D8D1),
-                fontSize = 12.sp,
-                maxLines = 2
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "EXPLORAR  →",
-                color = RedLight,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.2.sp
-            )
+            Text("EXPLORAR  →", color = Color(0xFFE24A60), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
         }
     }
 }
@@ -1872,7 +1879,7 @@ private fun PlayerScreen(
 private fun PlaylistScreen(
     playlistName: String,
     playlistUrl: String,
-    savedPlaylists: List<SavedPlaylist>,
+    visiblePlaylists: List<SavedPlaylist>,
     onNameChange: (String) -> Unit,
     onUrlChange: (String) -> Unit,
     onAdd: () -> Unit,
@@ -1892,18 +1899,18 @@ private fun PlaylistScreen(
         Text("ELIGE UN SERVIDOR", color = RedLight, fontWeight = FontWeight.Bold)
 
         // Los servidores guardados aparecen primero y en cuadros grandes.
-        if (savedPlaylists.isEmpty()) {
+        if (visiblePlaylists.isEmpty()) {
             Text("Todavía no has guardado ningún servidor.", color = Muted)
         } else {
             var selectedSavedUrl by rememberSaveable { mutableStateOf(playlistUrl) }
-            val selectedSaved = savedPlaylists.firstOrNull { it.url == selectedSavedUrl }
+            val selectedSaved = visiblePlaylists.firstOrNull { it.url == selectedSavedUrl }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 160.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.heightIn(max = 190.dp)
             ) {
-                items(savedPlaylists, key = { it.url }) { item ->
+                items(visiblePlaylists, key = { it.url }) { item ->
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2001,14 +2008,30 @@ private fun AccountScreen(
         Text("CUENTA", color = White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Text(if (linked) "Dispositivo vinculado al portal" else "Vincula este dispositivo desde la web", color = Muted, fontSize = 14.sp)
         Text("CÓDIGO DE VINCULACIÓN", color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        if (pairingReady) {
-            Text(pairingCode, color = White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-            Text("Código válido durante 15 minutos. Introdúcelo en el portal web.", color = RedLight, fontSize = 14.sp)
+        if (!linked) {
+            // Mostrar el código desde el primer momento; la validación del servidor
+            // ocurre en segundo plano y no debe ocultar el número al usuario.
+            Text(pairingCode, color = White, fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
+            Text(
+                when {
+                    pairingReady -> "Código válido durante 15 minutos. Introdúcelo en el portal web."
+                    loading -> "Preparando el código de vinculación..."
+                    message.startsWith("Error") -> "No se pudo validar todavía. Puedes generar otro código."
+                    else -> "Introduce este código en el portal web para vincular el dispositivo."
+                },
+                color = if (pairingReady) RedLight else Muted,
+                fontSize = 14.sp
+            )
+            Button(
+                onClick = onGenerateCode,
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = White)
+            ) {
+                Text(if (loading) "VALIDANDO..." else "GENERAR / RENOVAR CÓDIGO")
+            }
         } else {
-            Text("Pulsa el botón para solicitar un código válido.", color = Muted, fontSize = 14.sp)
-        }
-        Button(onClick = onGenerateCode, enabled = !loading && !linked, modifier = Modifier.fillMaxWidth()) {
-            Text(if (loading) "SOLICITANDO..." else "GENERAR CÓDIGO NUEVO")
+            Text("Este dispositivo ya está vinculado.", color = RedLight, fontSize = 14.sp)
         }
         Text("En el portal web, selecciona tu tablet y escribe el código. No introduzcas aquí DEVICE ID ni DEVICE KEY.", color = Muted, fontSize = 14.sp)
         if (linked) Text("Este dispositivo ya está vinculado. Tras reinstalar, la identidad se recuperará en este mismo equipo.", color = RedLight, fontSize = 14.sp)
@@ -2018,6 +2041,9 @@ private fun AccountScreen(
 
 @Composable
 private fun SettingsScreen(
+    savedPlaylists: List<SavedPlaylist>,
+    activePlaylistName: String,
+    activePlaylistUrl: String,
     deviceId: String,
     deviceKey: String,
     onManagePlaylists: () -> Unit,
@@ -2058,6 +2084,7 @@ private fun SettingsScreen(
     message: String
 ) {
     var selectedSettingsSection by remember { mutableStateOf<String?>(null) }
+    val visiblePlaylists = (savedPlaylists + if (activePlaylistUrl.isNotBlank() && savedPlaylists.none { it.url == activePlaylistUrl }) listOf(SavedPlaylist(activePlaylistName.ifBlank { "Lista activa" }, activePlaylistUrl)) else emptyList()).distinctBy { it.url }
     val settingsItems = listOf(
         "GESTIÓN DE LISTAS" to "Añadir y cambiar listas",
         "HISTORIAL" to "Canales, películas y series",
@@ -2077,17 +2104,17 @@ private fun SettingsScreen(
                     pair.forEach { item ->
                         Card(
                             Modifier.weight(1f).clickable { selectedSettingsSection = item.first },
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF12351B)),
+                            colors = CardDefaults.cardColors(containerColor = Panel),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Column(
                                 Modifier.fillMaxWidth().padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("▦", color = Color(0xFF72D65A), fontSize = 26.sp)
+                                Text("▦", color = RedLight, fontSize = 26.sp)
                                 Text(item.first, color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Text(item.second, color = White.copy(alpha = 0.88f), fontSize = 12.sp)
-                                Text("ABRIR  ›", color = Color(0xFF72D65A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("ABRIR  ›", color = RedLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -2107,7 +2134,21 @@ private fun SettingsScreen(
                     Text("GESTIÓN DE LISTAS", color = RedLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     SettingsActionRow("Añadir lista", "Guardar una nueva URL M3U", onManagePlaylists)
                     Divider(color = Color.DarkGray)
-                    SettingsActionRow("Cambiar lista", "Abrir una lista guardada", onManagePlaylists)
+                    Divider(color = Color.DarkGray)
+                    if (visiblePlaylists.isEmpty()) {
+                        Text("Todavía no hay listas guardadas en este dispositivo.", color = Muted, fontSize = 13.sp)
+                    } else {
+                        Text("LISTAS DISPONIBLES (${savedPlaylists.size})", color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        visiblePlaylists.forEach { item ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.name, color = White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(if (item.name == activePlaylistName) "Lista activa" else "Guardada", color = if (item.name == activePlaylistName) RedLight else Muted, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+                    SettingsActionRow("Cambiar lista", "Abrir el gestor para seleccionar, añadir o borrar listas", onManagePlaylists)
                 }
             }
         }
@@ -2138,14 +2179,14 @@ private fun SettingsScreen(
                     Text("FORMATO DE STREAM", color = RedLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("Automático", "HLS", "MPEG-TS").forEach { option ->
-                            FilterChip(selected = streamFormat == option, onClick = { onStreamFormatChange(option) }, label = { Text(option) })
+                            FilterChip(selected = streamFormat == option, onClick = { onStreamFormatChange(option) }, label = { Text(option) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Red, selectedLabelColor = White, containerColor = PanelSelected, labelColor = Muted))
                         }
                     }
                     SettingsInfoRow("Pantalla completa", "Desde el reproductor")
                     Text("FORMATO DE HORA", color = RedLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("24 h", "12 h").forEach { option ->
-                            FilterChip(selected = timeFormat == option, onClick = { onTimeFormatChange(option) }, label = { Text(option) })
+                            FilterChip(selected = timeFormat == option, onClick = { onTimeFormatChange(option) }, label = { Text(option) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Red, selectedLabelColor = White, containerColor = PanelSelected, labelColor = Muted))
                         }
                     }
                     SettingsSwitchRow("Reproducción automática", "Iniciar al seleccionar un canal", autoplay, onAutoplayChange)
@@ -2160,16 +2201,16 @@ private fun SettingsScreen(
                     Text("TIPO DE DISPOSITIVO", color = RedLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Automático", "TV", "Móvil").forEach { option ->
-                            FilterChip(selected = deviceType == option, onClick = { onDeviceTypeChange(option) }, label = { Text(option) })
+                            FilterChip(selected = deviceType == option, onClick = { onDeviceTypeChange(option) }, label = { Text(option) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Red, selectedLabelColor = White, containerColor = PanelSelected, labelColor = Muted))
                         }
                     }
                     Text("DISEÑO DE LISTAS", color = RedLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Lista", "Compacta").forEach { option ->
-                            FilterChip(selected = channelLayout == option, onClick = { onChannelLayoutChange(option) }, label = { Text(option) })
+                            FilterChip(selected = channelLayout == option, onClick = { onChannelLayoutChange(option) }, label = { Text(option) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Red, selectedLabelColor = White, containerColor = PanelSelected, labelColor = Muted))
                         }
                     }
-                    SettingsInfoRow("Tema", "Negro y verde")
+                    SettingsInfoRow("Tema", "Negro y rojo")
                     SettingsInfoRow("Navegación", "Menú lateral")
                     SettingsInfoRow("Favoritos", "Guardados en este dispositivo")
                     SettingsSwitchRow("Orden alfabético", "Ordenar canales por nombre", sortChannels, onSortChannelsChange)
@@ -2229,7 +2270,11 @@ private fun SettingsSwitchRow(
             Text(title, color = White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Text(description, color = Muted, fontSize = 12.sp)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(checkedThumbColor = White, checkedTrackColor = Red, checkedBorderColor = RedLight, uncheckedThumbColor = Muted, uncheckedTrackColor = PanelSelected, uncheckedBorderColor = Muted)
+        )
     }
 }
 
@@ -2279,7 +2324,194 @@ private fun VPNScreen(
     }
 }
 
-private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String, androidId: String): List<TVChannel> {
+private suspend fun downloadXtream(server: String, username: String, password: String): List<TVChannel> = withContext(Dispatchers.IO) {
+    require(server.isNotBlank() && username.isNotBlank() && password.isNotBlank()) {
+        "Faltan los datos Xtream de la lista asignada"
+    }
+    val base = server.trim().trimEnd('/')
+        .removeSuffix("/player_api.php").removeSuffix("/get.php").trimEnd('/')
+    val apiEndpoint = "$base/player_api.php"
+    val encodedUser = java.net.URLEncoder.encode(username, "UTF-8")
+    val encodedPass = java.net.URLEncoder.encode(password, "UTF-8")
+    val pathUser = encodedUser.replace("+", "%20")
+    val pathPass = encodedPass.replace("+", "%20")
+    val client = okhttp3.OkHttpClient.Builder()
+        .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(45, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(90, java.util.concurrent.TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .build()
+    fun requestJson(action: String = ""): org.json.JSONArray {
+        val query = "username=$encodedUser&password=$encodedPass" +
+            if (action.isBlank()) "" else "&action=$action"
+        val request = okhttp3.Request.Builder()
+            .url("$apiEndpoint?$query")
+            .get()
+            .header("User-Agent", "TiviMate/4.7.0 (Android 13)")
+            .header("Accept", "application/json, text/plain, */*")
+            .header("Accept-Encoding", "identity")
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("La API Xtream respondió HTTP ${response.code}")
+            val body = response.body?.string().orEmpty()
+            if (body.isBlank()) error("La API Xtream devolvió una respuesta vacía")
+            val trimmed = body.trimStart()
+            if (trimmed.startsWith("[")) return org.json.JSONArray(body)
+            val obj = JSONObject(body)
+            if (action.isBlank()) {
+                val userInfo = obj.optJSONObject("user_info")
+                if (userInfo != null && userInfo.optInt("auth", 1) != 1) {
+                    error("El proveedor no ha autorizado el acceso Xtream")
+                }
+                return org.json.JSONArray()
+            }
+            error(obj.optString("message").ifBlank { "Respuesta inesperada de la API Xtream" })
+        }
+    }
+    fun categories(action: String): Map<String, String> {
+        val array = runCatching { requestJson(action) }.getOrDefault(org.json.JSONArray())
+        return buildMap {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val id = item.optString("category_id")
+                val name = item.optString("category_name")
+                if (id.isNotBlank() && name.isNotBlank()) put(id, name)
+            }
+        }
+    }
+    try {
+        requestJson()
+        val liveCategories = categories("get_live_categories")
+        val vodCategories = categories("get_vod_categories")
+        val seriesCategories = categories("get_series_categories")
+        val channels = mutableListOf<TVChannel>()
+        fun addStreams(action: String, categoryMap: Map<String, String>, kind: String, required: Boolean) {
+            val streams = try {
+                requestJson(action)
+            } catch (error: Exception) {
+                if (required) throw IllegalStateException("No se pudieron cargar los canales en directo: ${error.message}", error)
+                return
+            }
+            for (i in 0 until streams.length()) {
+                val item = streams.optJSONObject(i) ?: continue
+                val id = item.optString("stream_id")
+                if (id.isBlank()) continue
+                val title = item.optString("name").ifBlank { "$kind ${channels.size + 1}" }
+                val categoryName = categoryMap[item.optString("category_id")].orEmpty()
+                val extension = item.optString("container_extension").ifBlank {
+                    if (kind == "PELÍCULAS") "mp4" else "ts"
+                }
+                val pathKind = if (kind == "PELÍCULAS") "movie" else "live"
+                val address = "$base/$pathKind/$pathUser/$pathPass/$id.$extension"
+                channels.add(TVChannel(
+                    name = title,
+                    address = address,
+                    category = kind,
+                    logo = item.optString("stream_icon"),
+                    group = categoryName.ifBlank { kind },
+                    epgId = item.optString("epg_channel_id")
+                ))
+            }
+        }
+        // La TV en directo es el contenido principal: si falla, mostramos el error concreto.
+        // VOD y series son complementarios y no deben impedir que aparezcan los canales.
+        addStreams("get_live_streams", liveCategories, "TV EN DIRECTO", required = true)
+        addStreams("get_vod_streams", vodCategories, "PELÍCULAS", required = false)
+        val seriesItems = runCatching { requestJson("get_series") }.getOrDefault(org.json.JSONArray())
+        for (i in 0 until seriesItems.length()) {
+            val item = seriesItems.optJSONObject(i) ?: continue
+            val id = item.optString("series_id")
+            if (id.isBlank()) continue
+            channels.add(TVChannel(
+                name = item.optString("name").ifBlank { "Serie $id" },
+                address = "xtream-series://$id",
+                category = "SERIES",
+                logo = item.optString("cover"),
+                group = seriesCategories[item.optString("category_id")].orEmpty().ifBlank { "SERIES" },
+                epgId = id
+            ))
+        }
+        if (channels.isEmpty()) error("La API Xtream no devolvió canales en directo. Comprueba el servidor y los permisos de la cuenta.")
+        channels
+    } finally {
+        client.connectionPool.evictAll()
+        client.dispatcher.executorService.shutdown()
+    }
+}
+
+
+private suspend fun downloadXtreamSeriesEpisodes(
+    server: String,
+    username: String,
+    password: String,
+    seriesId: String
+): List<TVChannel> = withContext(Dispatchers.IO) {
+    require(server.isNotBlank() && username.isNotBlank() && password.isNotBlank() && seriesId.isNotBlank()) {
+        "Faltan datos para consultar los episodios"
+    }
+    val base = server.trim().trimEnd('/')
+    val apiEndpoint = if (base.endsWith("/player_api.php", true)) base else "$base/player_api.php"
+    val encodedUser = java.net.URLEncoder.encode(username, "UTF-8")
+    val encodedPass = java.net.URLEncoder.encode(password, "UTF-8")
+    val encodedSeriesId = java.net.URLEncoder.encode(seriesId, "UTF-8")
+    val client = okhttp3.OkHttpClient.Builder()
+        .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(45, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .build()
+    try {
+        val request = okhttp3.Request.Builder()
+            .url("$apiEndpoint?username=$encodedUser&password=$encodedPass&action=get_series_info&series_id=$encodedSeriesId")
+            .get()
+            .header("User-Agent", "TiviMate/4.7.0 (Android 13)")
+            .header("Accept", "application/json, text/plain, */*")
+            .header("Accept-Encoding", "identity")
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("El proveedor respondió HTTP ${response.code} al consultar la serie")
+            val body = response.body?.string().orEmpty()
+            if (body.isBlank()) error("El proveedor devolvió los episodios vacíos")
+            val json = JSONObject(body)
+            val episodes = json.optJSONObject("episodes")
+                ?: error("El proveedor no devolvió temporadas para esta serie")
+            val result = mutableListOf<TVChannel>()
+            val seasonKeys = episodes.keys().asSequence().toList().sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
+            for (seasonKey in seasonKeys) {
+                val seasonEpisodes = episodes.optJSONArray(seasonKey) ?: continue
+                for (index in 0 until seasonEpisodes.length()) {
+                    val episode = seasonEpisodes.optJSONObject(index) ?: continue
+                    val episodeId = episode.optString("id")
+                    if (episodeId.isBlank()) continue
+                    val extension = episode.optString("container_extension").ifBlank { "mp4" }
+                    val episodeNumber = episode.optString("episode_num").ifBlank { (index + 1).toString() }
+                    val title = episode.optString("title").ifBlank { "Episodio $episodeNumber" }
+                    val seasonName = "TEMPORADA ${seasonKey.toIntOrNull() ?: seasonKey}"
+                    val address = "$base/series/$encodedUser/$encodedPass/$episodeId.$extension"
+                    result.add(TVChannel(
+                        name = "E$episodeNumber · $title",
+                        address = address,
+                        category = "SERIES",
+                        logo = episode.optJSONObject("info")?.optString("movie_image").orEmpty(),
+                        group = seasonName,
+                        epgId = episodeId
+                    ))
+                }
+            }
+            result
+        }
+    } finally {
+        client.connectionPool.evictAll()
+        client.dispatcher.executorService.shutdown()
+    }
+}
+
+private suspend fun downloadM3U(url: String, deviceId: String, deviceKey: String, androidId: String, playlistType: String = "m3u", xtreamServer: String = "", xtreamUsername: String = "", xtreamPassword: String = ""): List<TVChannel> {
+    if (playlistType.equals("xtream", ignoreCase = true)) {
+        return downloadXtream(xtreamServer, xtreamUsername, xtreamPassword)
+    }
     return withContext(Dispatchers.IO) {
         val requestedUrl = url.trim()
         require(requestedUrl.isNotBlank()) { "La URL de la lista está vacía" }
@@ -2842,7 +3074,7 @@ private suspend fun syncDevice(
             val returnedKey = json.optString("device_key")
             require(returnedId.isNotBlank() && returnedKey.isNotBlank()) { "El servidor no devolvió los códigos del dispositivo" }
 
-            DeviceSyncResult(name, playlist, epg, returnedId, returnedKey, playlists = syncedPlaylists)
+            DeviceSyncResult(name, playlist, epg, returnedId, returnedKey, playlists = syncedPlaylists, playlistType = json.optString("playlist_type", "m3u"), xtreamServer = json.optString("xtream_server"), xtreamUsername = json.optString("xtream_username"), xtreamPassword = json.optString("xtream_password"))
         } finally {
             connection.disconnect()
         }
