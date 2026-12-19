@@ -230,6 +230,8 @@ fun AndaluciaTV() {
     var channels by remember {
         mutableStateOf<List<TVChannel>>(emptyList())
     }
+    var activeSeriesName by rememberSaveable { mutableStateOf("") }
+    var seriesEpisodes by remember { mutableStateOf<List<TVChannel>>(emptyList()) }
     // Caché en memoria para cambiar entre listas ya descargadas sin esperar otra descarga.
     val playlistCache = remember { mutableMapOf<String, List<TVChannel>>() }
     fun readHistory(key: String) = runCatching {
@@ -304,8 +306,14 @@ fun AndaluciaTV() {
         showExitButton = true
     }
 
+    // Atrás desde los episodios vuelve al catálogo de series.
+    BackHandler(enabled = activeSeriesName.isNotBlank() && !fullscreen) {
+        activeSeriesName = ""
+        seriesEpisodes = emptyList()
+    }
+
     // Atrás en la aplicación: vuelve a INICIO; solo allí pregunta antes de salir.
-    BackHandler(enabled = !fullscreen) {
+    BackHandler(enabled = !fullscreen && activeSeriesName.isBlank()) {
         if (currentSection != "INICIO") {
             currentSection = "INICIO"
         } else {
@@ -798,23 +806,84 @@ fun AndaluciaTV() {
                             onFavorite = { channel -> toggleFavorite(channel) }
                         )
 
-                        "SERIES" -> ChannelScreen(
-                            title = "SERIES",
-                            channels = series,
-                            selectedChannel = selectedChannel,
-                            favorites = favorites,
-                            exoPlayer = exoPlayer,
-                            fullscreen = fullscreen,
-                            onFullscreen = {
-                                showExitButton = true
-                                fullscreen = true
-                            },
-                            onSelect = { channel ->
-                                selectedChannel = channel
-                                recordContentHistory(channel, "series_history", { seriesHistory = it }, seriesHistory)
-                            },
-                            onFavorite = { channel -> toggleFavorite(channel) }
-                        )
+                        "SERIES" -> {
+                            if (activeSeriesName.isBlank()) {
+                                ChannelScreen(
+                                    title = "SERIES",
+                                    channels = series,
+                                    selectedChannel = selectedChannel,
+                                    favorites = favorites,
+                                    exoPlayer = exoPlayer,
+                                    fullscreen = fullscreen,
+                                    onFullscreen = {
+                                        showExitButton = true
+                                        fullscreen = true
+                                    },
+                                    onSelect = { channel ->
+                                        if (channel.address.startsWith("xtream-series://")) {
+                                            scope.launch {
+                                                loading = true
+                                                message = "Cargando episodios de ${channel.name}..."
+                                                try {
+                                                    seriesEpisodes = downloadXtreamSeriesEpisodes(
+                                                        xtreamServer, xtreamUsername, xtreamPassword,
+                                                        channel.address.substringAfter("xtream-series://")
+                                                    )
+                                                    if (seriesEpisodes.isEmpty()) {
+                                                        message = "Esta serie todavía no tiene episodios disponibles."
+                                                    } else {
+                                                        activeSeriesName = channel.name
+                                                        message = "${seriesEpisodes.size} episodios disponibles."
+                                                    }
+                                                } catch (e: Exception) {
+                                                    message = "No se pudieron cargar los episodios: ${e.message}"
+                                                } finally {
+                                                    loading = false
+                                                }
+                                            }
+                                        } else {
+                                            selectedChannel = channel
+                                            recordContentHistory(channel, "series_history", { seriesHistory = it }, seriesHistory)
+                                        }
+                                    },
+                                    onFavorite = { channel -> toggleFavorite(channel) }
+                                )
+                            } else {
+                                Column(Modifier.fillMaxSize()) {
+                                    Text(
+                                        "‹ VOLVER A SERIES",
+                                        color = RedLight,
+                                        modifier = Modifier.clickable {
+                                            activeSeriesName = ""
+                                            seriesEpisodes = emptyList()
+                                        }.padding(bottom = 10.dp),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp
+                                    )
+                                    Text(activeSeriesName, color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.height(8.dp))
+                                    Box(Modifier.weight(1f)) {
+                                        ChannelScreen(
+                                            title = "EPISODIOS",
+                                            channels = seriesEpisodes,
+                                            selectedChannel = selectedChannel,
+                                            favorites = favorites,
+                                            exoPlayer = exoPlayer,
+                                            fullscreen = fullscreen,
+                                            onFullscreen = {
+                                                showExitButton = true
+                                                fullscreen = true
+                                            },
+                                            onSelect = { episode ->
+                                                selectedChannel = episode
+                                                recordContentHistory(episode, "series_history", { seriesHistory = it }, seriesHistory)
+                                            },
+                                            onFavorite = { episode -> toggleFavorite(episode) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
 
                         "DEPORTES" -> ChannelScreen(
                             title = "DEPORTES",
@@ -2311,6 +2380,7 @@ private suspend fun downloadXtream(server: String, username: String, password: S
         requestJson()
         val liveCategories = categories("get_live_categories")
         val vodCategories = categories("get_vod_categories")
+        val seriesCategories = categories("get_series_categories")
         val channels = mutableListOf<TVChannel>()
         fun addStreams(action: String, categoryMap: Map<String, String>, kind: String) {
             val streams = requestJson(action)
@@ -2337,8 +2407,90 @@ private suspend fun downloadXtream(server: String, username: String, password: S
         }
         addStreams("get_live_streams", liveCategories, "TV EN DIRECTO")
         addStreams("get_vod_streams", vodCategories, "PELÍCULAS")
-        if (channels.isEmpty()) error("La API Xtream respondió correctamente, pero no devolvió canales ni películas")
+        val seriesItems = requestJson("get_series")
+        for (i in 0 until seriesItems.length()) {
+            val item = seriesItems.optJSONObject(i) ?: continue
+            val id = item.optString("series_id")
+            if (id.isBlank()) continue
+            channels.add(TVChannel(
+                name = item.optString("name").ifBlank { "Serie $id" },
+                address = "xtream-series://$id",
+                category = "SERIES",
+                logo = item.optString("cover"),
+                group = seriesCategories[item.optString("category_id")].orEmpty().ifBlank { "SERIES" },
+                epgId = id
+            ))
+        }
+        if (channels.isEmpty()) error("La API Xtream respondió correctamente, pero no devolvió canales, películas ni series")
         channels
+    } finally {
+        client.connectionPool.evictAll()
+        client.dispatcher.executorService.shutdown()
+    }
+}
+
+
+private suspend fun downloadXtreamSeriesEpisodes(
+    server: String,
+    username: String,
+    password: String,
+    seriesId: String
+): List<TVChannel> = withContext(Dispatchers.IO) {
+    require(server.isNotBlank() && username.isNotBlank() && password.isNotBlank() && seriesId.isNotBlank()) {
+        "Faltan datos para consultar los episodios"
+    }
+    val base = server.trim().trimEnd('/')
+    val apiEndpoint = if (base.endsWith("/player_api.php", true)) base else "$base/player_api.php"
+    val encodedUser = java.net.URLEncoder.encode(username, "UTF-8")
+    val encodedPass = java.net.URLEncoder.encode(password, "UTF-8")
+    val encodedSeriesId = java.net.URLEncoder.encode(seriesId, "UTF-8")
+    val client = okhttp3.OkHttpClient.Builder()
+        .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(45, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .build()
+    try {
+        val request = okhttp3.Request.Builder()
+            .url("$apiEndpoint?username=$encodedUser&password=$encodedPass&action=get_series_info&series_id=$encodedSeriesId")
+            .get()
+            .header("User-Agent", "TiviMate/4.7.0 (Android 13)")
+            .header("Accept", "application/json, text/plain, */*")
+            .header("Accept-Encoding", "identity")
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("El proveedor respondió HTTP ${response.code} al consultar la serie")
+            val body = response.body?.string().orEmpty()
+            if (body.isBlank()) error("El proveedor devolvió los episodios vacíos")
+            val json = JSONObject(body)
+            val episodes = json.optJSONObject("episodes")
+                ?: error("El proveedor no devolvió temporadas para esta serie")
+            val result = mutableListOf<TVChannel>()
+            val seasonKeys = episodes.keys().asSequence().toList().sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
+            for (seasonKey in seasonKeys) {
+                val seasonEpisodes = episodes.optJSONArray(seasonKey) ?: continue
+                for (index in 0 until seasonEpisodes.length()) {
+                    val episode = seasonEpisodes.optJSONObject(index) ?: continue
+                    val episodeId = episode.optString("id")
+                    if (episodeId.isBlank()) continue
+                    val extension = episode.optString("container_extension").ifBlank { "mp4" }
+                    val episodeNumber = episode.optString("episode_num").ifBlank { (index + 1).toString() }
+                    val title = episode.optString("title").ifBlank { "Episodio $episodeNumber" }
+                    val seasonName = "TEMPORADA ${seasonKey.toIntOrNull() ?: seasonKey}"
+                    val address = "$base/series/$encodedUser/$encodedPass/$episodeId.$extension"
+                    result.add(TVChannel(
+                        name = "E$episodeNumber · $title",
+                        address = address,
+                        category = "SERIES",
+                        logo = episode.optJSONObject("info")?.optString("movie_image").orEmpty(),
+                        group = seasonName,
+                        epgId = episodeId
+                    ))
+                }
+            }
+            result.sortedWith(compareBy<TVChannel>({ it.group }, { it.name }))
+        }
     } finally {
         client.connectionPool.evictAll()
         client.dispatcher.executorService.shutdown()
