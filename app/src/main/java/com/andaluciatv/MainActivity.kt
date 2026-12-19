@@ -2329,9 +2329,12 @@ private suspend fun downloadXtream(server: String, username: String, password: S
         "Faltan los datos Xtream de la lista asignada"
     }
     val base = server.trim().trimEnd('/')
-    val apiEndpoint = if (base.endsWith("/player_api.php", true)) base else "$base/player_api.php"
+        .removeSuffix("/player_api.php").removeSuffix("/get.php").trimEnd('/')
+    val apiEndpoint = "$base/player_api.php"
     val encodedUser = java.net.URLEncoder.encode(username, "UTF-8")
     val encodedPass = java.net.URLEncoder.encode(password, "UTF-8")
+    val pathUser = encodedUser.replace("+", "%20")
+    val pathPass = encodedPass.replace("+", "%20")
     val client = okhttp3.OkHttpClient.Builder()
         .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
         .readTimeout(45, java.util.concurrent.TimeUnit.SECONDS)
@@ -2383,8 +2386,13 @@ private suspend fun downloadXtream(server: String, username: String, password: S
         val vodCategories = categories("get_vod_categories")
         val seriesCategories = categories("get_series_categories")
         val channels = mutableListOf<TVChannel>()
-        fun addStreams(action: String, categoryMap: Map<String, String>, kind: String) {
-            val streams = requestJson(action)
+        fun addStreams(action: String, categoryMap: Map<String, String>, kind: String, required: Boolean) {
+            val streams = try {
+                requestJson(action)
+            } catch (error: Exception) {
+                if (required) throw IllegalStateException("No se pudieron cargar los canales en directo: ${error.message}", error)
+                return
+            }
             for (i in 0 until streams.length()) {
                 val item = streams.optJSONObject(i) ?: continue
                 val id = item.optString("stream_id")
@@ -2395,7 +2403,7 @@ private suspend fun downloadXtream(server: String, username: String, password: S
                     if (kind == "PELÍCULAS") "mp4" else "ts"
                 }
                 val pathKind = if (kind == "PELÍCULAS") "movie" else "live"
-                val address = "$base/$pathKind/$encodedUser/$encodedPass/$id.$extension"
+                val address = "$base/$pathKind/$pathUser/$pathPass/$id.$extension"
                 channels.add(TVChannel(
                     name = title,
                     address = address,
@@ -2406,9 +2414,11 @@ private suspend fun downloadXtream(server: String, username: String, password: S
                 ))
             }
         }
-        addStreams("get_live_streams", liveCategories, "TV EN DIRECTO")
-        addStreams("get_vod_streams", vodCategories, "PELÍCULAS")
-        val seriesItems = requestJson("get_series")
+        // La TV en directo es el contenido principal: si falla, mostramos el error concreto.
+        // VOD y series son complementarios y no deben impedir que aparezcan los canales.
+        addStreams("get_live_streams", liveCategories, "TV EN DIRECTO", required = true)
+        addStreams("get_vod_streams", vodCategories, "PELÍCULAS", required = false)
+        val seriesItems = runCatching { requestJson("get_series") }.getOrDefault(org.json.JSONArray())
         for (i in 0 until seriesItems.length()) {
             val item = seriesItems.optJSONObject(i) ?: continue
             val id = item.optString("series_id")
@@ -2422,7 +2432,7 @@ private suspend fun downloadXtream(server: String, username: String, password: S
                 epgId = id
             ))
         }
-        if (channels.isEmpty()) error("La API Xtream respondió correctamente, pero no devolvió canales, películas ni series")
+        if (channels.isEmpty()) error("La API Xtream no devolvió canales en directo. Comprueba el servidor y los permisos de la cuenta.")
         channels
     } finally {
         client.connectionPool.evictAll()
