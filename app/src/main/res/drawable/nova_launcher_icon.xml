@@ -1,0 +1,38 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Compact TV/play mark only; no NOVA lettering. All artwork stays within the adaptive-icon safe zone. -->
+    <path
+        android:strokeColor="#2F80ED"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M45,31 L39,25 M63,31 L69,25" />
+    <path
+        android:fillColor="#EAF3FF"
+        android:strokeColor="#17365D"
+        android:strokeWidth="3"
+        android:pathData="M25,36 Q25,32 30,32 H78 Q83,32 83,37 V69 Q83,74 78,74 H30 Q25,74 25,69 Z" />
+    <path
+        android:fillColor="#DCEBFF"
+        android:strokeColor="#2F80ED"
+        android:strokeWidth="2"
+        android:pathData="M31,39 H77 V67 H31 Z" />
+    <path
+        android:fillColor="#2F80ED"
+        android:pathData="M47,42 L66,53 L47,64 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50,46 L61,53 L50,60 Z" />
+    <path
+        android:strokeColor="#17365D"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M40,80 H68" />
+    <path
+        android:strokeColor="#2F80ED"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M46,85 H62" />
+</vector>
