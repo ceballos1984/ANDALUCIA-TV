@@ -1372,8 +1372,8 @@ private fun ChannelScreen(
     var editingFolder by remember { mutableStateOf<String?>(null) }
     var folderNameDraft by remember { mutableStateOf("") }
 
-    val folders = remember(channels, title) {
-        channels.groupBy { channel ->
+    val folders = remember(channels, title, favorites) {
+        val grouped = channels.groupBy { channel ->
             channel.group.trim().ifBlank {
                 if (title == "DEPORTES") {
                     val text = (channel.name + " " + channel.address).lowercase(Locale.ROOT)
@@ -1386,6 +1386,14 @@ private fun ChannelScreen(
                 } else "OTROS CANALES"
             }
         }.toList()
+
+        if (title == "TV EN DIRECTO") {
+            listOf(
+                "★ FAVORITOS" to channels.filter { favorites.contains(favoriteChannelKey(it)) }
+            ) + grouped
+        } else {
+            grouped
+        }
     }
 
     val visibleChannels =
