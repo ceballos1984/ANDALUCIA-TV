@@ -1508,7 +1508,7 @@ private fun ChannelScreen(
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
                 )
-                Text(folderNames[selectedFolder] ?: selectedFolder.orEmpty(), color = Muted, fontSize = 13.sp)
+                Text(selectedFolder.orEmpty(), color = Muted, fontSize = 13.sp)
             }
 
             Spacer(Modifier.height(12.dp))
