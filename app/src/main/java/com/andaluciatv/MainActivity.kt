@@ -1239,7 +1239,7 @@ private fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                    painter = painterResource(id = R.drawable.nova_logo),
                     contentDescription = "Logo de NOVA TELEVISIÓN",
                     modifier = Modifier.size(if (wide) 50.dp else 42.dp)
                 )
