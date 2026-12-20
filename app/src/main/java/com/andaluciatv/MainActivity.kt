@@ -1397,7 +1397,6 @@ private fun ChannelScreen(
     BackHandler(enabled = showFolders && selectedFolder != null && !fullscreen) {
         selectedFolder = null
     }
-    var editingFolder by remember { mutableStateOf<String?>(null) }
     var folderNameDraft by remember { mutableStateOf("") }
     var showCreateFolder by remember { mutableStateOf(false) }
     var assigningChannel by remember { mutableStateOf<TVChannel?>(null) }
@@ -1436,37 +1435,6 @@ private fun ChannelScreen(
         } else {
             channels
         }
-
-    if (editingFolder != null) {
-        AlertDialog(
-            onDismissRequest = { editingFolder = null },
-            containerColor = Panel,
-            title = { Text("RENOMBRAR CARPETA", color = White, fontWeight = FontWeight.Bold) },
-            text = {
-                OutlinedTextField(
-                    value = folderNameDraft,
-                    onValueChange = { folderNameDraft = it },
-                    label = { Text("Nuevo nombre") },
-                    singleLine = true
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val original = editingFolder
-                    val renamed = folderNameDraft.trim()
-                    if (original != null && renamed.isNotBlank()) onRenameFolder(original, renamed)
-                    editingFolder = null
-                }, enabled = folderNameDraft.isNotBlank()) {
-                    Text("GUARDAR", color = RedLight)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { editingFolder = null }) {
-                    Text("CANCELAR", color = Muted)
-                }
-            }
-        )
-    }
 
     if (showCreateFolder) {
         AlertDialog(
@@ -1563,7 +1531,7 @@ private fun ChannelScreen(
                                     .padding(15.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(folderNames[folder.first] ?: folder.first, color = White, modifier = Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text(folder.first, color = White, modifier = Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                 Spacer(Modifier.width(10.dp))
                                 Text("${folder.second.size}", color = RedLight, fontSize = 13.sp)
 
