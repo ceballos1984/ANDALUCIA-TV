@@ -121,13 +121,14 @@ private const val PLAYLIST_PROXY_URL =
 private const val SURFSHARK_PACKAGE =
     "com.surfshark.vpnclient.android"
 
-private val Red = Color(0xFFB50924)
-private val RedLight = Color(0xFFE24A60)
-private val Dark = Color(0xFF080808)
-private val Panel = Color(0xFF191919)
-private val PanelSelected = Color(0xFF202020)
-private val White = Color.White
-private val Muted = Color(0xFFBDBDBD)
+// NOVA light blue/white palette shared by every internal screen.
+private val Red = Color(0xFF2878D0)
+private val RedLight = Color(0xFF2F80ED)
+private val Dark = Color(0xFFF4F8FD)
+private val Panel = Color(0xFFFFFFFF)
+private val PanelSelected = Color(0xFFEAF3FF)
+private val White = Color(0xFF17365D)
+private val Muted = Color(0xFF58708F)
 
 class MainActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
@@ -3231,46 +3232,3 @@ private suspend fun syncDevice(
                 if (isEmpty() && playlist.isNotBlank()) add(SavedPlaylist(name.ifBlank { "Lista principal" }, playlist))
             }
             require(playlist.isNotBlank()) { "No hay una lista principal asignada" }
-            val returnedId = json.optString("device_id")
-            val returnedKey = json.optString("device_key")
-            require(returnedId.isNotBlank() && returnedKey.isNotBlank()) { "El servidor no devolvió los códigos del dispositivo" }
-
-            DeviceSyncResult(name, playlist, epg, returnedId, returnedKey, playlists = syncedPlaylists, playlistType = json.optString("playlist_type", "m3u"), xtreamServer = json.optString("xtream_server"), xtreamUsername = json.optString("xtream_username"), xtreamPassword = json.optString("xtream_password"))
-        } finally {
-            connection.disconnect()
-        }
-    }
-}
-
-private fun isVpnActive(context: Context): Boolean {
-    val manager = context.getSystemService(
-        Context.CONNECTIVITY_SERVICE
-    ) as ConnectivityManager
-
-    val network = manager.activeNetwork ?: return false
-    val capabilities = manager.getNetworkCapabilities(network) ?: return false
-
-    return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
-}
-
-@Composable
-private fun SidebarNavigationItem(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Text(
-        text = text,
-        color = White,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                if (selected) PanelSelected else Color.Transparent,
-                RoundedCornerShape(10.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        fontSize = 14.sp,
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-    )
-}
