@@ -77,6 +77,14 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 
+data class ChannelCatalog(
+    val all: List<TVChannel>,
+    val movies: List<TVChannel>,
+    val series: List<TVChannel>,
+    val sports: List<TVChannel>,
+    val live: List<TVChannel>
+)
+
 data class SavedPlaylist(val name: String, val url: String)
 data class DeviceSyncResult(val name: String, val url: String, val epg: String, val deviceId: String = "", val deviceKey: String = "", val pairingPending: Boolean = false, val playlists: List<SavedPlaylist> = emptyList(), val playlistType: String = "m3u", val xtreamServer: String = "", val xtreamUsername: String = "", val xtreamPassword: String = "")
 
@@ -727,17 +735,29 @@ fun AndaluciaTV() {
         if (currentSection == "CUENTA" && deviceId.isBlank()) syncPlaylist()
     }
 
-    val orderedChannels = if (sortChannels) channels.sortedBy { it.name.lowercase(Locale.ROOT) } else channels
-    // TV en directo conserva también los canales deportivos: así sus carpetas M3U
-    // siguen visibles en TV y, además, aparecen agrupadas en la sección DEPORTES.
-    val movies = orderedChannels.filter { it.category == "PELÍCULAS" }
-    val series = orderedChannels.filter { it.category == "SERIES" }
-    val sports = orderedChannels.filter {
-        it.category == "DEPORTES" || classifyContent(it.group, it.name, it.address) == "DEPORTES"
+    // Preparar catálogos grandes fuera del hilo principal para evitar ANR al arrancar.
+    val catalog by produceState(
+        initialValue = ChannelCatalog(emptyList(), emptyList(), emptyList(), emptyList(), emptyList()),
+        channels, sortChannels
+    ) {
+        value = withContext(Dispatchers.Default) {
+            val ordered = if (sortChannels) channels.sortedBy { it.name.lowercase(Locale.ROOT) } else channels
+            ChannelCatalog(
+                all = ordered,
+                movies = ordered.filter { it.category == "PELÍCULAS" },
+                series = ordered.filter { it.category == "SERIES" },
+                sports = ordered.filter {
+                    it.category == "DEPORTES" || classifyContent(it.group, it.name, it.address) == "DEPORTES"
+                },
+                live = ordered.filter { it.category != "PELÍCULAS" && it.category != "SERIES" }
+            )
+        }
     }
-    val liveChannels = orderedChannels.filter {
-        it.category != "PELÍCULAS" && it.category != "SERIES"
-    }
+    val orderedChannels = catalog.all
+    val movies = catalog.movies
+    val series = catalog.series
+    val sports = catalog.sports
+    val liveChannels = catalog.live
 
     Box(
         modifier = Modifier
