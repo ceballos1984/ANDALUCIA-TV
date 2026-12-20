@@ -11,8 +11,6 @@ import android.provider.Settings as AndroidSettings
 import android.util.Xml
 import android.view.View
 import android.view.WindowManager
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -79,14 +77,6 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.zip.GZIPInputStream
 
-data class ChannelCatalog(
-    val all: List<TVChannel>,
-    val movies: List<TVChannel>,
-    val series: List<TVChannel>,
-    val sports: List<TVChannel>,
-    val live: List<TVChannel>
-)
-
 data class SavedPlaylist(val name: String, val url: String)
 data class DeviceSyncResult(val name: String, val url: String, val epg: String, val deviceId: String = "", val deviceKey: String = "", val pairingPending: Boolean = false, val playlists: List<SavedPlaylist> = emptyList(), val playlistType: String = "m3u", val xtreamServer: String = "", val xtreamUsername: String = "", val xtreamPassword: String = "")
 
@@ -142,22 +132,13 @@ private val Muted = Color(0xFFBDBDBD)
 class MainActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
     private fun hideSystemBars() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.let { controller ->
-                controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
-                controller.systemBarsBehavior =
-                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-        } else {
-            window.decorView.systemUiVisibility =
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                View.SYSTEM_UI_FLAG_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-        }
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -539,7 +520,7 @@ fun AndaluciaTV() {
         message = "Lista eliminada."
     }
 
-    fun loadPlaylist(url: String, forceRefresh: Boolean = false, openAfterLoad: Boolean = false) {
+    fun loadPlaylist(url: String, forceRefresh: Boolean = false) {
         // No borrar la lista visible: primero recuperamos la caché local.
         // Así, al reabrir la app, el usuario ve sus canales sin esperar la red.
         if (url == playlistUrl && channels.isNotEmpty() && !forceRefresh) {
@@ -637,9 +618,6 @@ fun AndaluciaTV() {
                 } else {
                     "Lista cargada: ${result.size} contenidos"
                 }
-                if (openAfterLoad && result.isNotEmpty()) {
-                    currentSection = "TV EN DIRECTO"
-                }
 
                 epgPrograms = emptyMap()
                 epgLoading = false
@@ -724,11 +702,7 @@ fun AndaluciaTV() {
                     val samePlaylistAlreadyLoaded = assignedUrl == previousPlaylistUrl &&
                         (channels.isNotEmpty() || wasLoadingSameList)
                     if (!samePlaylistAlreadyLoaded || forceRefresh) {
-                        loadPlaylist(
-                            assignedUrl,
-                            forceRefresh = forceRefresh,
-                            openAfterLoad = !forceRefresh
-                        )
+                        loadPlaylist(assignedUrl, forceRefresh = forceRefresh)
                     }
                 }
             } catch (e: Exception) {
@@ -742,7 +716,7 @@ fun AndaluciaTV() {
     // Después sincronizar la asignación sin volver a cargar la misma lista si ya está disponible.
     LaunchedEffect(Unit) {
         if (playlistUrl.isNotBlank()) {
-            loadPlaylist(playlistUrl, openAfterLoad = true)
+            loadPlaylist(playlistUrl)
         }
         if (deviceId.isNotBlank() && deviceKey.isNotBlank()) {
             syncPlaylist(forceRefresh = false)
@@ -753,29 +727,17 @@ fun AndaluciaTV() {
         if (currentSection == "CUENTA" && deviceId.isBlank()) syncPlaylist()
     }
 
-    // Preparar catálogos grandes fuera del hilo principal para evitar ANR al arrancar.
-    val catalog by produceState(
-        initialValue = ChannelCatalog(emptyList(), emptyList(), emptyList(), emptyList(), emptyList()),
-        channels, sortChannels
-    ) {
-        value = withContext(Dispatchers.Default) {
-            val ordered = if (sortChannels) channels.sortedBy { it.name.lowercase(Locale.ROOT) } else channels
-            ChannelCatalog(
-                all = ordered,
-                movies = ordered.filter { it.category == "PELÍCULAS" },
-                series = ordered.filter { it.category == "SERIES" },
-                sports = ordered.filter {
-                    it.category == "DEPORTES" || classifyContent(it.group, it.name, it.address) == "DEPORTES"
-                },
-                live = ordered.filter { it.category != "PELÍCULAS" && it.category != "SERIES" }
-            )
-        }
+    val orderedChannels = if (sortChannels) channels.sortedBy { it.name.lowercase(Locale.ROOT) } else channels
+    // TV en directo conserva también los canales deportivos: así sus carpetas M3U
+    // siguen visibles en TV y, además, aparecen agrupadas en la sección DEPORTES.
+    val movies = orderedChannels.filter { it.category == "PELÍCULAS" }
+    val series = orderedChannels.filter { it.category == "SERIES" }
+    val sports = orderedChannels.filter {
+        it.category == "DEPORTES" || classifyContent(it.group, it.name, it.address) == "DEPORTES"
     }
-    val orderedChannels = catalog.all
-    val movies = catalog.movies
-    val series = catalog.series
-    val sports = catalog.sports
-    val liveChannels = catalog.live
+    val liveChannels = orderedChannels.filter {
+        it.category != "PELÍCULAS" && it.category != "SERIES"
+    }
 
     Box(
         modifier = Modifier
@@ -1408,7 +1370,7 @@ private fun ChannelScreen(
                     }
                 } else "OTROS CANALES"
             }
-        }.toList() // Mantener el orden de aparición que entrega el proveedor.
+        }.toList().sortedBy { it.first.lowercase(Locale.ROOT) }
     }
 
     val visibleChannels =
