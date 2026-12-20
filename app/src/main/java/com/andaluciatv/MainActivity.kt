@@ -2353,8 +2353,27 @@ private suspend fun downloadXtream(server: String, username: String, password: S
             .header("Accept-Encoding", "identity")
             .build()
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) error("La API Xtream respondió HTTP ${response.code}")
             val body = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                // Diagnóstico acotado: nunca mostrar URL completa ni parámetros de acceso.
+                val safeBody = body
+                    .replace(username, "[usuario oculto]")
+                    .replace(password, "[clave oculta]")
+                    .replace(encodedUser, "[usuario oculto]")
+                    .replace(encodedPass, "[clave oculta]")
+                    .replace(Regex("(?i)(username|password)=([^&\\s\\\"'<>]+)"), "$1=[oculto]")
+                    .replace(Regex("[\\r\\n\\t]+"), " ")
+                    .take(240)
+                val contentType = response.header("Content-Type").orEmpty().take(80)
+                val serverHeader = response.header("Server").orEmpty().take(80)
+                val detail = listOf(
+                    "HTTP ${response.code}",
+                    if (contentType.isNotBlank()) "tipo=$contentType" else "",
+                    if (serverHeader.isNotBlank()) "servidor=$serverHeader" else "",
+                    if (safeBody.isNotBlank()) "respuesta=$safeBody" else ""
+                ).filter { it.isNotBlank() }.joinToString("; ")
+                error("La API Xtream rechazó la petición: $detail")
+            }
             if (body.isBlank()) error("La API Xtream devolvió una respuesta vacía")
             val trimmed = body.trimStart()
             if (trimmed.startsWith("[")) return org.json.JSONArray(body)
