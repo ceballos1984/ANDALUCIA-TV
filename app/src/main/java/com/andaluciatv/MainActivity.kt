@@ -541,8 +541,10 @@ fun AndaluciaTV() {
                 // Guardar las listas en filesDir: cacheDir puede ser limpiado por Android.
                 val diskCacheFile = File(context.filesDir, "playlist_${url.hashCode()}.json")
                 val legacyCacheFile = File(context.cacheDir, "playlist_${url.hashCode()}.json")
-                val memoryCached = if (forceRefresh || playlistType.equals("xtream", ignoreCase = true)) null else playlistCache[url]
-                val diskCached = if (forceRefresh || memoryCached != null || playlistType.equals("xtream", ignoreCase = true)) null else withContext(Dispatchers.IO) {
+                // La caché local también se usa con Xtream: evita descargar miles de canales
+                // cada vez que se abre la app. Solo "Actualizar ahora" fuerza una descarga nueva.
+                val memoryCached = if (forceRefresh) null else playlistCache[url]
+                val diskCached = if (forceRefresh || memoryCached != null) null else withContext(Dispatchers.IO) {
                     runCatching {
                         val cacheSource = when {
                             diskCacheFile.exists() -> diskCacheFile
