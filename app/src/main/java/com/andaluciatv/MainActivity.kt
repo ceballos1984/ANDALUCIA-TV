@@ -520,13 +520,14 @@ fun AndaluciaTV() {
         message = "Lista eliminada."
     }
 
-    fun loadPlaylist(url: String, forceRefresh: Boolean = false) {
+    fun loadPlaylist(url: String, forceRefresh: Boolean = false, openAfterLoad: Boolean = false) {
         // No borrar la lista visible: primero recuperamos la caché local.
         // Así, al reabrir la app, el usuario ve sus canales sin esperar la red.
         if (url == playlistUrl && channels.isNotEmpty() && !forceRefresh) {
             selectedChannel = null
             fullscreen = false
             message = "Lista disponible"
+            if (openAfterLoad) currentSection = "TV EN DIRECTO"
             return
         }
         selectedChannel = null
@@ -588,6 +589,7 @@ fun AndaluciaTV() {
                 playlistCache[url] = result
 
                 channels = result
+                if (openAfterLoad && result.isNotEmpty()) currentSection = "TV EN DIRECTO"
                 selectedChannel = null
                 fullscreen = false
                 val listKey = favoriteListKey(playlistName, url)
@@ -659,7 +661,7 @@ fun AndaluciaTV() {
         }
     }
 
-    fun syncPlaylist(forceRefresh: Boolean = true) {
+    fun syncPlaylist(forceRefresh: Boolean = true, openAfterLoad: Boolean = false) {
         scope.launch {
             loading = true
             pairingReady = false
@@ -702,7 +704,7 @@ fun AndaluciaTV() {
                     val samePlaylistAlreadyLoaded = assignedUrl == previousPlaylistUrl &&
                         (channels.isNotEmpty() || wasLoadingSameList)
                     if (!samePlaylistAlreadyLoaded || forceRefresh) {
-                        loadPlaylist(assignedUrl, forceRefresh = forceRefresh)
+                        loadPlaylist(assignedUrl, forceRefresh = forceRefresh, openAfterLoad = openAfterLoad)
                     }
                 }
             } catch (e: Exception) {
@@ -716,10 +718,10 @@ fun AndaluciaTV() {
     // Después sincronizar la asignación sin volver a cargar la misma lista si ya está disponible.
     LaunchedEffect(Unit) {
         if (playlistUrl.isNotBlank()) {
-            loadPlaylist(playlistUrl)
+            loadPlaylist(playlistUrl, openAfterLoad = true)
         }
         if (deviceId.isNotBlank() && deviceKey.isNotBlank()) {
-            syncPlaylist(forceRefresh = false)
+            syncPlaylist(forceRefresh = false, openAfterLoad = true)
         }
     }
 
@@ -734,7 +736,7 @@ fun AndaluciaTV() {
         channels, sortChannels
     ) {
         value = withContext(Dispatchers.Default) {
-            val ordered = if (sortChannels) channels.sortedBy { it.name.lowercase(Locale.ROOT) } else channels
+            val ordered = channels
             ChannelCatalog(
                 all = ordered,
                 movies = ordered.filter { it.category == "PELÍCULAS" },
@@ -1383,7 +1385,7 @@ private fun ChannelScreen(
                     }
                 } else "OTROS CANALES"
             }
-        }.toList().sortedBy { it.first.lowercase(Locale.ROOT) }
+        }.toList()
     }
 
     val visibleChannels =
