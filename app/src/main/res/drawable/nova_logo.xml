@@ -1,0 +1,32 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="544dp"
+    android:viewportWidth="512"
+    android:viewportHeight="544">
+    <path android:fillColor="#000000" android:pathData="M0,0h512v544h-512z"/>
+    <!-- Neon orbit and television antennas -->
+    <path android:strokeColor="#064D12" android:strokeWidth="30" android:strokeLineCap="round" android:pathData="M28,318 C95,220 160,224 235,260 C316,298 389,251 477,206"/>
+    <path android:strokeColor="#18FF00" android:strokeWidth="12" android:strokeLineCap="round" android:pathData="M28,318 C95,220 160,224 235,260 C316,298 389,251 477,206"/>
+    <path android:strokeColor="#C7FF00" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M28,318 C95,220 160,224 235,260 C316,298 389,251 477,206"/>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="13" android:strokeLineCap="round" android:pathData="M220,125 L158,54 M292,125 L356,54"/>
+    <path android:strokeColor="#20FF00" android:strokeWidth="5" android:pathData="M220,125 L158,54 M292,125 L356,54"/>
+    <path android:fillColor="#101010" android:strokeColor="#20FF00" android:strokeWidth="8" android:pathData="M144,42a16,16 0,1 0,32 0a16,16 0,1 0,-32 0 M340,42a16,16 0,1 0,32 0a16,16 0,1 0,-32 0"/>
+    <!-- TV cabinet -->
+    <path android:fillColor="#090909" android:strokeColor="#063D0A" android:strokeWidth="24" android:pathData="M78,148 Q78,112 116,112 H396 Q434,112 434,150 V312 Q434,350 396,350 H116 Q78,350 78,312Z"/>
+    <path android:fillColor="#151515" android:strokeColor="#F4F7FF" android:strokeWidth="12" android:pathData="M78,148 Q78,112 116,112 H396 Q434,112 434,150 V312 Q434,350 396,350 H116 Q78,350 78,312Z"/>
+    <path android:fillColor="#050505" android:strokeColor="#20FF00" android:strokeWidth="5" android:pathData="M105,159 Q105,139 127,139 H385 Q407,139 407,161 V301 Q407,323 385,323 H127 Q105,323 105,301Z"/>
+    <path android:fillColor="#00F000" android:strokeColor="#D8FFD8" android:strokeWidth="7" android:pathData="M213,178 L316,232 L213,287Z"/>
+    <!-- NOVA lettering with metallic white faces -->
+    <path android:fillColor="#050505" android:strokeColor="#19FF00" android:strokeWidth="13" android:pathData="M20,365 L58,365 L81,426 L103,365 L143,365 L118,476 L78,476 L59,420 L40,476 L0,476Z"/>
+    <path android:fillColor="#EAF0FA" android:strokeColor="#050505" android:strokeWidth="8" android:pathData="M20,365 L58,365 L81,426 L103,365 L143,365 L118,476 L78,476 L59,420 L40,476 L0,476Z"/>
+    <path android:fillColor="#050505" android:strokeColor="#19FF00" android:strokeWidth="13" android:pathData="M148,420 C148,383 176,358 213,358 C252,358 278,382 278,420 C278,458 251,483 213,483 C175,483 148,458 148,420Z"/>
+    <path android:fillColor="#EAF0FA" android:strokeColor="#050505" android:strokeWidth="8" android:pathData="M148,420 C148,383 176,358 213,358 C252,358 278,382 278,420 C278,458 251,483 213,483 C175,483 148,458 148,420Z"/>
+    <path android:fillColor="#000000" android:pathData="M185,420 C185,401 196,390 213,390 C231,390 242,402 242,420 C242,439 230,451 213,451 C196,451 185,439 185,420Z"/>
+    <path android:fillColor="#050505" android:strokeColor="#19FF00" android:strokeWidth="13" android:pathData="M278,365 L320,365 L343,430 L366,365 L408,365 L365,476 L323,476Z"/>
+    <path android:fillColor="#EAF0FA" android:strokeColor="#050505" android:strokeWidth="8" android:pathData="M278,365 L320,365 L343,430 L366,365 L408,365 L365,476 L323,476Z"/>
+    <path android:fillColor="#050505" android:strokeColor="#19FF00" android:strokeWidth="13" android:pathData="M390,476 L430,365 L474,365 L512,476 L468,476 L461,454 L420,454 L413,476Z"/>
+    <path android:fillColor="#EAF0FA" android:strokeColor="#050505" android:strokeWidth="8" android:pathData="M390,476 L430,365 L474,365 L512,476 L468,476 L461,454 L420,454 L413,476Z"/>
+    <!-- Subtitle plaque -->
+    <path android:fillColor="#050505" android:strokeColor="#20FF00" android:strokeWidth="6" android:pathData="M28,492 Q28,484 42,484 H470 Q484,484 484,498 V527 Q484,539 470,539 H42 Q28,539 28,527Z"/>
+    <path android:fillColor="#DDE5F2" android:pathData="M62,495 L79,495 L68,527 L51,527Z M95,495 L112,495 L102,527 L85,527Z M127,495 L144,495 L134,527 L117,527Z M160,495 L177,495 L166,527 L149,527Z M194,495 L211,495 L201,527 L184,527Z M228,495 L245,495 L234,527 L217,527Z M262,495 L279,495 L268,527 L251,527Z M296,495 L313,495 L303,527 L286,527Z M330,495 L347,495 L336,527 L319,527Z M364,495 L381,495 L371,527 L354,527Z M398,495 L415,495 L404,527 L387,527Z"/>
+</vector>
