@@ -1266,72 +1266,86 @@ private fun HomeScreen(
     onPairWeb: () -> Unit,
     onOpenList: () -> Unit
 ) {
-    var selectedTile by rememberSaveable { mutableStateOf("TV EN DIRECTO") }
+    var selectedItem by rememberSaveable { mutableStateOf("INICIO") }
+    val navy = Color(0xFF10233F)
+    val blue = Color(0xFF1677E8)
+    val paleBlue = Color(0xFFEAF3FF)
+    val canvas = Color(0xFFF4F8FD)
+    val mutedBlue = Color(0xFF58708F)
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize()
-            .background(Color(0xFF090711))
-            .padding(10.dp)
+        modifier = Modifier.fillMaxSize().background(canvas).padding(8.dp)
     ) {
-        val wide = maxWidth >= 700.dp
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                Modifier.fillMaxWidth().height(if (wide) 66.dp else 56.dp)
-                    .background(Color(0xFF17131F), RoundedCornerShape(12.dp))
-                    .border(1.dp, Color(0xFF34283B), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
+        val compact = maxWidth < 650.dp
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                Modifier.width(if (compact) 112.dp else 176.dp).fillMaxHeight()
+                    .background(Color(0xFFE5F0FE), RoundedCornerShape(18.dp))
+                    .padding(horizontal = if (compact) 8.dp else 14.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.nova_logo),
                     contentDescription = "Logo de NOVA TELEVISIÓN",
-                    modifier = Modifier.size(if (wide) 50.dp else 42.dp)
+                    modifier = Modifier.fillMaxWidth().height(if (compact) 54.dp else 76.dp)
                 )
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("NOVA TELEVISIÓN", color = White, fontSize = if (wide) 20.sp else 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                    Text("TU ENTRETENIMIENTO", color = RedLight, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(if (playlistName.isBlank()) "SIN LISTA" else playlistName, color = White, fontSize = 11.sp, maxLines = 1)
-                    Text("$channelCount canales", color = RedLight, fontSize = 10.sp)
-                }
+                Spacer(Modifier.height(18.dp))
+                HomeNavItem("⌂", "Inicio", "INICIO", selectedItem, blue, navy) { selectedItem = "INICIO" }
+                HomeNavItem("▣", "TV en directo", "TV EN DIRECTO", selectedItem, blue, navy) { selectedItem = "TV EN DIRECTO"; onSection("TV EN DIRECTO") }
+                HomeNavItem("★", "Favoritos", "FAVORITOS", selectedItem, blue, navy) { selectedItem = "FAVORITOS"; onSection("FAVORITOS") }
+                HomeNavItem("▤", "Películas", "PELÍCULAS", selectedItem, blue, navy) { selectedItem = "PELÍCULAS"; onSection("PELÍCULAS") }
+                HomeNavItem("▣", "Series", "SERIES", selectedItem, blue, navy) { selectedItem = "SERIES"; onSection("SERIES") }
+                HomeNavItem("⚙", "Ajustes", "AJUSTES", selectedItem, blue, navy) { selectedItem = "AJUSTES"; onSection("AJUSTES") }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onPairWeb) { Text(if (compact) "CUENTA" else "VINCULAR CUENTA", color = blue, fontWeight = FontWeight.Bold, fontSize = if (compact) 9.sp else 11.sp) }
             }
 
-            if (wide) {
-                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    HomeTile("▶\nTV EN DIRECTO", "Ver canales en directo", Modifier.weight(1.35f).fillMaxHeight(), selectedTile == "TV EN DIRECTO", { selectedTile = "TV EN DIRECTO" }) { onSection("TV EN DIRECTO") }
-                    Column(Modifier.weight(1.35f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            HomeTile("PELÍCULAS", "Cine y estrenos", Modifier.weight(1f).fillMaxHeight(), selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }) { onSection("PELÍCULAS") }
-                            HomeTile("SERIES", "Series y temporadas", Modifier.weight(1f).fillMaxHeight(), selectedTile == "SERIES", { selectedTile = "SERIES" }) { onSection("SERIES") }
-                        }
-                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            HomeTile("CUENTA", "Vincular dispositivo", Modifier.weight(1f).fillMaxHeight(), selectedTile == "CUENTA", { selectedTile = "CUENTA" }) { onPairWeb() }
-                            HomeTile("CAMBIAR LISTA", "Gestionar listas", Modifier.weight(1f).fillMaxHeight(), selectedTile == "CAMBIAR LISTA", { selectedTile = "CAMBIAR LISTA" }) { onOpenList() }
-                        }
-                    }
-                    Column(Modifier.weight(0.62f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HomeTile("AJUSTES", "", Modifier.weight(1f).fillMaxWidth(), selectedTile == "AJUSTES", { selectedTile = "AJUSTES" }) { onSection("AJUSTES") }
-                        HomeTile("RECARGAR", "", Modifier.weight(1f).fillMaxWidth(), selectedTile == "RECARGAR", { selectedTile = "RECARGAR" }) { onRefresh() }
-                        HomeTile("SALIR", "", Modifier.weight(1f).fillMaxWidth(), selectedTile == "SALIR", { selectedTile = "SALIR" }) { onExit() }
+            Column(
+                Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().height(if (compact) 42.dp else 48.dp)
+                        .background(Color.White, RoundedCornerShape(14.dp))
+                        .border(1.dp, Color(0xFFD8E6F7), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("INICIO", color = navy, fontSize = if (compact) 16.sp else 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(if (playlistName.isBlank()) "SIN LISTA" else playlistName, color = navy, fontSize = 10.sp, maxLines = 1)
+                        Text("$channelCount canales disponibles", color = mutedBlue, fontSize = 9.sp)
                     }
                 }
-            } else {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HomeTile("▶  TV EN DIRECTO", "Ver canales en directo", Modifier.fillMaxWidth().weight(1.15f), selectedTile == "TV EN DIRECTO", { selectedTile = "TV EN DIRECTO" }) { onSection("TV EN DIRECTO") }
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        HomeTile("PELÍCULAS", "Cine", Modifier.weight(1f).fillMaxHeight(), selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }) { onSection("PELÍCULAS") }
-                        HomeTile("SERIES", "Temporadas", Modifier.weight(1f).fillMaxHeight(), selectedTile == "SERIES", { selectedTile = "SERIES" }) { onSection("SERIES") }
+
+                Box(
+                    Modifier.fillMaxWidth().weight(1.05f)
+                        .background(Brush.linearGradient(listOf(Color(0xFFB9DCFF), Color(0xFF5D9FEA), Color(0xFF173F78))), RoundedCornerShape(18.dp))
+                        .border(1.dp, Color(0xFFC9E1FF), RoundedCornerShape(18.dp))
+                        .padding(if (compact) 12.dp else 22.dp)
+                ) {
+                    Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(0.82f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("NOVA TELEVISIÓN", color = Color.White, fontSize = if (compact) 20.sp else 30.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                        Text("Tu televisión, a tu manera", color = Color(0xFFF1F7FF), fontSize = if (compact) 11.sp else 15.sp)
+                        Spacer(Modifier.height(4.dp))
+                        TextButton(
+                            onClick = { selectedItem = "TV EN DIRECTO"; onSection("TV EN DIRECTO") },
+                            modifier = Modifier.background(Color.White, RoundedCornerShape(10.dp))
+                        ) { Text("▶  VER TV EN DIRECTO", color = blue, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 9.sp else 12.sp) }
                     }
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        HomeTile("CUENTA", "Vincular", Modifier.weight(1f).fillMaxHeight(), selectedTile == "CUENTA", { selectedTile = "CUENTA" }) { onPairWeb() }
-                        HomeTile("CAMBIAR LISTA", "Mis listas", Modifier.weight(1f).fillMaxHeight(), selectedTile == "CAMBIAR LISTA", { selectedTile = "CAMBIAR LISTA" }) { onOpenList() }
-                    }
-                    Row(Modifier.height(58.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        HomeTile("AJUSTES", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "AJUSTES", { selectedTile = "AJUSTES" }) { onSection("AJUSTES") }
-                        HomeTile("RECARGAR", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "RECARGAR", { selectedTile = "RECARGAR" }) { onRefresh() }
-                        HomeTile("SALIR", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "SALIR", { selectedTile = "SALIR" }) { onExit() }
-                    }
+                    Text("▶", color = Color.White.copy(alpha = 0.22f), fontSize = if (compact) 64.sp else 100.sp, fontWeight = FontWeight.Black, modifier = Modifier.align(Alignment.CenterEnd))
+                }
+
+                Text("ACCESO RÁPIDO", color = navy, fontSize = if (compact) 12.sp else 15.sp, fontWeight = FontWeight.ExtraBold)
+                Row(Modifier.fillMaxWidth().weight(0.72f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HomeQuickTile("▣", "TV en\ndirecto", blue, Modifier.weight(1f).fillMaxHeight()) { selectedItem = "TV EN DIRECTO"; onSection("TV EN DIRECTO") }
+                    HomeQuickTile("★", "Favoritos", Color(0xFFFFA51F), Modifier.weight(1f).fillMaxHeight()) { selectedItem = "FAVORITOS"; onSection("FAVORITOS") }
+                    HomeQuickTile("▤", "Películas", Color(0xFF2876D8), Modifier.weight(1f).fillMaxHeight()) { selectedItem = "PELÍCULAS"; onSection("PELÍCULAS") }
+                    HomeQuickTile("▣", "Series", Color(0xFF477EBD), Modifier.weight(1f).fillMaxHeight()) { selectedItem = "SERIES"; onSection("SERIES") }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onOpenList, modifier = Modifier.weight(1f).background(Color.White, RoundedCornerShape(10.dp))) { Text("MIS LISTAS", color = navy, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
+                    TextButton(onClick = onRefresh, modifier = Modifier.weight(1f).background(Color.White, RoundedCornerShape(10.dp))) { Text("ACTUALIZAR", color = navy, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
+                    TextButton(onClick = onExit, modifier = Modifier.weight(1f).background(Color.White, RoundedCornerShape(10.dp))) { Text("SALIR", color = navy, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
                 }
             }
         }
@@ -1339,32 +1353,46 @@ private fun HomeScreen(
 }
 
 @Composable
-private fun HomeTile(
-    title: String,
-    subtitle: String,
+private fun HomeNavItem(
+    icon: String,
+    label: String,
+    key: String,
+    selected: String,
+    accent: Color,
+    textColor: Color,
+    onClick: () -> Unit
+) {
+    val active = selected == key
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 3.dp)
+            .background(if (active) accent else Color.Transparent, RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(icon, color = if (active) Color.White else textColor, fontSize = 17.sp)
+        Spacer(Modifier.width(8.dp))
+        Text(label, color = if (active) Color.White else textColor, fontSize = 11.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+    }
+}
+
+@Composable
+private fun HomeQuickTile(
+    icon: String,
+    label: String,
+    accent: Color,
     modifier: Modifier = Modifier,
-    selected: Boolean = false,
-    onSelected: () -> Unit = {},
     onClick: () -> Unit
 ) {
     Column(
-        modifier = modifier.fillMaxWidth()
-            .background(if (selected) Color(0xFF3A111B) else Color(0xFF15171D), RoundedCornerShape(14.dp))
-            .border(if (selected) 2.dp else 1.dp, if (selected) Color(0xFFE24A60) else Color(0xFF30333B), RoundedCornerShape(14.dp))
-            .onFocusChanged { if (it.isFocused) onSelected() }
-            .focusable()
-            .clickable { onSelected(); onClick() }
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier.background(Color.White, RoundedCornerShape(14.dp))
+            .border(1.dp, Color(0xFFD8E6F7), RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick).padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Text(title, color = White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
-        if (subtitle.isNotBlank()) {
-            Spacer(Modifier.height(7.dp))
-            Text(subtitle, color = Color(0xFFB8BBC4), fontSize = 11.sp, maxLines = 2)
-            Spacer(Modifier.height(8.dp))
-            Text("EXPLORAR  →", color = Color(0xFFE24A60), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-        }
+        Text(icon, color = accent, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(5.dp))
+        Text(label, color = Color(0xFF10233F), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 2)
     }
 }
 
