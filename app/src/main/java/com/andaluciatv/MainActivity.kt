@@ -1390,7 +1390,7 @@ private fun ChannelScreen(
                     }
                 } else "OTROS CANALES"
             }
-        }.toList().sortedBy { it.first.lowercase(Locale.ROOT) }
+        }.toList() // Mantener el orden de aparición que entrega el proveedor.
     }
 
     val visibleChannels =
