@@ -1514,8 +1514,22 @@ private fun ChannelScreen(
             containerColor = Panel,
             title = { Text("CREAR CARPETA", color = White, fontWeight = FontWeight.Bold) },
             text = {
-                OutlinedTextField(value = folderNameDraft, onValueChange = { folderNameDraft = it },
-                    label = { Text("Nombre de la carpeta") }, singleLine = true)
+                OutlinedTextField(
+                    value = folderNameDraft,
+                    onValueChange = { folderNameDraft = it },
+                    label = { Text("Nombre de la carpeta") },
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = White,
+                        unfocusedTextColor = White,
+                        disabledTextColor = Muted,
+                        cursorColor = Red,
+                        focusedBorderColor = Red,
+                        unfocusedBorderColor = Muted,
+                        focusedLabelColor = Red,
+                        unfocusedLabelColor = Muted
+                    )
+                )
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -2089,20 +2103,40 @@ private fun PlaylistScreen(
         Divider(color = Color.DarkGray)
         // Herramientas para añadir o importar servidores, en una zona más compacta.
         Text("AÑADIR OTRO SERVIDOR", color = RedLight, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        CompositionLocalProvider(LocalTextStyle provides TextStyle(color = Color.White, fontSize = 13.sp)) {
+        CompositionLocalProvider(LocalTextStyle provides TextStyle(color = White, fontSize = 13.sp)) {
             OutlinedTextField(
                 value = playlistName,
                 onValueChange = onNameChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Nombre del servidor", color = White) },
-                singleLine = true
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = White,
+                        unfocusedTextColor = White,
+                        disabledTextColor = Muted,
+                        cursorColor = Red,
+                        focusedBorderColor = Red,
+                        unfocusedBorderColor = Muted,
+                        focusedLabelColor = Red,
+                        unfocusedLabelColor = Muted
+                    )
             )
             OutlinedTextField(
                 value = playlistUrl,
                 onValueChange = onUrlChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("URL M3U", color = White) },
-                singleLine = true
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = White,
+                        unfocusedTextColor = White,
+                        disabledTextColor = Muted,
+                        cursorColor = Red,
+                        focusedBorderColor = Red,
+                        unfocusedBorderColor = Muted,
+                        focusedLabelColor = Red,
+                        unfocusedLabelColor = Muted
+                    )
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
