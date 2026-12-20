@@ -3,17 +3,36 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Simple television symbol, kept well inside the adaptive icon safe area. -->
-    <path android:strokeColor="#39FF00" android:strokeWidth="4" android:strokeLineCap="round"
-        android:pathData="M42,27 L32,17 M66,27 L76,17"/>
-    <path android:fillColor="#15191D" android:strokeColor="#DCE5F2" android:strokeWidth="4"
-        android:pathData="M17,34 Q17,29 23,29 H85 Q91,29 91,35 V73 Q91,79 85,79 H23 Q17,79 17,73Z"/>
-    <path android:fillColor="#020402" android:strokeColor="#39FF00" android:strokeWidth="2.5"
-        android:pathData="M24,37 H84 V70 H24Z"/>
-    <path android:fillColor="#39FF00" android:pathData="M45,42 L68,53.5 L45,65Z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M49,46 L62,53.5 L49,61Z"/>
-    <path android:strokeColor="#DCE5F2" android:strokeWidth="4" android:strokeLineCap="round"
-        android:pathData="M37,85 H71"/>
-    <path android:strokeColor="#39FF00" android:strokeWidth="3" android:strokeLineCap="round"
-        android:pathData="M45,91 H63"/>
+    <!-- Compact TV/play mark only; no NOVA lettering. All artwork stays within the adaptive-icon safe zone. -->
+    <path
+        android:strokeColor="#39FF00"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M45,31 L39,25 M63,31 L69,25" />
+    <path
+        android:fillColor="#15191D"
+        android:strokeColor="#DCE5F2"
+        android:strokeWidth="3"
+        android:pathData="M25,36 Q25,32 30,32 H78 Q83,32 83,37 V69 Q83,74 78,74 H30 Q25,74 25,69 Z" />
+    <path
+        android:fillColor="#020402"
+        android:strokeColor="#39FF00"
+        android:strokeWidth="2"
+        android:pathData="M31,39 H77 V67 H31 Z" />
+    <path
+        android:fillColor="#39FF00"
+        android:pathData="M47,42 L66,53 L47,64 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50,46 L61,53 L50,60 Z" />
+    <path
+        android:strokeColor="#DCE5F2"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M40,80 H68" />
+    <path
+        android:strokeColor="#39FF00"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M46,85 H62" />
 </vector>
