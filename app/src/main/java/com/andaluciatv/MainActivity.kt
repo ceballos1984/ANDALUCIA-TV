@@ -279,6 +279,18 @@ fun AndaluciaTV() {
             stored.keys().asSequence().associateWith { stored.optString(it) }
         }.getOrDefault(emptyMap()))
     }
+    var favoriteFolders by remember {
+        mutableStateOf(runCatching {
+            val stored = org.json.JSONArray(preferences.getString("favorite_folders_" + playlistUrl.hashCode(), "[]") ?: "[]")
+            List(stored.length()) { stored.optString(it) }.filter { it.isNotBlank() }.toSet()
+        }.getOrDefault(emptySet()))
+    }
+    var favoriteAssignments by remember {
+        mutableStateOf(runCatching {
+            val stored = JSONObject(preferences.getString("favorite_assignments_" + playlistUrl.hashCode(), "{}") ?: "{}")
+            stored.keys().asSequence().associateWith { stored.optString(it) }
+        }.getOrDefault(emptyMap()))
+    }
     var vpnActive by remember {
         mutableStateOf(isVpnActive(context))
     }
@@ -434,6 +446,14 @@ fun AndaluciaTV() {
             stored.keys().asSequence().associateWith { stored.optString(it) }
         }.getOrDefault(emptyMap())
         epgPrograms = epgCache[epgCacheKey()].orEmpty()
+        favoriteFolders = runCatching {
+            val stored = org.json.JSONArray(preferences.getString("favorite_folders_" + playlistUrl.hashCode(), "[]") ?: "[]")
+            List(stored.length()) { stored.optString(it) }.filter { it.isNotBlank() }.toSet()
+        }.getOrDefault(emptySet())
+        favoriteAssignments = runCatching {
+            val stored = JSONObject(preferences.getString("favorite_assignments_" + playlistUrl.hashCode(), "{}") ?: "{}")
+            stored.keys().asSequence().associateWith { stored.optString(it) }
+        }.getOrDefault(emptyMap())
     }
 
     fun recordChannelHistory(channel: TVChannel) {
@@ -979,12 +999,18 @@ fun AndaluciaTV() {
                             showFolders = true,
                             selectedChannel = selectedChannel,
                             favorites = favorites,
-                            folderNames = favoriteFolderNames,
-                            onRenameFolder = { original, renamed ->
-                                favoriteFolderNames = favoriteFolderNames + (original to renamed)
+                            favoriteFolders = favoriteFolders,
+                            favoriteAssignments = favoriteAssignments,
+                            onCreateFavoriteFolder = { name ->
+                                favoriteFolders = favoriteFolders + name
+                                preferences.edit().putString("favorite_folders_" + playlistUrl.hashCode(), org.json.JSONArray(favoriteFolders.toList()).toString()).apply()
+                            },
+                            onAssignFavoriteFolder = { channel, folder ->
+                                val key = favoriteChannelKey(channel)
+                                favoriteAssignments = if (folder.isBlank()) favoriteAssignments - key else favoriteAssignments + (key to folder)
                                 val json = JSONObject()
-                                favoriteFolderNames.forEach { (key, value) -> json.put(key, value) }
-                                preferences.edit().putString("favorite_folder_names_" + playlistUrl.hashCode(), json.toString()).apply()
+                                favoriteAssignments.forEach { (channelKey, folderName) -> json.put(channelKey, folderName) }
+                                preferences.edit().putString("favorite_assignments_" + playlistUrl.hashCode(), json.toString()).apply()
                             },
                             exoPlayer = exoPlayer,
                             fullscreen = fullscreen,
@@ -1352,8 +1378,10 @@ private fun ChannelScreen(
     fullscreen: Boolean,
     onFullscreen: () -> Unit,
     showFolders: Boolean = false,
-    folderNames: Map<String, String> = emptyMap(),
-    onRenameFolder: (String, String) -> Unit = { _, _ -> },
+    favoriteFolders: Set<String> = emptySet(),
+    favoriteAssignments: Map<String, String> = emptyMap(),
+    onCreateFavoriteFolder: (String) -> Unit = {},
+    onAssignFavoriteFolder: (TVChannel, String) -> Unit = { _, _ -> },
     onSelect: (TVChannel) -> Unit,
     onFavorite: (TVChannel) -> Unit,
     epgPrograms: Map<String, EpgSchedule> = emptyMap(),
@@ -1371,8 +1399,10 @@ private fun ChannelScreen(
     }
     var editingFolder by remember { mutableStateOf<String?>(null) }
     var folderNameDraft by remember { mutableStateOf("") }
+    var showCreateFolder by remember { mutableStateOf(false) }
+    var assigningChannel by remember { mutableStateOf<TVChannel?>(null) }
 
-    val folders = remember(channels, title, favorites) {
+    val folders = remember(channels, title, favorites, favoriteFolders, favoriteAssignments) {
         val grouped = channels.groupBy { channel ->
             channel.group.trim().ifBlank {
                 if (title == "DEPORTES") {
@@ -1387,10 +1417,14 @@ private fun ChannelScreen(
             }
         }.toList()
 
-        if (title == "TV EN DIRECTO") {
-            listOf(
-                "★ FAVORITOS" to channels.filter { favorites.contains(favoriteChannelKey(it)) }
-            ) + grouped
+        if (title == "FAVORITOS") {
+            val assigned = favoriteFolders.map { folder ->
+                folder to channels.filter { favoriteAssignments[favoriteChannelKey(it)] == folder }
+            }
+            val unassigned = channels.filter { favoriteAssignments[favoriteChannelKey(it)].isNullOrBlank() }
+            assigned + (if (unassigned.isNotEmpty()) listOf("SIN CARPETA" to unassigned) else emptyList())
+        } else if (title == "TV EN DIRECTO") {
+            listOf("★ FAVORITOS" to channels.filter { favorites.contains(favoriteChannelKey(it)) }) + grouped
         } else {
             grouped
         }
@@ -1434,6 +1468,54 @@ private fun ChannelScreen(
         )
     }
 
+    if (showCreateFolder) {
+        AlertDialog(
+            onDismissRequest = { showCreateFolder = false; folderNameDraft = "" },
+            containerColor = Panel,
+            title = { Text("CREAR CARPETA", color = White, fontWeight = FontWeight.Bold) },
+            text = {
+                OutlinedTextField(value = folderNameDraft, onValueChange = { folderNameDraft = it },
+                    label = { Text("Nombre de la carpeta") }, singleLine = true)
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val name = folderNameDraft.trim()
+                    if (name.isNotBlank() && favoriteFolders.none { it.equals(name, true) }) onCreateFavoriteFolder(name)
+                    folderNameDraft = ""
+                    showCreateFolder = false
+                }, enabled = folderNameDraft.isNotBlank()) { Text("CREAR", color = RedLight) }
+            },
+            dismissButton = { TextButton(onClick = { showCreateFolder = false; folderNameDraft = "" }) { Text("CANCELAR", color = Muted) } }
+        )
+    }
+
+    if (assigningChannel != null) {
+        AlertDialog(
+            onDismissRequest = { assigningChannel = null },
+            containerColor = Panel,
+            title = { Text("GUARDAR EN CARPETA", color = White, fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    Text("Canal: " + assigningChannel!!.name, color = Muted)
+                    favoriteFolders.forEach { folder ->
+                        TextButton(onClick = {
+                            assigningChannel?.let { onAssignFavoriteFolder(it, folder) }
+                            assigningChannel = null
+                        }) { Text(folder, color = White) }
+                    }
+                    TextButton(onClick = {
+                        assigningChannel?.let { onAssignFavoriteFolder(it, "") }
+                        assigningChannel = null
+                    }) { Text("SIN CARPETA", color = RedLight) }
+                    TextButton(onClick = { assigningChannel = null; showCreateFolder = true }) {
+                        Text("+ CREAR CARPETA", color = RedLight)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { assigningChannel = null }) { Text("CERRAR", color = Muted) } }
+        )
+    }
+
     Row(
         modifier = Modifier.fillMaxSize(),
         horizontalArrangement = Arrangement.spacedBy(18.dp)
@@ -1441,7 +1523,12 @@ private fun ChannelScreen(
         Column(
             modifier = Modifier.weight(1f).fillMaxHeight()
         ) {
-            Text(title, color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = White, fontSize = 23.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (title == "FAVORITOS" && selectedFolder == null) {
+                    TextButton(onClick = { showCreateFolder = true }) { Text("+ CREAR CARPETA", color = RedLight) }
+                }
+            }
 
             if (showFolders && selectedFolder != null) {
                 Text(
@@ -1479,19 +1566,7 @@ private fun ChannelScreen(
                                 Text(folderNames[folder.first] ?: folder.first, color = White, modifier = Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                 Spacer(Modifier.width(10.dp))
                                 Text("${folder.second.size}", color = RedLight, fontSize = 13.sp)
-                                if (title == "FAVORITOS") {
-                                    Text(
-                                        "✎",
-                                        color = RedLight,
-                                        modifier = Modifier
-                                            .clickable {
-                                                editingFolder = folder.first
-                                                folderNameDraft = folderNames[folder.first] ?: folder.first
-                                            }
-                                            .padding(start = 12.dp),
-                                        fontSize = 18.sp
-                                    )
-                                }
+
                             }
                         }
                     } else {
@@ -1526,6 +1601,9 @@ private fun ChannelScreen(
                                         },
                                     fontSize = if (channelLayout == "Compacta") 12.sp else 14.sp
                                 )
+                                if (title == "FAVORITOS") {
+                                    Text("📁", modifier = Modifier.clickable { assigningChannel = channel }.padding(horizontal = 8.dp), fontSize = 18.sp)
+                                }
                                 Text(
                                     if (favorites.contains(favoriteChannelKey(channel))) "★" else "☆",
                                     color = RedLight,
