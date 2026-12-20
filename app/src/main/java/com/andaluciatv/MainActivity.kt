@@ -539,7 +539,7 @@ fun AndaluciaTV() {
         message = "Lista eliminada."
     }
 
-    fun loadPlaylist(url: String, forceRefresh: Boolean = false) {
+    fun loadPlaylist(url: String, forceRefresh: Boolean = false, openAfterLoad: Boolean = false) {
         // No borrar la lista visible: primero recuperamos la caché local.
         // Así, al reabrir la app, el usuario ve sus canales sin esperar la red.
         if (url == playlistUrl && channels.isNotEmpty() && !forceRefresh) {
@@ -637,6 +637,9 @@ fun AndaluciaTV() {
                 } else {
                     "Lista cargada: ${result.size} contenidos"
                 }
+                if (openAfterLoad && result.isNotEmpty()) {
+                    currentSection = "TV EN DIRECTO"
+                }
 
                 epgPrograms = emptyMap()
                 epgLoading = false
@@ -721,7 +724,11 @@ fun AndaluciaTV() {
                     val samePlaylistAlreadyLoaded = assignedUrl == previousPlaylistUrl &&
                         (channels.isNotEmpty() || wasLoadingSameList)
                     if (!samePlaylistAlreadyLoaded || forceRefresh) {
-                        loadPlaylist(assignedUrl, forceRefresh = forceRefresh)
+                        loadPlaylist(
+                            assignedUrl,
+                            forceRefresh = forceRefresh,
+                            openAfterLoad = !forceRefresh
+                        )
                     }
                 }
             } catch (e: Exception) {
@@ -735,7 +742,7 @@ fun AndaluciaTV() {
     // Después sincronizar la asignación sin volver a cargar la misma lista si ya está disponible.
     LaunchedEffect(Unit) {
         if (playlistUrl.isNotBlank()) {
-            loadPlaylist(playlistUrl)
+            loadPlaylist(playlistUrl, openAfterLoad = true)
         }
         if (deviceId.isNotBlank() && deviceKey.isNotBlank()) {
             syncPlaylist(forceRefresh = false)
