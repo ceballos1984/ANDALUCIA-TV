@@ -68,6 +68,34 @@ td{border-bottom-color:#dce8f5!important}
 .blocked{background:#dceaff!important;color:#174a83!important}
 @media(max-width:760px){header{background:#ffffff!important}}
 
+
+/* NOVA contrast fix: readable text in every editable field. */
+input, textarea, select, option,
+input:focus, textarea:focus, select:focus,
+input:active, textarea:active, select:active {
+  color: #17365d !important;
+  -webkit-text-fill-color: #17365d !important;
+  background-color: #ffffff !important;
+  caret-color: #2878d0 !important;
+  border-color: #9fc5f1 !important;
+}
+input::placeholder, textarea::placeholder {
+  color: #58708f !important;
+  -webkit-text-fill-color: #58708f !important;
+  opacity: 1 !important;
+}
+input:disabled, textarea:disabled, select:disabled {
+  color: #58708f !important;
+  -webkit-text-fill-color: #58708f !important;
+  background-color: #eef4fb !important;
+}
+input:-webkit-autofill, input:-webkit-autofill:hover,
+input:-webkit-autofill:focus, textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: #17365d !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  caret-color: #2878d0 !important;
+}
 </style>
 </head>
 <body>
