@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Compact launcher mark: all artwork stays inside Android's safe zone. -->
+    <path android:strokeColor="#39FF00" android:strokeWidth="2.8" android:strokeLineCap="round"
+        android:pathData="M39,28 L29,17 M69,28 L79,17"/>
+    <path android:fillColor="#101010" android:strokeColor="#DCE5F2" android:strokeWidth="3"
+        android:pathData="M20,31 Q20,27 25,27 H83 Q88,27 88,32 V65 Q88,70 83,70 H25 Q20,70 20,65Z"/>
+    <path android:fillColor="#030503" android:strokeColor="#39FF00" android:strokeWidth="1.8"
+        android:pathData="M26,34 Q26,32 29,32 H79 Q82,32 82,35 V62 Q82,65 79,65 H29 Q26,65 26,62Z"/>
+    <path android:fillColor="#39FF00" android:pathData="M45,38 L67,48.5 L45,59Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M48,42 L62,48.5 L48,55Z"/>
+    <!-- NOVA monogram, simplified for small launcher rendering -->
+    <path android:fillColor="#E7EDF6" android:pathData="M22,78 L30,78 L36,88 L36,78 L43,78 L43,96 L35,96 L29,86 L29,96 L22,96Z"/>
+    <path android:fillColor="#E7EDF6" android:pathData="M46,87 C46,81 50,77 56,77 C62,77 66,81 66,87 C66,93 62,97 56,97 C50,97 46,93 46,87Z"/>
+    <path android:fillColor="#101010" android:pathData="M52,87 C52,84 53,82 56,82 C59,82 60,84 60,87 C60,90 59,92 56,92 C53,92 52,90 52,87Z"/>
+    <path android:fillColor="#E7EDF6" android:pathData="M68,78 L76,78 L80,89 L84,78 L92,78 L84,96 L76,96Z"/>
+</vector>
