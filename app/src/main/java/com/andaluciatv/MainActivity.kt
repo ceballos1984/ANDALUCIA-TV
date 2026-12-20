@@ -734,10 +734,53 @@ fun AndaluciaTV() {
         }
     }
 
-    // Al abrir la app, mostrar primero la lista guardada localmente.
-    // Después sincronizar la asignación sin volver a cargar la misma lista si ya está disponible.
+    // Al arrancar, hidratar primero los canales desde disco y mostrarlos inmediatamente.
+    // La sincronización remota se hace después, sin dejar la pantalla vacía mientras tanto.
     LaunchedEffect(Unit) {
-        if (playlistUrl.isNotBlank()) {
+        val startupUrl = playlistUrl
+        var restoredFromDisk = false
+        if (startupUrl.isNotBlank()) {
+            val cachedChannels = withContext(Dispatchers.IO) {
+                runCatching {
+                    val diskFile = File(context.filesDir, "playlist_${startupUrl.hashCode()}.json")
+                    val legacyFile = File(context.cacheDir, "playlist_${startupUrl.hashCode()}.json")
+                    val source = when {
+                        diskFile.exists() -> diskFile
+                        legacyFile.exists() -> legacyFile
+                        else -> null
+                    } ?: return@withContext null
+                    val array = org.json.JSONArray(source.readText())
+                    List(array.length()) { index ->
+                        val item = array.getJSONObject(index)
+                        TVChannel(
+                            name = item.optString("name"),
+                            address = item.optString("address"),
+                            category = item.optString("category", "TV EN DIRECTO"),
+                            logo = item.optString("logo"),
+                            group = item.optString("group"),
+                            epgId = item.optString("epgId")
+                        )
+                    }.takeIf { it.isNotEmpty() }
+                }.getOrNull()
+            }
+            if (!cachedChannels.isNullOrEmpty()) {
+                channels = cachedChannels
+                playlistCache[startupUrl] = cachedChannels
+                currentSection = "TV EN DIRECTO"
+                selectedChannel = null
+                fullscreen = false
+                val storedFavorites = preferences.getString(favoriteListKey(playlistName, startupUrl), null)
+                if (storedFavorites != null) {
+                    favorites = runCatching {
+                        val json = org.json.JSONArray(storedFavorites)
+                        List(json.length()) { json.optString(it) }.toSet()
+                    }.getOrDefault(emptySet())
+                }
+                message = "Canales listos: ${cachedChannels.size}"
+                restoredFromDisk = true
+            }
+        }
+        if (!restoredFromDisk && playlistUrl.isNotBlank()) {
             loadPlaylist(playlistUrl, openAfterLoad = true)
         }
         if (deviceId.isNotBlank() && deviceKey.isNotBlank()) {
