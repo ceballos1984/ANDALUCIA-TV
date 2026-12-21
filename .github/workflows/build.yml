@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/real-madrid-home
   workflow_dispatch:
 
 permissions:
@@ -55,6 +56,7 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
 
       - name: Publicar APK en descarga pública
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0
