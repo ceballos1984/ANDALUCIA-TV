@@ -3,44 +3,44 @@
     android:height="544dp"
     android:viewportWidth="512"
     android:viewportHeight="544">
-    <path android:fillColor="#F4F8FD" android:pathData="M0,0h512v544h-512z"/>
+    <path android:fillColor="#090B0E" android:pathData="M0,0h512v544h-512z"/>
 
     <!-- Neon orbit behind the television -->
-    <path android:strokeColor="#164B91" android:strokeWidth="34" android:strokeLineCap="round" android:pathData="M28,315 C42,230 122,205 193,252 C280,311 381,284 474,190"/>
-    <path android:strokeColor="#2878D0" android:strokeWidth="22" android:strokeLineCap="round" android:pathData="M28,315 C42,230 122,205 193,252 C280,311 381,284 474,190"/>
-    <path android:strokeColor="#2F80ED" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="M28,315 C42,230 122,205 193,252 C280,311 381,284 474,190"/>
-    <path android:strokeColor="#DCEBFF" android:strokeWidth="2" android:pathData="M28,315 C42,230 122,205 193,252 C280,311 381,284 474,190"/>
+    <path android:strokeColor="#8A6A3F" android:strokeWidth="34" android:strokeLineCap="round" android:pathData="M28,315 C42,230 122,205 193,252 C280,311 381,284 474,190"/>
+    <path android:strokeColor="#D4A85C" android:strokeWidth="22" android:strokeLineCap="round" android:pathData="M28,315 C42,230 122,205 193,252 C280,311 381,284 474,190"/>
+    <path android:strokeColor="#E3C27D" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="M28,315 C42,230 122,205 193,252 C280,311 381,284 474,190"/>
+    <path android:strokeColor="#263C3B" android:strokeWidth="2" android:pathData="M28,315 C42,230 122,205 193,252 C280,311 381,284 474,190"/>
 
     <!-- Antennas -->
     <path android:strokeColor="#18365D" android:strokeWidth="22" android:strokeLineCap="round" android:pathData="M220,125 L150,48 M292,125 L365,48"/>
     <path android:strokeColor="#FFFFFF" android:strokeWidth="12" android:strokeLineCap="round" android:pathData="M220,125 L150,48 M292,125 L365,48"/>
-    <path android:strokeColor="#2F80ED" android:strokeWidth="4" android:pathData="M220,125 L150,48 M292,125 L365,48"/>
-    <path android:fillColor="#EAF3FF" android:strokeColor="#2F80ED" android:strokeWidth="8" android:pathData="M132,42a18,18 0,1 0,36 0a18,18 0,1 0,-36 0 M347,42a18,18 0,1 0,36 0a18,18 0,1 0,-36 0"/>
+    <path android:strokeColor="#E3C27D" android:strokeWidth="4" android:pathData="M220,125 L150,48 M292,125 L365,48"/>
+    <path android:fillColor="#252A30" android:strokeColor="#E3C27D" android:strokeWidth="8" android:pathData="M132,42a18,18 0,1 0,36 0a18,18 0,1 0,-36 0 M347,42a18,18 0,1 0,36 0a18,18 0,1 0,-36 0"/>
 
     <!-- Television body -->
-    <path android:fillColor="#17365D" android:strokeColor="#164B91" android:strokeWidth="28" android:pathData="M74,151 Q74,105 122,105 H390 Q438,105 438,153 V305 Q438,352 390,352 H122 Q74,352 74,305Z"/>
-    <path android:fillColor="#EAF3FF" android:strokeColor="#F4F7FF" android:strokeWidth="12" android:pathData="M74,151 Q74,105 122,105 H390 Q438,105 438,153 V305 Q438,352 390,352 H122 Q74,352 74,305Z"/>
-    <path android:fillColor="#DCEBFF" android:strokeColor="#2F80ED" android:strokeWidth="6" android:pathData="M105,157 Q105,135 130,135 H382 Q407,135 407,160 V298 Q407,323 382,323 H130 Q105,323 105,298Z"/>
-    <path android:fillColor="#2878D0" android:strokeColor="#FFFFFF" android:strokeWidth="8" android:pathData="M215,174 L323,229 L215,286Z"/>
+    <path android:fillColor="#252A30" android:strokeColor="#8A6A3F" android:strokeWidth="28" android:pathData="M74,151 Q74,105 122,105 H390 Q438,105 438,153 V305 Q438,352 390,352 H122 Q74,352 74,305Z"/>
+    <path android:fillColor="#252A30" android:strokeColor="#BFC5CC" android:strokeWidth="12" android:pathData="M74,151 Q74,105 122,105 H390 Q438,105 438,153 V305 Q438,352 390,352 H122 Q74,352 74,305Z"/>
+    <path android:fillColor="#263C3B" android:strokeColor="#E3C27D" android:strokeWidth="6" android:pathData="M105,157 Q105,135 130,135 H382 Q407,135 407,160 V298 Q407,323 382,323 H130 Q105,323 105,298Z"/>
+    <path android:fillColor="#D4A85C" android:strokeColor="#FFFFFF" android:strokeWidth="8" android:pathData="M215,174 L323,229 L215,286Z"/>
     <path android:fillColor="#FFFFFF" android:pathData="M225,190 L294,229 L225,266Z"/>
 
     <!-- NOVA: large metallic block lettering -->
-    <path android:fillColor="#17365D" android:strokeColor="#164B91" android:strokeWidth="18" android:pathData="M8,370 L61,370 L83,425 L105,370 L158,370 L127,483 L78,483 L60,431 L42,483 L0,483Z"/>
-    <path android:fillColor="#17365D" android:strokeColor="#FFFFFF" android:strokeWidth="3" android:pathData="M8,370 L61,370 L83,425 L105,370 L158,370 L127,483 L78,483 L60,431 L42,483 L0,483Z"/>
-    <path android:fillColor="#17365D" android:strokeColor="#164B91" android:strokeWidth="18" android:pathData="M151,426 C151,388 178,361 218,361 C258,361 285,388 285,426 C285,464 258,490 218,490 C178,490 151,464 151,426Z"/>
-    <path android:fillColor="#17365D" android:strokeColor="#FFFFFF" android:strokeWidth="3" android:pathData="M151,426 C151,388 178,361 218,361 C258,361 285,388 285,426 C285,464 258,490 218,490 C178,490 151,464 151,426Z"/>
-    <path android:fillColor="#17365D" android:pathData="M188,426 C188,405 200,391 218,391 C236,391 248,405 248,426 C248,447 236,461 218,461 C200,461 188,447 188,426Z"/>
-    <path android:fillColor="#17365D" android:strokeColor="#164B91" android:strokeWidth="18" android:pathData="M281,370 L334,370 L358,437 L382,370 L435,370 L390,483 L337,483Z"/>
-    <path android:fillColor="#17365D" android:strokeColor="#FFFFFF" android:strokeWidth="3" android:pathData="M281,370 L334,370 L358,437 L382,370 L435,370 L390,483 L337,483Z"/>
-    <path android:fillColor="#17365D" android:strokeColor="#164B91" android:strokeWidth="18" android:pathData="M399,483 L440,370 L490,370 L512,483 L462,483 L456,459 L433,459 L425,483Z"/>
-    <path android:fillColor="#17365D" android:strokeColor="#FFFFFF" android:strokeWidth="3" android:pathData="M399,483 L440,370 L490,370 L512,483 L462,483 L456,459 L433,459 L425,483Z"/>
+    <path android:fillColor="#D8DDE4" android:strokeColor="#8A6A3F" android:strokeWidth="18" android:pathData="M8,370 L61,370 L83,425 L105,370 L158,370 L127,483 L78,483 L60,431 L42,483 L0,483Z"/>
+    <path android:fillColor="#D8DDE4" android:strokeColor="#F5F1E8" android:strokeWidth="3" android:pathData="M8,370 L61,370 L83,425 L105,370 L158,370 L127,483 L78,483 L60,431 L42,483 L0,483Z"/>
+    <path android:fillColor="#D8DDE4" android:strokeColor="#8A6A3F" android:strokeWidth="18" android:pathData="M151,426 C151,388 178,361 218,361 C258,361 285,388 285,426 C285,464 258,490 218,490 C178,490 151,464 151,426Z"/>
+    <path android:fillColor="#D8DDE4" android:strokeColor="#F5F1E8" android:strokeWidth="3" android:pathData="M151,426 C151,388 178,361 218,361 C258,361 285,388 285,426 C285,464 258,490 218,490 C178,490 151,464 151,426Z"/>
+    <path android:fillColor="#D8DDE4" android:pathData="M188,426 C188,405 200,391 218,391 C236,391 248,405 248,426 C248,447 236,461 218,461 C200,461 188,447 188,426Z"/>
+    <path android:fillColor="#D8DDE4" android:strokeColor="#8A6A3F" android:strokeWidth="18" android:pathData="M281,370 L334,370 L358,437 L382,370 L435,370 L390,483 L337,483Z"/>
+    <path android:fillColor="#D8DDE4" android:strokeColor="#F5F1E8" android:strokeWidth="3" android:pathData="M281,370 L334,370 L358,437 L382,370 L435,370 L390,483 L337,483Z"/>
+    <path android:fillColor="#D8DDE4" android:strokeColor="#8A6A3F" android:strokeWidth="18" android:pathData="M399,483 L440,370 L490,370 L512,483 L462,483 L456,459 L433,459 L425,483Z"/>
+    <path android:fillColor="#D8DDE4" android:strokeColor="#F5F1E8" android:strokeWidth="3" android:pathData="M399,483 L440,370 L490,370 L512,483 L462,483 L456,459 L433,459 L425,483Z"/>
 
     <!-- Subtitle plaque -->
-    <path android:fillColor="#17365D" android:strokeColor="#164B91" android:strokeWidth="16" android:pathData="M22,500 Q22,488 40,488 H472 Q490,488 490,505 V527 Q490,540 472,540 H40 Q22,540 22,527Z"/>
-    <path android:fillColor="#17365D" android:strokeColor="#2F80ED" android:strokeWidth="5" android:pathData="M22,500 Q22,488 40,488 H472 Q490,488 490,505 V527 Q490,540 472,540 H40 Q22,540 22,527Z"/>
+    <path android:fillColor="#252A30" android:strokeColor="#8A6A3F" android:strokeWidth="16" android:pathData="M22,500 Q22,488 40,488 H472 Q490,488 490,505 V527 Q490,540 472,540 H40 Q22,540 22,527Z"/>
+    <path android:fillColor="#252A30" android:strokeColor="#E3C27D" android:strokeWidth="5" android:pathData="M22,500 Q22,488 40,488 H472 Q490,488 490,505 V527 Q490,540 472,540 H40 Q22,540 22,527Z"/>
 
     <!-- Readable geometric italic TELEVISIÓN lettering -->
-    <path android:fillColor="#17365D" android:pathData="
+    <path android:fillColor="#252A30" android:pathData="
       M43,498 L83,498 L79,506 L66,506 L59,531 L46,531 L53,506 L40,506Z
       M86,498 L119,498 L117,506 L98,506 L96,511 L114,511 L112,518 L94,518 L92,523 L111,523 L109,531 L75,531Z
       M125,498 L139,498 L131,523 L151,523 L148,531 L113,531Z
