@@ -784,9 +784,10 @@ fun AndaluciaTV() {
         if (!restoredFromDisk && playlistUrl.isNotBlank()) {
             loadPlaylist(playlistUrl, openAfterLoad = true)
         }
-        if (deviceId.isNotBlank() && deviceKey.isNotBlank()) {
-            syncPlaylist(forceRefresh = false, openAfterLoad = true)
-        }
+        // Consultar siempre el vínculo al arrancar. Si el dispositivo ya está
+        // vinculado, recupera automáticamente la lista asignada; si no, el servidor
+        // devuelve pairing_pending y deja disponible el código para vincularlo.
+        syncPlaylist(forceRefresh = false, openAfterLoad = true)
     }
 
     LaunchedEffect(currentSection, deviceId, pairingCode) {
