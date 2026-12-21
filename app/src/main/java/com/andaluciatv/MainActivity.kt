@@ -1312,21 +1312,22 @@ private fun HomeScreen(
     onOpenList: () -> Unit
 ) {
     var selectedItem by rememberSaveable { mutableStateOf("INICIO") }
-    val frame = Color(0xFF17191D)
-    val frameLight = Color(0xFF30343A)
-    val screen = Color(0xFF101820)
-    val cream = Color(0xFFF3EBDD)
-    val muted = Color(0xFFB8B1A5)
-    val gold = Color(0xFFD4A85C)
+    val purple = Color(0xFF9B5CFF)
+    val purpleBright = Color(0xFFB88AFF)
+    val background = Color(0xFF08070D)
+    val panel = Color(0xFF171321)
+    val panelEdge = Color(0xFF392653)
+    val white = Color(0xFFF7F2FF)
+    val muted = Color(0xFFB7A9C9)
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(Color(0xFF090B0E)).padding(8.dp)
+        modifier = Modifier.fillMaxSize().background(background).padding(8.dp)
     ) {
         val compact = maxWidth < 650.dp
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(
                 Modifier.width(if (compact) 112.dp else 176.dp).fillMaxHeight()
-                    .background(frame, RoundedCornerShape(18.dp))
-                    .border(1.dp, frameLight, RoundedCornerShape(18.dp))
+                    .background(panel, RoundedCornerShape(18.dp))
+                    .border(1.dp, panelEdge, RoundedCornerShape(18.dp))
                     .padding(horizontal = if (compact) 8.dp else 14.dp, vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -1336,62 +1337,56 @@ private fun HomeScreen(
                     modifier = Modifier.fillMaxWidth().height(if (compact) 62.dp else 88.dp)
                 )
                 Spacer(Modifier.height(16.dp))
-                HomeNavItem("⌂", "Inicio", "INICIO", selectedItem, gold, cream) { selectedItem = "INICIO" }
-                HomeNavItem("▣", "TV en directo", "TV EN DIRECTO", selectedItem, gold, cream) { selectedItem = "TV EN DIRECTO"; onSection("TV EN DIRECTO") }
-                HomeNavItem("★", "Favoritos", "FAVORITOS", selectedItem, gold, cream) { selectedItem = "FAVORITOS"; onSection("FAVORITOS") }
-                HomeNavItem("▤", "Películas", "PELÍCULAS", selectedItem, gold, cream) { selectedItem = "PELÍCULAS"; onSection("PELÍCULAS") }
-                HomeNavItem("▣", "Series", "SERIES", selectedItem, gold, cream) { selectedItem = "SERIES"; onSection("SERIES") }
-                HomeNavItem("⚙", "Ajustes", "AJUSTES", selectedItem, gold, cream) { selectedItem = "AJUSTES"; onSection("AJUSTES") }
+                HomeNavItem("⌂", "Inicio", "INICIO", selectedItem, purple, white) { selectedItem = "INICIO" }
+                HomeNavItem("▣", "TV en directo", "TV EN DIRECTO", selectedItem, purple, white) { selectedItem = "TV EN DIRECTO"; onSection("TV EN DIRECTO") }
+                HomeNavItem("★", "Favoritos", "FAVORITOS", selectedItem, purple, white) { selectedItem = "FAVORITOS"; onSection("FAVORITOS") }
+                HomeNavItem("▤", "Películas", "PELÍCULAS", selectedItem, purple, white) { selectedItem = "PELÍCULAS"; onSection("PELÍCULAS") }
+                HomeNavItem("▣", "Series", "SERIES", selectedItem, purple, white) { selectedItem = "SERIES"; onSection("SERIES") }
+                HomeNavItem("⚙", "Ajustes", "AJUSTES", selectedItem, purple, white) { selectedItem = "AJUSTES"; onSection("AJUSTES") }
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = onPairWeb) { Text(if (compact) "CUENTA" else "VINCULAR CUENTA", color = gold, fontWeight = FontWeight.Bold, fontSize = if (compact) 9.sp else 11.sp) }
+                TextButton(onClick = onPairWeb) { Text(if (compact) "CUENTA" else "VINCULAR CUENTA", color = purpleBright, fontWeight = FontWeight.Bold, fontSize = if (compact) 9.sp else 11.sp) }
             }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     Modifier.fillMaxWidth().height(if (compact) 42.dp else 48.dp)
-                        .background(frame, RoundedCornerShape(14.dp))
-                        .border(1.dp, frameLight, RoundedCornerShape(14.dp))
+                        .background(panel, RoundedCornerShape(14.dp))
+                        .border(1.dp, panelEdge, RoundedCornerShape(14.dp))
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("NOVA • TELEVISIÓN", color = cream, fontSize = if (compact) 15.sp else 19.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                    Text("NOVA • TELEVISIÓN", color = white, fontSize = if (compact) 15.sp else 19.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(if (playlistName.isBlank()) "SIN LISTA" else playlistName, color = cream, fontSize = 10.sp, maxLines = 1)
+                        Text(if (playlistName.isBlank()) "SIN LISTA" else playlistName, color = white, fontSize = 10.sp, maxLines = 1)
                         Text("$channelCount canales disponibles", color = muted, fontSize = 9.sp)
                     }
                 }
                 Box(
                     Modifier.fillMaxWidth().weight(1.05f)
-                        .background(Brush.verticalGradient(listOf(Color(0xFF343A42), Color(0xFF15191F), Color(0xFF080A0D))), RoundedCornerShape(24.dp))
-                        .border(3.dp, Color(0xFF555B62), RoundedCornerShape(24.dp))
+                        .background(Brush.linearGradient(listOf(Color(0xFF42216B), Color(0xFF211332), Color(0xFF0D0A14))), RoundedCornerShape(22.dp))
+                        .border(1.dp, purple.copy(alpha = 0.75f), RoundedCornerShape(22.dp))
                         .padding(if (compact) 12.dp else 22.dp)
                 ) {
-                    Column(Modifier.align(Alignment.Center).fillMaxWidth(0.86f)
-                        .background(screen, RoundedCornerShape(18.dp))
-                        .border(2.dp, gold.copy(alpha = 0.8f), RoundedCornerShape(18.dp))
-                        .padding(if (compact) 12.dp else 20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        Image(painter = painterResource(id = R.drawable.nova_logo), contentDescription = "NOVA TELEVISIÓN", modifier = Modifier.height(if (compact) 66.dp else 100.dp))
-                        Text("TU TELEVISIÓN, A TU MANERA", color = cream, fontSize = if (compact) 10.sp else 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+                    Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(0.82f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("NOVA TELEVISIÓN", color = white, fontSize = if (compact) 20.sp else 30.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                        Text("Todo tu entretenimiento en un solo lugar", color = Color(0xFFE0D2F5), fontSize = if (compact) 10.sp else 14.sp)
                         TextButton(
                             onClick = { selectedItem = "TV EN DIRECTO"; onSection("TV EN DIRECTO") },
-                            modifier = Modifier.background(gold, RoundedCornerShape(10.dp))
-                        ) { Text("▶  VER TV EN DIRECTO", color = Color(0xFF17191D), fontWeight = FontWeight.Black, fontSize = if (compact) 9.sp else 12.sp) }
+                            modifier = Modifier.background(purple, RoundedCornerShape(10.dp))
+                        ) { Text("▶  VER TV EN DIRECTO", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 9.sp else 12.sp) }
                     }
-                    Text("●", color = gold, fontSize = 12.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp))
+                    Text("✦", color = purpleBright.copy(alpha = 0.32f), fontSize = if (compact) 76.sp else 112.sp, fontWeight = FontWeight.Black, modifier = Modifier.align(Alignment.CenterEnd))
                 }
-                Text("CANALES Y CONTENIDOS", color = cream, fontSize = if (compact) 12.sp else 15.sp, fontWeight = FontWeight.ExtraBold)
+                Text("ACCESO RÁPIDO", color = white, fontSize = if (compact) 12.sp else 15.sp, fontWeight = FontWeight.ExtraBold)
                 Row(Modifier.fillMaxWidth().weight(0.72f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HomeQuickTile("▣", "TV en\ndirecto", gold, Modifier.weight(1f).fillMaxHeight()) { selectedItem = "TV EN DIRECTO"; onSection("TV EN DIRECTO") }
-                    HomeQuickTile("★", "Favoritos", Color(0xFFB98B4B), Modifier.weight(1f).fillMaxHeight()) { selectedItem = "FAVORITOS"; onSection("FAVORITOS") }
-                    HomeQuickTile("▤", "Películas", Color(0xFF687F91), Modifier.weight(1f).fillMaxHeight()) { selectedItem = "PELÍCULAS"; onSection("PELÍCULAS") }
-                    HomeQuickTile("▣", "Series", Color(0xFF526879), Modifier.weight(1f).fillMaxHeight()) { selectedItem = "SERIES"; onSection("SERIES") }
+                    HomeQuickTile("▣", "TV en\ndirecto", purple, Modifier.weight(1f).fillMaxHeight()) { selectedItem = "TV EN DIRECTO"; onSection("TV EN DIRECTO") }
+                    HomeQuickTile("★", "Favoritos", Color(0xFF7C4BC2), Modifier.weight(1f).fillMaxHeight()) { selectedItem = "FAVORITOS"; onSection("FAVORITOS") }
+                    HomeQuickTile("▤", "Películas", Color(0xFF65419A), Modifier.weight(1f).fillMaxHeight()) { selectedItem = "PELÍCULAS"; onSection("PELÍCULAS") }
+                    HomeQuickTile("▣", "Series", Color(0xFF49316B), Modifier.weight(1f).fillMaxHeight()) { selectedItem = "SERIES"; onSection("SERIES") }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onOpenList, modifier = Modifier.weight(1f).background(frame, RoundedCornerShape(10.dp))) { Text("MIS LISTAS", color = cream, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
-                    TextButton(onClick = onRefresh, modifier = Modifier.weight(1f).background(frame, RoundedCornerShape(10.dp))) { Text("ACTUALIZAR", color = cream, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
-                    TextButton(onClick = onExit, modifier = Modifier.weight(1f).background(frame, RoundedCornerShape(10.dp))) { Text("SALIR", color = cream, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
+                    TextButton(onClick = onOpenList, modifier = Modifier.weight(1f).background(panel, RoundedCornerShape(10.dp))) { Text("MIS LISTAS", color = white, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
+                    TextButton(onClick = onRefresh, modifier = Modifier.weight(1f).background(panel, RoundedCornerShape(10.dp))) { Text("ACTUALIZAR", color = white, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
+                    TextButton(onClick = onExit, modifier = Modifier.weight(1f).background(panel, RoundedCornerShape(10.dp))) { Text("SALIR", color = white, fontWeight = FontWeight.Bold, fontSize = 10.sp) }
                 }
             }
         }
