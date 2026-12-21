@@ -36,11 +36,7 @@ android {
         }
     }
 
-    buildTypes {
-        getByName("debug") {
-            signingConfig = signingConfigs.getByName("stable")
-        }
-    }
+    // Debug builds use Android default debug signing.
 
     buildFeatures {
         compose = true
