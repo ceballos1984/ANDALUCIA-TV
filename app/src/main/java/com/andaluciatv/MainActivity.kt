@@ -1106,6 +1106,8 @@ private fun HomeScreen(
     onOpenList: () -> Unit
 ) {
     var selectedTile by rememberSaveable { mutableStateOf("TV EN DIRECTO") }
+    val MadridGold = Color(0xFFD6B36A)
+    val MadridPaleGold = Color(0xFFF2E5C5)
 
     BoxWithConstraints(
         modifier = Modifier
@@ -1113,9 +1115,9 @@ private fun HomeScreen(
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF020707),
-                        Color(0xFF07170E),
-                        Color(0xFF020504)
+                        Color(0xFF050A16),
+                        Color(0xFF14233D),
+                        Color(0xFF060B17)
                     )
                 )
             )
@@ -1127,7 +1129,7 @@ private fun HomeScreen(
         Box(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().height(5.dp)
-                    .background(Brush.horizontalGradient(listOf(Color.Transparent, Red, Color.Transparent)))
+                    .background(Brush.horizontalGradient(listOf(Color.Transparent, MadridGold, Color.Transparent)))
             ) {}
             Column(
                 modifier = Modifier.fillMaxSize(),
@@ -1139,22 +1141,22 @@ private fun HomeScreen(
                         .weight(if (wide) 1.05f else 0.9f)
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color(0xFF050B08), Color(0xFF102619), Color(0xFF050B08))
+                                listOf(Color(0xFF080F20), Color(0xFF1B2B49), Color(0xFF080F20))
                             ),
                             RoundedCornerShape(18.dp)
                         )
-                        .border(2.dp, Red, RoundedCornerShape(18.dp))
+                        .border(2.dp, MadridGold, RoundedCornerShape(18.dp))
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
                             .size(if (wide) 70.dp else 54.dp)
-                            .background(Color(0xFF07190D), RoundedCornerShape(12.dp))
-                            .border(2.dp, Red, RoundedCornerShape(12.dp)),
+                            .background(Color(0xFF101D35), RoundedCornerShape(12.dp))
+                            .border(2.dp, MadridGold, RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("▶", color = Red, fontSize = if (wide) 40.sp else 31.sp, fontWeight = FontWeight.Black)
+                        Text("RM", color = MadridPaleGold, fontSize = if (wide) 27.sp else 22.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
@@ -1167,8 +1169,8 @@ private fun HomeScreen(
                             maxLines = 1
                         )
                         Text(
-                            "TU TELEVISIÓN EN CASA",
-                            color = Red,
+                            "HALA MADRID · UNA PASIÓN INFINITA",
+                            color = MadridGold,
                             fontSize = if (wide) 16.sp else 12.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.4.sp
@@ -1181,7 +1183,7 @@ private fun HomeScreen(
                             fontSize = 10.sp,
                             maxLines = 1
                         )
-                        Text("$channelCount canales", color = RedLight, fontSize = 11.sp)
+                        Text("$channelCount canales", color = MadridPaleGold, fontSize = 11.sp)
                     }
                 }
 
@@ -1199,8 +1201,8 @@ private fun HomeScreen(
                     )
                     Spacer(Modifier.height(3.dp))
                     Text(
-                        "TODO EL ENTRETENIMIENTO, EN UN SOLO LUGAR",
-                        color = RedLight,
+                        "EL ORGULLO DE SER DEL REAL · DESDE 1902",
+                        color = MadridPaleGold,
                         fontSize = if (wide) 11.sp else 9.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
