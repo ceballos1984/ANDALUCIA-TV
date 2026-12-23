@@ -119,8 +119,8 @@ private const val PLAYLIST_PROXY_URL =
 private const val SURFSHARK_PACKAGE =
     "com.surfshark.vpnclient.android"
 
-private val Red = Color(0xFFE53935)
-private val RedLight = Color(0xFFFF6B6B)
+private val Red = Color(0xFF087BFF)
+private val RedLight = Color(0xFF55C4FF)
 private val Dark = Color(0xFF080808)
 private val Panel = Color(0xFF191919)
 private val PanelSelected = Color(0xFF202020)
@@ -1177,13 +1177,13 @@ private fun HomeScreen(
             ) {
                 Column(
                     Modifier.size(if (wide) 54.dp else 42.dp)
-                        .background(Color(0xFF073B2B), RoundedCornerShape(12.dp))
-                        .border(2.dp, Color(0xFF35C879), RoundedCornerShape(12.dp)),
+                        .background(Color(0xFF06152D), RoundedCornerShape(12.dp))
+                        .border(2.dp, Color(0xFF087BFF), RoundedCornerShape(12.dp)),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text("A", color = Color.White, fontSize = if (wide) 30.sp else 23.sp, fontWeight = FontWeight.Black)
-                    Text("TV", color = Color(0xFF65E6A0), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    Text("TV", color = Color(0xFF55C4FF), fontSize = 9.sp, fontWeight = FontWeight.Black)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
