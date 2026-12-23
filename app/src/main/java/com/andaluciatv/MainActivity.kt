@@ -1109,6 +1109,34 @@ private fun HomeScreen(
     val imageUrl = "https://i.ibb.co/Y75qL6nk/IMG-2483.jpg"
     val blue = Color(0xFF087BFF)
     val blueLight = Color(0xFF55C4FF)
+    var backgroundBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+
+    LaunchedEffect(imageUrl) {
+        backgroundBitmap = withContext(Dispatchers.IO) {
+            runCatching {
+                val connection = (URL(imageUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 15000
+                    readTimeout = 20000
+                    instanceFollowRedirects = true
+                    requestMethod = "GET"
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Android TV) AppleWebKit/537.36")
+                    setRequestProperty("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+                }
+                try {
+                    if (connection.responseCode !in 200..299) {
+                        error("La imagen respondió HTTP ${connection.responseCode}")
+                    }
+                    connection.inputStream.use { stream ->
+                        android.graphics.BitmapFactory.decodeStream(stream)
+                            ?: error("El archivo recibido no es una imagen válida")
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            }.onFailure { android.util.Log.e("AndaluciaTV", "No se pudo cargar la imagen de inicio", it) }
+                .getOrNull()
+        }
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFF02091D))) {
         val wide = maxWidth >= 700.dp
@@ -1119,14 +1147,11 @@ private fun HomeScreen(
                     scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
                     setBackgroundColor(android.graphics.Color.rgb(2, 9, 29))
                     contentDescription = "Imagen principal de Andalucía TV"
-                    Thread {
-                        val bitmap = runCatching {
-                            java.net.URL(imageUrl).openStream().use {
-                                android.graphics.BitmapFactory.decodeStream(it)
-                            }
-                        }.getOrNull()
-                        if (bitmap != null) post { setImageBitmap(bitmap) }
-                    }.start()
+                }
+            },
+            update = { view ->
+                if (view.drawable == null && backgroundBitmap != null) {
+                    view.setImageBitmap(backgroundBitmap)
                 }
             }
         )
