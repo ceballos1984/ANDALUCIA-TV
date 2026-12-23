@@ -119,8 +119,8 @@ private const val PLAYLIST_PROXY_URL =
 private const val SURFSHARK_PACKAGE =
     "com.surfshark.vpnclient.android"
 
-private val Red = Color(0xFF39FF14)
-private val RedLight = Color(0xFF8CFF70)
+private val Red = Color(0xFFE53935)
+private val RedLight = Color(0xFFFF6B6B)
 private val Dark = Color(0xFF080808)
 private val Panel = Color(0xFF191919)
 private val PanelSelected = Color(0xFF202020)
@@ -1196,10 +1196,10 @@ private fun HomeScreen(
                 }
             }
 
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.weight(0.30f))
 
             if (wide) {
-                Row(Modifier.fillMaxWidth().weight(0.55f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().weight(0.85f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     HomeTile("▣\nTV EN DIRECTO", "Canales en directo", Modifier.weight(1f).fillMaxHeight(), selectedTile == "TV EN DIRECTO", { selectedTile = "TV EN DIRECTO" }, blue) { onSection("TV EN DIRECTO") }
                     HomeTile("▤\nPELÍCULAS", "Cine y estrenos", Modifier.weight(1f).fillMaxHeight(), selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }, blue) { onSection("PELÍCULAS") }
                     HomeTile("▶\nSERIES", "Series y temporadas", Modifier.weight(1f).fillMaxHeight(), selectedTile == "SERIES", { selectedTile = "SERIES" }, blue) { onSection("SERIES") }
@@ -1219,7 +1219,7 @@ private fun HomeScreen(
             }
 
             Row(
-                Modifier.fillMaxWidth().weight(if (wide) 0.24f else 0.30f),
+                Modifier.fillMaxWidth().weight(if (wide) 0.30f else 0.30f),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
