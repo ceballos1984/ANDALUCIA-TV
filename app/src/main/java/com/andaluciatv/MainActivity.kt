@@ -1169,57 +1169,56 @@ private fun HomeScreen(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
-                Modifier.fillMaxWidth()
-                    .background(Color(0xCC06152F), RoundedCornerShape(14.dp))
-                    .border(2.dp, blue, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().weight(if (wide) 0.23f else 0.20f)
+                    .background(Color(0x99020A20), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
-                    Modifier.size(if (wide) 54.dp else 42.dp)
-                        .background(Color(0xFF06152D), RoundedCornerShape(12.dp))
-                        .border(2.dp, Color(0xFF087BFF), RoundedCornerShape(12.dp)),
+                    Modifier.size(if (wide) 82.dp else 48.dp)
+                        .background(Color(0xFF06152D), RoundedCornerShape(50))
+                        .border(3.dp, blue, RoundedCornerShape(50)),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text("A", color = Color.White, fontSize = if (wide) 30.sp else 23.sp, fontWeight = FontWeight.Black)
-                    Text("TV", color = Color(0xFF55C4FF), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    Text("A", color = Color.White, fontSize = if (wide) 48.sp else 27.sp, fontWeight = FontWeight.Black)
+                    Text("ANDALUCÍA TV", color = blueLight, fontSize = if (wide) 7.sp else 5.sp, fontWeight = FontWeight.Black)
                 }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("ANDALUCÍA TV", color = Color.White, fontSize = if (wide) 27.sp else 19.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                    Text("TU TELEVISIÓN EN CASA", color = blueLight, fontSize = if (wide) 12.sp else 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                    Text("ANDALUCÍA TV", color = Color.White, fontSize = if (wide) 43.sp else 22.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                    Text("TU TELEVISIÓN EN CASA", color = Color.White, fontSize = if (wide) 22.sp else 11.sp, fontWeight = FontWeight.ExtraBold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, letterSpacing = 1.2.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(if (playlistName.isBlank()) "LISTA NO CONFIGURADA" else playlistName, color = Color.White, fontSize = 10.sp, maxLines = 1)
-                    Text("$channelCount canales", color = blueLight, fontSize = 10.sp)
+                    Text(if (playlistName.isBlank()) "LISTA NO CONFIGURADA" else playlistName, color = Color.White, fontSize = if (wide) 12.sp else 8.sp, maxLines = 1)
+                    Text("$channelCount canales", color = blueLight, fontSize = if (wide) 12.sp else 8.sp)
                 }
             }
 
-            Spacer(Modifier.weight(0.30f))
+            Spacer(Modifier.weight(0.44f))
 
             if (wide) {
-                Row(Modifier.fillMaxWidth().weight(0.85f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HomeTile("▣\nTV EN DIRECTO", "Canales en directo", Modifier.weight(1f).fillMaxHeight(), selectedTile == "TV EN DIRECTO", { selectedTile = "TV EN DIRECTO" }, blue) { onSection("TV EN DIRECTO") }
-                    HomeTile("▤\nPELÍCULAS", "Cine y estrenos", Modifier.weight(1f).fillMaxHeight(), selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }, blue) { onSection("PELÍCULAS") }
-                    HomeTile("▶\nSERIES", "Series y temporadas", Modifier.weight(1f).fillMaxHeight(), selectedTile == "SERIES", { selectedTile = "SERIES" }, blue) { onSection("SERIES") }
-                    HomeTile("⚽\nDEPORTES", "Fútbol · Motor · NBA", Modifier.weight(1f).fillMaxHeight(), selectedTile == "DEPORTES", { selectedTile = "DEPORTES" }, blue) { onSection("DEPORTES") }
+                Row(Modifier.fillMaxWidth().weight(0.42f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HomeTile("▣\nTV EN DIRECTO", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "TV EN DIRECTO", { selectedTile = "TV EN DIRECTO" }, blue) { onSection("TV EN DIRECTO") }
+                    HomeTile("🎬\nPELÍCULAS", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }, blue) { onSection("PELÍCULAS") }
+                    HomeTile("▶\nSERIES", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "SERIES", { selectedTile = "SERIES" }, blue) { onSection("SERIES") }
+                    HomeTile("⚽ 🏀\nDEPORTES", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "DEPORTES", { selectedTile = "DEPORTES" }, blue) { onSection("DEPORTES") }
                 }
             } else {
-                Column(Modifier.fillMaxWidth().weight(0.85f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().weight(0.42f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         HomeTile("▣  TV EN DIRECTO", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "TV EN DIRECTO", { selectedTile = "TV EN DIRECTO" }, blue) { onSection("TV EN DIRECTO") }
-                        HomeTile("▤  PELÍCULAS", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }, blue) { onSection("PELÍCULAS") }
+                        HomeTile("🎬  PELÍCULAS", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }, blue) { onSection("PELÍCULAS") }
                     }
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         HomeTile("▶  SERIES", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "SERIES", { selectedTile = "SERIES" }, blue) { onSection("SERIES") }
-                        HomeTile("⚽  DEPORTES", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "DEPORTES", { selectedTile = "DEPORTES" }, blue) { onSection("DEPORTES") }
+                        HomeTile("⚽ 🏀  DEPORTES", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "DEPORTES", { selectedTile = "DEPORTES" }, blue) { onSection("DEPORTES") }
                     }
                 }
             }
 
             Row(
-                Modifier.fillMaxWidth().weight(if (wide) 0.30f else 0.30f),
+                Modifier.fillMaxWidth().weight(0.16f),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
