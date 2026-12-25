@@ -1169,43 +1169,71 @@ private fun HomeScreen(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
-                Modifier.fillMaxWidth().weight(if (wide) 0.23f else 0.20f)
-                    .background(Color(0x99020A20), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                Modifier.fillMaxWidth().weight(if (wide) 0.22f else 0.20f)
+                    .padding(horizontal = if (wide) 8.dp else 2.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Box(
+                    Modifier.size(if (wide) 92.dp else 54.dp)
+                        .background(Color(0xFF06234A), RoundedCornerShape(18.dp))
+                        .border(3.dp, blueLight, RoundedCornerShape(18.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Text("A", color = Color.White, fontSize = if (wide) 48.sp else 29.sp, fontWeight = FontWeight.Black)
+                        Text("ANDALUCÍA", color = blueLight, fontSize = if (wide) 8.sp else 5.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                    }
+                }
+                Spacer(Modifier.width(if (wide) 20.dp else 10.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                    Text(
+                        "ANDALUCÍA TV",
+                        color = Color.White,
+                        fontSize = if (wide) 48.sp else 24.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = if (wide) 1.5.sp else 0.5.sp,
+                        maxLines = 1
+                    )
+                    Text(
+                        "TU TELEVISIÓN EN CASA",
+                        color = blueLight,
+                        fontSize = if (wide) 19.sp else 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                        letterSpacing = 1.1.sp,
+                        maxLines = 1
+                    )
+                }
                 Column(
-                    Modifier.size(if (wide) 82.dp else 48.dp)
-                        .background(Color(0xFF06152D), RoundedCornerShape(50))
-                        .border(3.dp, blue, RoundedCornerShape(50)),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    Modifier.padding(start = 8.dp)
+                        .background(Color(0xAA06152D), RoundedCornerShape(10.dp))
+                        .border(1.dp, Color(0xFF247FD8), RoundedCornerShape(10.dp))
+                        .padding(horizontal = if (wide) 14.dp else 7.dp, vertical = if (wide) 9.dp else 5.dp),
+                    horizontalAlignment = Alignment.End,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text("A", color = Color.White, fontSize = if (wide) 48.sp else 27.sp, fontWeight = FontWeight.Black)
-                    Text("ANDALUCÍA TV", color = blueLight, fontSize = if (wide) 7.sp else 5.sp, fontWeight = FontWeight.Black)
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                    Text("ANDALUCÍA TV", color = Color.White, fontSize = if (wide) 43.sp else 22.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                    Text("TU TELEVISIÓN EN CASA", color = Color.White, fontSize = if (wide) 22.sp else 11.sp, fontWeight = FontWeight.ExtraBold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, letterSpacing = 1.2.sp)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(if (playlistName.isBlank()) "LISTA NO CONFIGURADA" else playlistName, color = Color.White, fontSize = if (wide) 12.sp else 8.sp, maxLines = 1)
-                    Text("$channelCount canales", color = blueLight, fontSize = if (wide) 12.sp else 8.sp)
+                    Text(
+                        if (playlistName.isBlank()) "LISTA NO CONFIGURADA" else playlistName,
+                        color = Color.White,
+                        fontSize = if (wide) 12.sp else 7.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                    Text("$channelCount canales", color = blueLight, fontSize = if (wide) 12.sp else 7.sp)
                 }
             }
 
-            Spacer(Modifier.weight(0.44f))
+            Spacer(Modifier.weight(0.22f))
 
             if (wide) {
-                Row(Modifier.fillMaxWidth().weight(0.42f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth().weight(0.40f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     HomeTile("▣\nTV EN DIRECTO", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "TV EN DIRECTO", { selectedTile = "TV EN DIRECTO" }, blue) { onSection("TV EN DIRECTO") }
                     HomeTile("🎬\nPELÍCULAS", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }, blue) { onSection("PELÍCULAS") }
                     HomeTile("▶\nSERIES", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "SERIES", { selectedTile = "SERIES" }, blue) { onSection("SERIES") }
                     HomeTile("⚽ 🏀\nDEPORTES", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "DEPORTES", { selectedTile = "DEPORTES" }, blue) { onSection("DEPORTES") }
                 }
             } else {
-                Column(Modifier.fillMaxWidth().weight(0.42f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().weight(0.40f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         HomeTile("▣  TV EN DIRECTO", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "TV EN DIRECTO", { selectedTile = "TV EN DIRECTO" }, blue) { onSection("TV EN DIRECTO") }
                         HomeTile("🎬  PELÍCULAS", "", Modifier.weight(1f).fillMaxHeight(), selectedTile == "PELÍCULAS", { selectedTile = "PELÍCULAS" }, blue) { onSection("PELÍCULAS") }
@@ -1218,7 +1246,7 @@ private fun HomeScreen(
             }
 
             Row(
-                Modifier.fillMaxWidth().weight(0.16f),
+                Modifier.fillMaxWidth().weight(0.14f),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
